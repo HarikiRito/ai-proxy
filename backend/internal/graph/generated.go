@@ -54,15 +54,17 @@ type ComplexityRoot struct {
 	}
 
 	LiveKey struct {
-		CooldownUntil func(childComplexity int) int
-		Enabled       func(childComplexity int) int
-		Free          func(childComplexity int) int
-		InFlight      func(childComplexity int) int
-		KeyID         func(childComplexity int) int
-		KeyName       func(childComplexity int) int
-		MaxInFlight   func(childComplexity int) int
-		ProviderID    func(childComplexity int) int
-		ProviderName  func(childComplexity int) int
+		CooldownUntil       func(childComplexity int) int
+		Enabled             func(childComplexity int) int
+		Free                func(childComplexity int) int
+		InFlight            func(childComplexity int) int
+		KeyID               func(childComplexity int) int
+		KeyName             func(childComplexity int) int
+		MaxInFlight         func(childComplexity int) int
+		ProviderID          func(childComplexity int) int
+		ProviderInFlight    func(childComplexity int) int
+		ProviderMaxInFlight func(childComplexity int) int
+		ProviderName        func(childComplexity int) int
 	}
 
 	Mutation struct {
@@ -89,6 +91,7 @@ type ComplexityRoot struct {
 		ID                   func(childComplexity int) int
 		Keys                 func(childComplexity int) int
 		Kind                 func(childComplexity int) int
+		MaxInFlight          func(childComplexity int) int
 		Models               func(childComplexity int) int
 		Name                 func(childComplexity int) int
 	}
@@ -314,6 +317,18 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 		}
 
 		return e.ComplexityRoot.LiveKey.ProviderID(childComplexity), true
+	case "LiveKey.providerInFlight":
+		if e.ComplexityRoot.LiveKey.ProviderInFlight == nil {
+			break
+		}
+
+		return e.ComplexityRoot.LiveKey.ProviderInFlight(childComplexity), true
+	case "LiveKey.providerMaxInFlight":
+		if e.ComplexityRoot.LiveKey.ProviderMaxInFlight == nil {
+			break
+		}
+
+		return e.ComplexityRoot.LiveKey.ProviderMaxInFlight(childComplexity), true
 	case "LiveKey.providerName":
 		if e.ComplexityRoot.LiveKey.ProviderName == nil {
 			break
@@ -507,6 +522,12 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 		}
 
 		return e.ComplexityRoot.Provider.Kind(childComplexity), true
+	case "Provider.maxInFlight":
+		if e.ComplexityRoot.Provider.MaxInFlight == nil {
+			break
+		}
+
+		return e.ComplexityRoot.Provider.MaxInFlight(childComplexity), true
 	case "Provider.models":
 		if e.ComplexityRoot.Provider.Models == nil {
 			break
@@ -1118,6 +1139,10 @@ func (ec *executionContext) childFields_LiveKey(ctx context.Context, field graph
 		return ec.fieldContext_LiveKey_inFlight(ctx, field)
 	case "free":
 		return ec.fieldContext_LiveKey_free(ctx, field)
+	case "providerMaxInFlight":
+		return ec.fieldContext_LiveKey_providerMaxInFlight(ctx, field)
+	case "providerInFlight":
+		return ec.fieldContext_LiveKey_providerInFlight(ctx, field)
 	case "cooldownUntil":
 		return ec.fieldContext_LiveKey_cooldownUntil(ctx, field)
 	}
@@ -1140,6 +1165,8 @@ func (ec *executionContext) childFields_Provider(ctx context.Context, field grap
 		return ec.fieldContext_Provider_models(ctx, field)
 	case "cacheAffinitySeconds":
 		return ec.fieldContext_Provider_cacheAffinitySeconds(ctx, field)
+	case "maxInFlight":
+		return ec.fieldContext_Provider_maxInFlight(ctx, field)
 	case "capacity":
 		return ec.fieldContext_Provider_capacity(ctx, field)
 	case "keys":
@@ -2070,6 +2097,52 @@ func (ec *executionContext) fieldContext_LiveKey_free(_ context.Context, field g
 	return graphql.NewScalarFieldContext("LiveKey", field, false, false, "Int")
 }
 
+func (ec *executionContext) _LiveKey_providerMaxInFlight(ctx context.Context, field graphql.CollectedField, obj *routing.KeyStatus) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_LiveKey_providerMaxInFlight(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.ProviderMaxInFlight, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v int) graphql.Marshaler {
+			return ec.marshalNInt2int(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_LiveKey_providerMaxInFlight(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	return graphql.NewScalarFieldContext("LiveKey", field, false, false, "Int")
+}
+
+func (ec *executionContext) _LiveKey_providerInFlight(ctx context.Context, field graphql.CollectedField, obj *routing.KeyStatus) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_LiveKey_providerInFlight(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.ProviderInFlight, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v int) graphql.Marshaler {
+			return ec.marshalNInt2int(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_LiveKey_providerInFlight(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	return graphql.NewScalarFieldContext("LiveKey", field, false, false, "Int")
+}
+
 func (ec *executionContext) _LiveKey_cooldownUntil(ctx context.Context, field graphql.CollectedField, obj *routing.KeyStatus) (ret graphql.Marshaler) {
 	return graphql.ResolveField(
 		ctx,
@@ -2823,6 +2896,29 @@ func (ec *executionContext) _Provider_cacheAffinitySeconds(ctx context.Context, 
 	)
 }
 func (ec *executionContext) fieldContext_Provider_cacheAffinitySeconds(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	return graphql.NewScalarFieldContext("Provider", field, false, false, "Int")
+}
+
+func (ec *executionContext) _Provider_maxInFlight(ctx context.Context, field graphql.CollectedField, obj *providers.Provider) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_Provider_maxInFlight(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.MaxInFlight, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v int) graphql.Marshaler {
+			return ec.marshalNInt2int(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_Provider_maxInFlight(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
 	return graphql.NewScalarFieldContext("Provider", field, false, false, "Int")
 }
 
@@ -5958,7 +6054,7 @@ func (ec *executionContext) unmarshalInputProviderInput(ctx context.Context, obj
 		asMap[k] = v
 	}
 
-	fieldsInOrder := [...]string{"name", "kind", "baseUrl", "enabled", "models", "cacheAffinitySeconds"}
+	fieldsInOrder := [...]string{"name", "kind", "baseUrl", "enabled", "models", "cacheAffinitySeconds", "maxInFlight"}
 	for _, k := range fieldsInOrder {
 		v, ok := asMap[k]
 		if !ok {
@@ -6007,6 +6103,13 @@ func (ec *executionContext) unmarshalInputProviderInput(ctx context.Context, obj
 				return it, err
 			}
 			it.CacheAffinitySeconds = data
+		case "maxInFlight":
+			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("maxInFlight"))
+			data, err := ec.unmarshalOInt2ᚖint(ctx, v)
+			if err != nil {
+				return it, err
+			}
+			it.MaxInFlight = data
 		}
 	}
 	return it, nil
@@ -6455,6 +6558,16 @@ func (ec *executionContext) _LiveKey(ctx context.Context, sel ast.SelectionSet, 
 			if out.Values[i] == graphql.Null {
 				out.Invalids++
 			}
+		case "providerMaxInFlight":
+			out.Values[i] = ec._LiveKey_providerMaxInFlight(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "providerInFlight":
+			out.Values[i] = ec._LiveKey_providerInFlight(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
 		case "cooldownUntil":
 			out.Values[i] = ec._LiveKey_cooldownUntil(ctx, field, obj)
 			if out.Values[i] == graphql.RequiredNull {
@@ -6647,6 +6760,11 @@ func (ec *executionContext) _Provider(ctx context.Context, sel ast.SelectionSet,
 			}
 		case "cacheAffinitySeconds":
 			out.Values[i] = ec._Provider_cacheAffinitySeconds(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "maxInFlight":
+			out.Values[i] = ec._Provider_maxInFlight(ctx, field, obj)
 			if out.Values[i] == graphql.Null {
 				out.Invalids++
 			}

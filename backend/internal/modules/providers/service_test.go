@@ -265,6 +265,26 @@ func TestCapacitySumsEnabledKeysOnly(t *testing.T) {
 	}
 }
 
+func TestProviderMaxInFlightCapsCapacityAndZeroClearsIt(t *testing.T) {
+	s, _ := newService(t)
+	ctx := context.Background()
+	in := validProvider()
+	in.MaxInFlight = ptr(3)
+	p := mustCreate(t, s, in)
+	mustAddKey(t, s, p.ID, validKey("a", "sk-aaaaaaaaaaaa"))
+	mustAddKey(t, s, p.ID, validKey("b", "sk-bbbbbbbbbbbb"))
+	list, _ := s.ListProviders(ctx)
+	if list[0].MaxInFlight != 3 || list[0].Capacity != 3 {
+		t.Fatalf("cap %d capacity %d, want 3 and 3 (keys sum 8)", list[0].MaxInFlight, list[0].Capacity)
+	}
+	got, err := s.UpdateProvider(ctx, p.ID, ProviderInput{MaxInFlight: ptr(0)})
+	if err != nil || got.MaxInFlight != 0 || got.Capacity != 8 {
+		t.Fatalf("after clearing: %+v %v", got, err)
+	}
+	_, err = s.UpdateProvider(ctx, p.ID, ProviderInput{MaxInFlight: ptr(-1)})
+	requireUserError(t, err, "max in flight")
+}
+
 func TestDuplicateKeyNamePerProvider(t *testing.T) {
 	s, _ := newService(t)
 	p := mustCreate(t, s, validProvider())

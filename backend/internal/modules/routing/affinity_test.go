@@ -276,7 +276,7 @@ func TestBusyPinnedKeyFallsBackWithoutWaiting(t *testing.T) {
 	w.must(conv(explicit))
 	hold := func(keyID string) {
 		w.e.mu.Lock()
-		w.e.take(keyID, time.Hour)
+		w.e.take("pa", keyID, time.Hour)
 		w.e.mu.Unlock()
 	}
 	hold("k1")

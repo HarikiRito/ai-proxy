@@ -28,6 +28,8 @@ const (
 	FieldModels = "models"
 	// FieldCacheAffinitySeconds holds the string denoting the cache_affinity_seconds field in the database.
 	FieldCacheAffinitySeconds = "cache_affinity_seconds"
+	// FieldMaxInFlight holds the string denoting the max_in_flight field in the database.
+	FieldMaxInFlight = "max_in_flight"
 	// FieldCreatedAt holds the string denoting the created_at field in the database.
 	FieldCreatedAt = "created_at"
 	// FieldUpdatedAt holds the string denoting the updated_at field in the database.
@@ -54,6 +56,7 @@ var Columns = []string{
 	FieldEnabled,
 	FieldModels,
 	FieldCacheAffinitySeconds,
+	FieldMaxInFlight,
 	FieldCreatedAt,
 	FieldUpdatedAt,
 }
@@ -79,6 +82,8 @@ var (
 	DefaultCacheAffinitySeconds int
 	// CacheAffinitySecondsValidator is a validator for the "cache_affinity_seconds" field. It is called by the builders before save.
 	CacheAffinitySecondsValidator func(int) error
+	// MaxInFlightValidator is a validator for the "max_in_flight" field. It is called by the builders before save.
+	MaxInFlightValidator func(int) error
 	// DefaultCreatedAt holds the default value on creation for the "created_at" field.
 	DefaultCreatedAt func() time.Time
 	// DefaultUpdatedAt holds the default value on creation for the "updated_at" field.
@@ -143,6 +148,11 @@ func ByEnabled(opts ...sql.OrderTermOption) OrderOption {
 // ByCacheAffinitySeconds orders the results by the cache_affinity_seconds field.
 func ByCacheAffinitySeconds(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldCacheAffinitySeconds, opts...).ToFunc()
+}
+
+// ByMaxInFlight orders the results by the max_in_flight field.
+func ByMaxInFlight(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldMaxInFlight, opts...).ToFunc()
 }
 
 // ByCreatedAt orders the results by the created_at field.

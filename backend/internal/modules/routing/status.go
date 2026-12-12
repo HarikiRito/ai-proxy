@@ -2,6 +2,7 @@ package routing
 
 import (
 	"context"
+	"maps"
 	"sort"
 	"time"
 )
@@ -14,6 +15,8 @@ type KeyStatus struct {
 	KeyEnabled               bool
 	MaxInFlight, InFlight    int
 	Free                     int
+	ProviderMaxInFlight      int // 0 = no provider-wide cap
+	ProviderInFlight         int
 	CooldownUntil            *time.Time // nil unless the key is cooling down
 }
 
@@ -32,6 +35,7 @@ func (e *Engine) Snapshot(ctx context.Context) ([]KeyStatus, error) {
 	for id, n := range e.inflight {
 		inflight[id] = n
 	}
+	provInflight := maps.Clone(e.provInflight)
 	cooling := make(map[string]time.Time, len(e.cooldown))
 	for id, until := range e.cooldown {
 		if until.After(now) {
@@ -47,6 +51,7 @@ func (e *Engine) Snapshot(ctx context.Context) ([]KeyStatus, error) {
 				ProviderID: p.ID, ProviderName: p.Name, ProviderEnabled: p.Enabled,
 				KeyID: k.ID, KeyName: k.Name, KeyEnabled: k.Enabled,
 				MaxInFlight: k.MaxInFlight, InFlight: inflight[k.ID], Free: max(k.MaxInFlight-inflight[k.ID], 0),
+				ProviderMaxInFlight: p.MaxInFlight, ProviderInFlight: provInflight[p.ID],
 			}
 			if until, ok := cooling[k.ID]; ok {
 				st.CooldownUntil = &until

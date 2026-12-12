@@ -30,6 +30,7 @@ func (Provider) Fields() []ent.Field {
 		field.Bool("enabled").Default(true),
 		field.JSON("models", []string{}).Optional(),
 		field.Int("cache_affinity_seconds").Default(600).NonNegative(),
+		field.Int("max_in_flight").Optional().Nillable().Positive(), // provider-wide cap; nil = unlimited
 		field.Time("created_at").Default(time.Now).Immutable(),
 		field.Time("updated_at").Default(time.Now).UpdateDefault(time.Now),
 	}

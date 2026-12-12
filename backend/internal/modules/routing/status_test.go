@@ -23,9 +23,9 @@ func TestSnapshotReportsLiveKeyState(t *testing.T) {
 	e := New(Deps{Providers: fakeProviders{"pa": pa, "pb": pb, "pc": pc}, Now: clk.now})
 
 	e.mu.Lock()
-	e.take("a1", time.Minute)
-	e.take("a1", time.Minute)
-	e.take("a1", time.Minute) // over the limit, free stays 0
+	e.take("pa", "a1", time.Minute)
+	e.take("pa", "a1", time.Minute)
+	e.take("pa", "a1", time.Minute) // over the limit, free stays 0
 	e.mu.Unlock()
 	e.cool("a2", time.Minute)
 	e.cool("a3", time.Second)

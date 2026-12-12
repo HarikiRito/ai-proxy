@@ -35,7 +35,7 @@ type Deps struct {
 	Cipher Cipher
 }
 
-// Provider never carries a secret; Capacity is the sum of max in flight over enabled keys.
+// Provider never carries a secret; Capacity is the sum of max in flight over enabled keys, limited by MaxInFlight.
 type Provider struct {
 	ID                   string
 	Name                 string
@@ -44,6 +44,7 @@ type Provider struct {
 	Enabled              bool
 	Models               []string
 	CacheAffinitySeconds int
+	MaxInFlight          int // provider-wide cap over all its keys; 0 = unlimited
 	Capacity             int
 	Keys                 []Key
 }
@@ -65,6 +66,7 @@ type ProviderInput struct {
 	Enabled              *bool
 	Models               []string // nil = unchanged
 	CacheAffinitySeconds *int
+	MaxInFlight          *int // 0 removes the cap
 }
 
 // KeyInput is used for add (Name, Secret, MaxInFlight required) and update (nil fields stay unchanged).
@@ -191,6 +193,9 @@ func validateProvider(in ProviderInput) error {
 	}
 	if in.CacheAffinitySeconds != nil && *in.CacheAffinitySeconds < 0 {
 		return userError("cache affinity seconds must be 0 or more")
+	}
+	if in.MaxInFlight != nil && *in.MaxInFlight < 0 {
+		return userError("max in flight must be 0 (unlimited) or more")
 	}
 	return nil
 }

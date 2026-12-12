@@ -41,12 +41,16 @@ func init() {
 	provider.DefaultCacheAffinitySeconds = providerDescCacheAffinitySeconds.Default.(int)
 	// provider.CacheAffinitySecondsValidator is a validator for the "cache_affinity_seconds" field. It is called by the builders before save.
 	provider.CacheAffinitySecondsValidator = providerDescCacheAffinitySeconds.Validators[0].(func(int) error)
+	// providerDescMaxInFlight is the schema descriptor for max_in_flight field.
+	providerDescMaxInFlight := providerFields[7].Descriptor()
+	// provider.MaxInFlightValidator is a validator for the "max_in_flight" field. It is called by the builders before save.
+	provider.MaxInFlightValidator = providerDescMaxInFlight.Validators[0].(func(int) error)
 	// providerDescCreatedAt is the schema descriptor for created_at field.
-	providerDescCreatedAt := providerFields[7].Descriptor()
+	providerDescCreatedAt := providerFields[8].Descriptor()
 	// provider.DefaultCreatedAt holds the default value on creation for the created_at field.
 	provider.DefaultCreatedAt = providerDescCreatedAt.Default.(func() time.Time)
 	// providerDescUpdatedAt is the schema descriptor for updated_at field.
-	providerDescUpdatedAt := providerFields[8].Descriptor()
+	providerDescUpdatedAt := providerFields[9].Descriptor()
 	// provider.DefaultUpdatedAt holds the default value on creation for the updated_at field.
 	provider.DefaultUpdatedAt = providerDescUpdatedAt.Default.(func() time.Time)
 	// provider.UpdateDefaultUpdatedAt holds the default value on update for the updated_at field.

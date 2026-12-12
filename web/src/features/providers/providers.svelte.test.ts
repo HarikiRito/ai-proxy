@@ -12,6 +12,7 @@ const provider = (over: Partial<Provider> = {}): Provider => ({
 	enabled: true,
 	models: [],
 	cacheAffinitySeconds: 600,
+	maxInFlight: 0,
 	capacity: 0,
 	keys: [],
 	...over
@@ -180,13 +181,13 @@ describe('submitDraft', () => {
 
 	it('updates when editing an existing provider', async () => {
 		const { store, calls } = setup();
-		store.startEdit(provider({ id: 'p9', models: ['a', 'b'] }));
+		store.startEdit(provider({ id: 'p9', models: ['a', 'b'], maxInFlight: 3 }));
 		store.updateDraft({ enabled: false });
 		await store.submitDraft();
 		expect(calls[0].op).toBe('updateProvider');
 		expect(calls[0].variables).toMatchObject({
 			id: 'p9',
-			input: { enabled: false, models: ['a', 'b'] }
+			input: { enabled: false, models: ['a', 'b'], maxInFlight: 3 }
 		});
 	});
 

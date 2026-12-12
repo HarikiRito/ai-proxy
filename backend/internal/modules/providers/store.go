@@ -66,6 +66,9 @@ func (st *store) create(ctx context.Context, in ProviderInput) (Provider, error)
 	if in.CacheAffinitySeconds != nil {
 		c.SetCacheAffinitySeconds(*in.CacheAffinitySeconds)
 	}
+	if in.MaxInFlight != nil && *in.MaxInFlight > 0 {
+		c.SetMaxInFlight(*in.MaxInFlight)
+	}
 	row, err := c.Save(ctx)
 	if err != nil {
 		return Provider{}, mapErr(err)
@@ -96,6 +99,13 @@ func (st *store) update(ctx context.Context, id string, in ProviderInput) (Provi
 	}
 	if in.CacheAffinitySeconds != nil {
 		u.SetCacheAffinitySeconds(*in.CacheAffinitySeconds)
+	}
+	if in.MaxInFlight != nil {
+		if *in.MaxInFlight > 0 {
+			u.SetMaxInFlight(*in.MaxInFlight)
+		} else {
+			u.ClearMaxInFlight()
+		}
 	}
 	if _, err := u.Save(ctx); err != nil {
 		return Provider{}, mapErr(err)
@@ -207,6 +217,12 @@ func (st *store) toProvider(row *ent.Provider) Provider {
 		p.Keys[i] = st.toKey(k)
 		if k.Enabled {
 			p.Capacity += k.MaxInFlight
+		}
+	}
+	if row.MaxInFlight != nil {
+		p.MaxInFlight = *row.MaxInFlight
+		if p.Capacity > p.MaxInFlight {
+			p.Capacity = p.MaxInFlight
 		}
 	}
 	return p

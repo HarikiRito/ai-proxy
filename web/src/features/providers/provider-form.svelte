@@ -115,6 +115,16 @@
 						store.updateDraft({ cacheAffinitySeconds: e.currentTarget.valueAsNumber || 0 })}
 				/>
 			</div>
+			<div class="flex flex-col gap-2">
+				<Label for="provider-in-flight">Max in flight (0 = unlimited)</Label>
+				<Input
+					id="provider-in-flight"
+					type="number"
+					min="0"
+					value={store.draft.maxInFlight}
+					oninput={(e) => store.updateDraft({ maxInFlight: e.currentTarget.valueAsNumber || 0 })}
+				/>
+			</div>
 			<div class="flex items-center gap-2">
 				<Switch
 					checked={store.draft.enabled}

@@ -76,6 +76,11 @@ func CacheAffinitySeconds(v int) predicate.Provider {
 	return predicate.Provider(sql.FieldEQ(FieldCacheAffinitySeconds, v))
 }
 
+// MaxInFlight applies equality check predicate on the "max_in_flight" field. It's identical to MaxInFlightEQ.
+func MaxInFlight(v int) predicate.Provider {
+	return predicate.Provider(sql.FieldEQ(FieldMaxInFlight, v))
+}
+
 // CreatedAt applies equality check predicate on the "created_at" field. It's identical to CreatedAtEQ.
 func CreatedAt(v time.Time) predicate.Provider {
 	return predicate.Provider(sql.FieldEQ(FieldCreatedAt, v))
@@ -294,6 +299,56 @@ func CacheAffinitySecondsLT(v int) predicate.Provider {
 // CacheAffinitySecondsLTE applies the LTE predicate on the "cache_affinity_seconds" field.
 func CacheAffinitySecondsLTE(v int) predicate.Provider {
 	return predicate.Provider(sql.FieldLTE(FieldCacheAffinitySeconds, v))
+}
+
+// MaxInFlightEQ applies the EQ predicate on the "max_in_flight" field.
+func MaxInFlightEQ(v int) predicate.Provider {
+	return predicate.Provider(sql.FieldEQ(FieldMaxInFlight, v))
+}
+
+// MaxInFlightNEQ applies the NEQ predicate on the "max_in_flight" field.
+func MaxInFlightNEQ(v int) predicate.Provider {
+	return predicate.Provider(sql.FieldNEQ(FieldMaxInFlight, v))
+}
+
+// MaxInFlightIn applies the In predicate on the "max_in_flight" field.
+func MaxInFlightIn(vs ...int) predicate.Provider {
+	return predicate.Provider(sql.FieldIn(FieldMaxInFlight, vs...))
+}
+
+// MaxInFlightNotIn applies the NotIn predicate on the "max_in_flight" field.
+func MaxInFlightNotIn(vs ...int) predicate.Provider {
+	return predicate.Provider(sql.FieldNotIn(FieldMaxInFlight, vs...))
+}
+
+// MaxInFlightGT applies the GT predicate on the "max_in_flight" field.
+func MaxInFlightGT(v int) predicate.Provider {
+	return predicate.Provider(sql.FieldGT(FieldMaxInFlight, v))
+}
+
+// MaxInFlightGTE applies the GTE predicate on the "max_in_flight" field.
+func MaxInFlightGTE(v int) predicate.Provider {
+	return predicate.Provider(sql.FieldGTE(FieldMaxInFlight, v))
+}
+
+// MaxInFlightLT applies the LT predicate on the "max_in_flight" field.
+func MaxInFlightLT(v int) predicate.Provider {
+	return predicate.Provider(sql.FieldLT(FieldMaxInFlight, v))
+}
+
+// MaxInFlightLTE applies the LTE predicate on the "max_in_flight" field.
+func MaxInFlightLTE(v int) predicate.Provider {
+	return predicate.Provider(sql.FieldLTE(FieldMaxInFlight, v))
+}
+
+// MaxInFlightIsNil applies the IsNil predicate on the "max_in_flight" field.
+func MaxInFlightIsNil() predicate.Provider {
+	return predicate.Provider(sql.FieldIsNull(FieldMaxInFlight))
+}
+
+// MaxInFlightNotNil applies the NotNil predicate on the "max_in_flight" field.
+func MaxInFlightNotNil() predicate.Provider {
+	return predicate.Provider(sql.FieldNotNull(FieldMaxInFlight))
 }
 
 // CreatedAtEQ applies the EQ predicate on the "created_at" field.

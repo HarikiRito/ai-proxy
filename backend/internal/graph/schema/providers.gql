@@ -12,7 +12,9 @@ type Provider {
   "Model ids this provider serves; suggestions only, not enforced."
   models: [String!]!
   cacheAffinitySeconds: Int!
-  "Sum of max in flight over enabled keys."
+  "Provider-wide max in flight over all keys; 0 = unlimited."
+  maxInFlight: Int!
+  "Sum of max in flight over enabled keys, limited by the provider cap."
   capacity: Int!
   keys: [ProviderKey!]!
 }
@@ -35,6 +37,8 @@ input ProviderInput {
   enabled: Boolean
   models: [String!]
   cacheAffinitySeconds: Int
+  "0 removes the provider-wide cap."
+  maxInFlight: Int
 }
 
 "Add needs name, secret and maxInFlight; update changes only the fields given (a secret replaces the key)."

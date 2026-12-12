@@ -70,7 +70,7 @@
 				</Card.Title>
 				<Card.Description>
 					{provider.kind} · {provider.baseUrl} · affinity {provider.cacheAffinitySeconds}s ·
-					capacity {provider.capacity}
+					capacity {provider.capacity}{provider.maxInFlight ? ` (cap ${provider.maxInFlight})` : ''}
 					· {provider.models.length} models
 				</Card.Description>
 			</Card.Header>

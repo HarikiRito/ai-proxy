@@ -22,6 +22,8 @@ export interface Provider {
 	enabled: boolean;
 	models: string[];
 	cacheAffinitySeconds: number;
+	// 0 = no provider-wide cap
+	maxInFlight: number;
 	capacity: number;
 	keys: ProviderKey[];
 }
@@ -35,6 +37,8 @@ export interface Draft {
 	// One model id per line, as typed.
 	models: string;
 	cacheAffinitySeconds: number;
+	// 0 = unlimited
+	maxInFlight: number;
 }
 
 export interface NewKey {
@@ -57,7 +61,7 @@ const CUSTOM = 'custom';
 
 const REQUEST_FAILED = 'Request failed';
 
-const LIST_QUERY = `{ providers { id name kind baseUrl enabled models cacheAffinitySeconds capacity
+const LIST_QUERY = `{ providers { id name kind baseUrl enabled models cacheAffinitySeconds maxInFlight capacity
   keys { id name enabled maxInFlight weight maskedKey } } }`;
 
 const MUTATIONS = {
@@ -93,7 +97,8 @@ const emptyDraft = (): Draft => ({
 	baseUrl: '',
 	enabled: true,
 	models: '',
-	cacheAffinitySeconds: DEFAULT_CACHE_AFFINITY_SECONDS
+	cacheAffinitySeconds: DEFAULT_CACHE_AFFINITY_SECONDS,
+	maxInFlight: 0
 });
 
 export function createProvidersStore(authFetch: AuthFetch = (input, init) => fetch(input, init)) {
@@ -180,7 +185,8 @@ export function createProvidersStore(authFetch: AuthFetch = (input, init) => fet
 			baseUrl: p.baseUrl,
 			enabled: p.enabled,
 			models: p.models.join('\n'),
-			cacheAffinitySeconds: p.cacheAffinitySeconds
+			cacheAffinitySeconds: p.cacheAffinitySeconds,
+			maxInFlight: p.maxInFlight
 		};
 	}
 
@@ -197,7 +203,8 @@ export function createProvidersStore(authFetch: AuthFetch = (input, init) => fet
 			baseUrl: draft.baseUrl,
 			enabled: draft.enabled,
 			models: parseModels(draft.models),
-			cacheAffinitySeconds: draft.cacheAffinitySeconds
+			cacheAffinitySeconds: draft.cacheAffinitySeconds,
+			maxInFlight: draft.maxInFlight
 		};
 		const ok = editingId
 			? await mutate('updateProvider', { id: editingId, input })

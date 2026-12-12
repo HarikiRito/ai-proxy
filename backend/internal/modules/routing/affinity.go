@@ -202,7 +202,7 @@ func (r *request) pickPinned(now time.Time, out *outlook) (attempt, bool) {
 			} else {
 				k = r.e.chooseKey(c.keys)
 			}
-			return attempt{lease: r.e.take(k.ID, r.ttl), key: k, t: c.t}, true
+			return attempt{lease: r.e.take(c.t.provider.ID, k.ID, r.ttl), key: k, t: c.t}, true
 		}
 	}
 	return attempt{}, false

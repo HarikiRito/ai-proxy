@@ -9,6 +9,9 @@ type LiveKey {
   maxInFlight: Int!
   inFlight: Int!
   free: Int!
+  "Provider-wide cap shared by its keys; 0 = unlimited."
+  providerMaxInFlight: Int!
+  providerInFlight: Int!
   "Set only while the key is cooling down."
   cooldownUntil: Time
 }

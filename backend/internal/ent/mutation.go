@@ -56,6 +56,8 @@ type ProviderMutation struct {
 	appendmodels              []string
 	cache_affinity_seconds    *int
 	addcache_affinity_seconds *int
+	max_in_flight             *int
+	addmax_in_flight          *int
 	created_at                *time.Time
 	updated_at                *time.Time
 	clearedFields             map[string]struct{}
@@ -436,6 +438,76 @@ func (m *ProviderMutation) ResetCacheAffinitySeconds() {
 	m.addcache_affinity_seconds = nil
 }
 
+// SetMaxInFlight sets the "max_in_flight" field.
+func (m *ProviderMutation) SetMaxInFlight(i int) {
+	m.max_in_flight = &i
+	m.addmax_in_flight = nil
+}
+
+// MaxInFlight returns the value of the "max_in_flight" field in the mutation.
+func (m *ProviderMutation) MaxInFlight() (r int, exists bool) {
+	v := m.max_in_flight
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldMaxInFlight returns the old "max_in_flight" field's value of the Provider entity.
+// If the Provider object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *ProviderMutation) OldMaxInFlight(ctx context.Context) (v *int, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldMaxInFlight is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldMaxInFlight requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldMaxInFlight: %w", err)
+	}
+	return oldValue.MaxInFlight, nil
+}
+
+// AddMaxInFlight adds i to the "max_in_flight" field.
+func (m *ProviderMutation) AddMaxInFlight(i int) {
+	if m.addmax_in_flight != nil {
+		*m.addmax_in_flight += i
+	} else {
+		m.addmax_in_flight = &i
+	}
+}
+
+// AddedMaxInFlight returns the value that was added to the "max_in_flight" field in this mutation.
+func (m *ProviderMutation) AddedMaxInFlight() (r int, exists bool) {
+	v := m.addmax_in_flight
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// ClearMaxInFlight clears the value of the "max_in_flight" field.
+func (m *ProviderMutation) ClearMaxInFlight() {
+	m.max_in_flight = nil
+	m.addmax_in_flight = nil
+	m.clearedFields[provider.FieldMaxInFlight] = struct{}{}
+}
+
+// MaxInFlightCleared returns if the "max_in_flight" field was cleared in this mutation.
+func (m *ProviderMutation) MaxInFlightCleared() bool {
+	_, ok := m.clearedFields[provider.FieldMaxInFlight]
+	return ok
+}
+
+// ResetMaxInFlight resets all changes to the "max_in_flight" field.
+func (m *ProviderMutation) ResetMaxInFlight() {
+	m.max_in_flight = nil
+	m.addmax_in_flight = nil
+	delete(m.clearedFields, provider.FieldMaxInFlight)
+}
+
 // SetCreatedAt sets the "created_at" field.
 func (m *ProviderMutation) SetCreatedAt(t time.Time) {
 	m.created_at = &t
@@ -596,7 +668,7 @@ func (m *ProviderMutation) Type() string {
 // order to get all numeric fields that were incremented/decremented, call
 // AddedFields().
 func (m *ProviderMutation) Fields() []string {
-	fields := make([]string, 0, 8)
+	fields := make([]string, 0, 9)
 	if m.name != nil {
 		fields = append(fields, provider.FieldName)
 	}
@@ -614,6 +686,9 @@ func (m *ProviderMutation) Fields() []string {
 	}
 	if m.cache_affinity_seconds != nil {
 		fields = append(fields, provider.FieldCacheAffinitySeconds)
+	}
+	if m.max_in_flight != nil {
+		fields = append(fields, provider.FieldMaxInFlight)
 	}
 	if m.created_at != nil {
 		fields = append(fields, provider.FieldCreatedAt)
@@ -641,6 +716,8 @@ func (m *ProviderMutation) Field(name string) (ent.Value, bool) {
 		return m.Models()
 	case provider.FieldCacheAffinitySeconds:
 		return m.CacheAffinitySeconds()
+	case provider.FieldMaxInFlight:
+		return m.MaxInFlight()
 	case provider.FieldCreatedAt:
 		return m.CreatedAt()
 	case provider.FieldUpdatedAt:
@@ -666,6 +743,8 @@ func (m *ProviderMutation) OldField(ctx context.Context, name string) (ent.Value
 		return m.OldModels(ctx)
 	case provider.FieldCacheAffinitySeconds:
 		return m.OldCacheAffinitySeconds(ctx)
+	case provider.FieldMaxInFlight:
+		return m.OldMaxInFlight(ctx)
 	case provider.FieldCreatedAt:
 		return m.OldCreatedAt(ctx)
 	case provider.FieldUpdatedAt:
@@ -721,6 +800,13 @@ func (m *ProviderMutation) SetField(name string, value ent.Value) error {
 		}
 		m.SetCacheAffinitySeconds(v)
 		return nil
+	case provider.FieldMaxInFlight:
+		v, ok := value.(int)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetMaxInFlight(v)
+		return nil
 	case provider.FieldCreatedAt:
 		v, ok := value.(time.Time)
 		if !ok {
@@ -746,6 +832,9 @@ func (m *ProviderMutation) AddedFields() []string {
 	if m.addcache_affinity_seconds != nil {
 		fields = append(fields, provider.FieldCacheAffinitySeconds)
 	}
+	if m.addmax_in_flight != nil {
+		fields = append(fields, provider.FieldMaxInFlight)
+	}
 	return fields
 }
 
@@ -756,6 +845,8 @@ func (m *ProviderMutation) AddedField(name string) (ent.Value, bool) {
 	switch name {
 	case provider.FieldCacheAffinitySeconds:
 		return m.AddedCacheAffinitySeconds()
+	case provider.FieldMaxInFlight:
+		return m.AddedMaxInFlight()
 	}
 	return nil, false
 }
@@ -772,6 +863,13 @@ func (m *ProviderMutation) AddField(name string, value ent.Value) error {
 		}
 		m.AddCacheAffinitySeconds(v)
 		return nil
+	case provider.FieldMaxInFlight:
+		v, ok := value.(int)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.AddMaxInFlight(v)
+		return nil
 	}
 	return fmt.Errorf("unknown Provider numeric field %s", name)
 }
@@ -782,6 +880,9 @@ func (m *ProviderMutation) ClearedFields() []string {
 	var fields []string
 	if m.FieldCleared(provider.FieldModels) {
 		fields = append(fields, provider.FieldModels)
+	}
+	if m.FieldCleared(provider.FieldMaxInFlight) {
+		fields = append(fields, provider.FieldMaxInFlight)
 	}
 	return fields
 }
@@ -799,6 +900,9 @@ func (m *ProviderMutation) ClearField(name string) error {
 	switch name {
 	case provider.FieldModels:
 		m.ClearModels()
+		return nil
+	case provider.FieldMaxInFlight:
+		m.ClearMaxInFlight()
 		return nil
 	}
 	return fmt.Errorf("unknown Provider nullable field %s", name)
@@ -825,6 +929,9 @@ func (m *ProviderMutation) ResetField(name string) error {
 		return nil
 	case provider.FieldCacheAffinitySeconds:
 		m.ResetCacheAffinitySeconds()
+		return nil
+	case provider.FieldMaxInFlight:
+		m.ResetMaxInFlight()
 		return nil
 	case provider.FieldCreatedAt:
 		m.ResetCreatedAt()
