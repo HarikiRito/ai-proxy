@@ -174,8 +174,7 @@ describe('live status', () => {
 			maxInFlight: 2,
 			inFlight: 1,
 			free: 1,
-			cooldownUntil: null,
-			flag: ''
+			cooldownUntil: null
 		};
 		const { store } = setup(1, (op) =>
 			op === 'liveStatus' ? Response.json({ data: { liveStatus: [key] } }) : undefined
@@ -209,8 +208,7 @@ describe('helpers', () => {
 			maxInFlight: 2,
 			inFlight: 0,
 			free: 2,
-			cooldownUntil: null,
-			flag: ''
+			cooldownUntil: null
 		};
 		expect(keyState({ ...base, enabled: false, cooldownUntil: '2026-11-11T10:00:00Z' }).label).toBe(
 			'disabled'

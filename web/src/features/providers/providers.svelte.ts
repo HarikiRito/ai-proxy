@@ -1,12 +1,9 @@
 import { type ModelsDevPreset, presetModelIds } from '#src/features/modelsdev/modelsdev.svelte.js';
-import { createUsageStore, type Timers } from '#src/features/usage/usage.svelte.js';
 import {
 	ANTHROPIC_CACHE_AFFINITY_SECONDS,
 	DEFAULT_CACHE_AFFINITY_SECONDS,
 	type ProviderKind
 } from './presets';
-
-export type AuthMode = 'API_KEY' | 'SETUP_TOKEN' | 'LOGIN_DIR';
 
 export interface ProviderKey {
 	id: string;
@@ -15,9 +12,6 @@ export interface ProviderKey {
 	maxInFlight: number;
 	weight: number;
 	maskedKey: string;
-	authMode: AuthMode;
-	tokenCreatedAt: string | null;
-	tokenExpiresAt: string | null;
 }
 
 export interface Provider {
@@ -48,8 +42,6 @@ export interface NewKey {
 	secret: string;
 	maxInFlight: number;
 	weight: number;
-	authMode?: AuthMode;
-	tokenCreatedAt?: string;
 }
 
 export type KeyPatch = Partial<Omit<NewKey, 'name'>> & { name?: string; enabled?: boolean };
@@ -62,13 +54,11 @@ interface GraphQLBody {
 }
 
 const CUSTOM = 'custom';
-const SUBSCRIPTION: ProviderKind = 'claude_subscription';
-export const LIVE_INTERVAL_MS = 10_000;
 
 const REQUEST_FAILED = 'Request failed';
 
 const LIST_QUERY = `{ providers { id name kind baseUrl enabled models cacheAffinitySeconds capacity
-  keys { id name enabled maxInFlight weight maskedKey authMode tokenCreatedAt tokenExpiresAt } } }`;
+  keys { id name enabled maxInFlight weight maskedKey } } }`;
 
 const MUTATIONS = {
 	createProvider: 'mutation($input: ProviderInput!) { createProvider(input: $input) { id } }',
@@ -106,11 +96,7 @@ const emptyDraft = (): Draft => ({
 	cacheAffinitySeconds: DEFAULT_CACHE_AFFINITY_SECONDS
 });
 
-export function createProvidersStore(
-	authFetch: AuthFetch = (input, init) => fetch(input, init),
-	timers?: Timers
-) {
-	const usage = createUsageStore(authFetch, timers, LIVE_INTERVAL_MS);
+export function createProvidersStore(authFetch: AuthFetch = (input, init) => fetch(input, init)) {
 	let providers = $state<Provider[]>([]);
 	let error = $state('');
 	let loading = $state(false);
@@ -210,7 +196,7 @@ export function createProvidersStore(
 			kind: draft.kind,
 			baseUrl: draft.baseUrl,
 			enabled: draft.enabled,
-			models: draft.kind === SUBSCRIPTION ? [] : parseModels(draft.models),
+			models: parseModels(draft.models),
 			cacheAffinitySeconds: draft.cacheAffinitySeconds
 		};
 		const ok = editingId
@@ -236,14 +222,6 @@ export function createProvidersStore(
 		get editingId() {
 			return editingId;
 		},
-		get live() {
-			return usage.live;
-		},
-		get liveError() {
-			return usage.errors.live;
-		},
-		startLive: usage.startLive,
-		stopLive: usage.stopLive,
 		load,
 		applyPreset,
 		updateDraft,

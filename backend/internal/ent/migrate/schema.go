@@ -13,7 +13,7 @@ var (
 	ProvidersProvidersColumns = []*schema.Column{
 		{Name: "id", Type: field.TypeUUID},
 		{Name: "name", Type: field.TypeString, Unique: true},
-		{Name: "kind", Type: field.TypeEnum, Enums: []string{"openai_compatible", "anthropic", "claude_subscription"}},
+		{Name: "kind", Type: field.TypeEnum, Enums: []string{"openai_compatible", "anthropic"}},
 		{Name: "base_url", Type: field.TypeString},
 		{Name: "enabled", Type: field.TypeBool, Default: true},
 		{Name: "models", Type: field.TypeJSON, Nullable: true},
@@ -32,8 +32,6 @@ var (
 		{Name: "id", Type: field.TypeUUID},
 		{Name: "name", Type: field.TypeString},
 		{Name: "ciphertext", Type: field.TypeBytes},
-		{Name: "auth_mode", Type: field.TypeEnum, Enums: []string{"api_key", "setup_token", "login_dir"}, Default: "api_key"},
-		{Name: "token_created_at", Type: field.TypeTime, Nullable: true},
 		{Name: "enabled", Type: field.TypeBool, Default: true},
 		{Name: "max_in_flight", Type: field.TypeInt},
 		{Name: "weight", Type: field.TypeInt, Default: 1},
@@ -49,7 +47,7 @@ var (
 		ForeignKeys: []*schema.ForeignKey{
 			{
 				Symbol:     "providers_keys_providers_providers_keys",
-				Columns:    []*schema.Column{ProvidersKeysColumns[10]},
+				Columns:    []*schema.Column{ProvidersKeysColumns[8]},
 				RefColumns: []*schema.Column{ProvidersProvidersColumns[0]},
 				OnDelete:   schema.Cascade,
 			},
@@ -58,7 +56,7 @@ var (
 			{
 				Name:    "providerkey_name_provider_keys",
 				Unique:  true,
-				Columns: []*schema.Column{ProvidersKeysColumns[1], ProvidersKeysColumns[10]},
+				Columns: []*schema.Column{ProvidersKeysColumns[1], ProvidersKeysColumns[8]},
 			},
 		},
 	}

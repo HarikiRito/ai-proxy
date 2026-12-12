@@ -40,7 +40,6 @@ export interface LiveKey {
 	inFlight: number;
 	free: number;
 	cooldownUntil: string | null;
-	flag: string;
 }
 
 export const GROUPS = ['DAY', 'MODEL', 'PROVIDER'] as const;
@@ -83,7 +82,7 @@ const TOTALS_QUERY = `query($filter: UsageFilter, $groupBy: UsageGroup!) {
   usageTotals(filter: $filter, groupBy: $groupBy) { label requests inputTokens outputTokens
     cacheReadTokens cacheCreationTokens errors } }`;
 const LIVE_QUERY =
-	'{ liveStatus { providerId providerName keyId keyName enabled maxInFlight inFlight free cooldownUntil flag } }';
+	'{ liveStatus { providerId providerName keyId keyName enabled maxInFlight inFlight free cooldownUntil } }';
 
 export type BadgeVariant = 'default' | 'secondary' | 'destructive' | 'outline';
 

@@ -189,7 +189,6 @@ func TestTranscriptionAcceptsOnlyOpenAICompatibleProviders(t *testing.T) {
 	s, dir := newService(t)
 	oa := dir.add("openai", "openai_compatible", true)
 	an := dir.add("claude-api", "anthropic", true)
-	cs := dir.add("claude-sub", "claude_subscription", true)
 	in := func(name string, p string) CreateInput {
 		c := chatInput(name, tier(entry(p, "whisper-1", 1)))
 		c.Kind = KindTranscription
@@ -199,10 +198,8 @@ func TestTranscriptionAcceptsOnlyOpenAICompatibleProviders(t *testing.T) {
 	_, err := s.Create(context.Background(), in("stt-a", an))
 	wantUserError(t, err, "claude-api")
 	wantUserError(t, err, "audio transcription needs an OpenAI-compatible provider")
-	_, err = s.Create(context.Background(), in("stt-c", cs))
-	wantUserError(t, err, "claude-sub")
 
-	mustCreate(t, s, chatInput("chat-all", tier(entry(oa, "a", 1), entry(an, "b", 1), entry(cs, "c", 1))))
+	mustCreate(t, s, chatInput("chat-all", tier(entry(oa, "a", 1), entry(an, "b", 1))))
 }
 
 func TestUpdateRevalidatesEntriesWhenKindChanges(t *testing.T) {

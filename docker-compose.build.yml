@@ -2,5 +2,3 @@
 services:
   api:
     build: .
-  sidecar:
-    build: ./sidecar

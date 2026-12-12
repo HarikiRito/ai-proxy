@@ -69,7 +69,7 @@ func TestMakeMigrateCreatesMissingDatabaseAndIsIdempotent(t *testing.T) {
 	}
 }
 
-func TestClaudeAccountsMigrationKeepsExistingKeysAsAPIKey(t *testing.T) {
+func TestRemoveClaudeSubscriptionMigrationDropsAccountsAndKeepsOthers(t *testing.T) {
 	dbFile := filepath.Join(t.TempDir(), "app.db")
 	run := func(args ...string) {
 		t.Helper()
@@ -78,27 +78,38 @@ func TestClaudeAccountsMigrationKeepsExistingKeysAsAPIKey(t *testing.T) {
 			t.Fatalf("atlas: %v\n%s", err, out)
 		}
 	}
-	run("--to-version", "20261112095615")
+	run("--to-version", "20261112105933")
 	conn, err := sql.Open("sqlite", "file:"+dbFile+"?_pragma=foreign_keys(1)")
 	if err != nil {
 		t.Fatal(err)
 	}
 	defer func() { _ = conn.Close() }()
 	for _, q := range []string{
-		`INSERT INTO providers_providers (id, name, kind, base_url, enabled, cache_affinity_seconds, created_at, updated_at) VALUES ('p1', 'openai', 'openai_compatible', 'https://x.test', 1, 600, '2026-01-01', '2026-01-01')`,
-		`INSERT INTO providers_keys (id, name, ciphertext, enabled, max_in_flight, weight, created_at, updated_at, provider_keys) VALUES ('k1', 'main', x'01', 1, 2, 1, '2026-01-01', '2026-01-01', 'p1')`,
+		`INSERT INTO providers_providers (id, name, kind, base_url, enabled, cache_affinity_seconds, created_at, updated_at) VALUES ('p1', 'openai', 'openai_compatible', 'https://x.test', 1, 600, '2026-01-01', '2026-01-01'), ('p2', 'sub', 'claude_subscription', 'http://sidecar:3000', 1, 600, '2026-01-01', '2026-01-01')`,
+		`INSERT INTO providers_keys (id, name, ciphertext, auth_mode, enabled, max_in_flight, weight, created_at, updated_at, provider_keys) VALUES ('k1', 'main', x'01', 'api_key', 1, 2, 1, '2026-01-01', '2026-01-01', 'p1'), ('k2', 'acct', x'02', 'login_dir', 1, 1, 1, '2026-01-01', '2026-01-01', 'p2')`,
+		`INSERT INTO virtualmodels_models (id, name, kind, strategy, cache_affinity, created_at, updated_at) VALUES ('m1', 'm', 'chat', 'round_robin', 0, '2026-01-01', '2026-01-01')`,
+		`INSERT INTO virtualmodels_tiers (id, priority, virtual_model_tiers) VALUES ('t1', 1, 'm1')`,
+		`INSERT INTO virtualmodels_entries (id, provider_id, model, weight, virtual_model_tier_entries) VALUES ('e1', 'p1', 'a', 1, 't1'), ('e2', 'p2', 'b', 1, 't1')`,
 	} {
 		if _, err := conn.Exec(q); err != nil {
 			t.Fatal(err)
 		}
 	}
 	run()
-	var mode string
-	var created sql.NullString
-	if err := conn.QueryRow(`SELECT auth_mode, token_created_at FROM providers_keys WHERE id = 'k1'`).Scan(&mode, &created); err != nil {
-		t.Fatal(err)
+	count := func(q string) (n int) {
+		t.Helper()
+		if err := conn.QueryRow(q).Scan(&n); err != nil {
+			t.Fatal(err)
+		}
+		return n
 	}
-	if mode != "api_key" || created.Valid {
-		t.Fatalf("existing key became %q %v", mode, created)
+	if n := count(`SELECT count(*) FROM providers_providers WHERE kind = 'claude_subscription'`); n != 0 {
+		t.Fatalf("%d subscription providers left", n)
+	}
+	if p, k, e := count(`SELECT count(*) FROM providers_providers`), count(`SELECT count(*) FROM providers_keys`), count(`SELECT count(*) FROM virtualmodels_entries`); p != 1 || k != 1 || e != 1 {
+		t.Fatalf("providers %d keys %d entries %d, want 1 each", p, k, e)
+	}
+	if n := count(`SELECT count(*) FROM pragma_table_info('providers_keys') WHERE name IN ('auth_mode', 'token_created_at')`); n != 0 {
+		t.Fatal("auth columns not dropped")
 	}
 }

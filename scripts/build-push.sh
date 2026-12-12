@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Build api + sidecar images on h-wsl, push to the zot registry. Usage: scripts/build-push.sh <staging|prod> [git-sha]
+# Build the api image on h-wsl, push to the zot registry. Usage: scripts/build-push.sh <staging|prod> [git-sha]
 # Run from any machine: re-execs on h-wsl over ssh. On h-wsl directly: ON_BUILD_HOST=1 scripts/build-push.sh <env> <full-sha>.
 set -euo pipefail
 
@@ -29,9 +29,7 @@ SHA=$(git -C "$WORK/src" rev-parse HEAD)
 op read "op://Dev/nlsnuiubtnqzjneo3n7afapqcq/push password" | docker login "$REGISTRY" -u "$(op read 'op://Dev/nlsnuiubtnqzjneo3n7afapqcq/push username')" --password-stdin >/dev/null
 
 API=$REGISTRY/ai-proxy
-SIDECAR=$REGISTRY/ai-proxy-sidecar
 cd "$WORK/src"
 docker buildx build --platform linux/amd64 --push -t "$API:$SHA" -t "$API:$ENV_NAME-latest" .
-docker buildx build --platform linux/amd64 --push -t "$SIDECAR:$SHA" -t "$SIDECAR:$ENV_NAME-latest" ./sidecar
 
 echo "IMAGE_TAG=$SHA DEPLOY_ENV=$ENV_NAME"

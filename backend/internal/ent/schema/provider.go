@@ -25,7 +25,7 @@ func (Provider) Fields() []ent.Field {
 	return []ent.Field{
 		field.UUID("id", uuid.UUID{}).Default(uuid.New),
 		field.String("name").NotEmpty().Unique(),
-		field.Enum("kind").Values("openai_compatible", "anthropic", "claude_subscription"),
+		field.Enum("kind").Values("openai_compatible", "anthropic"),
 		field.String("base_url").NotEmpty(),
 		field.Bool("enabled").Default(true),
 		field.JSON("models", []string{}).Optional(),
@@ -55,8 +55,6 @@ func (ProviderKey) Fields() []ent.Field {
 		field.UUID("id", uuid.UUID{}).Default(uuid.New),
 		field.String("name").NotEmpty(),
 		field.Bytes("ciphertext").Sensitive(),
-		field.Enum("auth_mode").Values("api_key", "setup_token", "login_dir").Default("api_key"),
-		field.Time("token_created_at").Optional().Nillable(),
 		field.Bool("enabled").Default(true),
 		field.Int("max_in_flight").Positive(),
 		field.Int("weight").Default(1).Positive(),

@@ -8,7 +8,6 @@ status: bootstrapping
 
 - `backend/` Go api (chi, gqlgen, ent, SQLite via pure-Go `modernc.org/sqlite`, Atlas migrations)
 - `web/` SvelteKit SPA; its build is embedded into the api binary (`web/embed.go`)
-- `sidecar/` Claude Agent SDK service for subscription accounts
 - `scripts/smoke.sh` post-deploy smoke test (`scripts/smoke_test.sh` tests it)
 
 ## Start up
@@ -66,7 +65,6 @@ WorkOS dashboard (per origin; add the `http://localhost:5173` ones for local dev
 - URL: https://ai-proxy.harikidev.win (`/healthz` for status)
 - Dokploy compose app `ai-proxy`, `docker-compose.yml` pulls prebuilt images (`IMAGE_TAG`) from the zot registry; images built by `scripts/build-push.sh`, never on the host
 - No autodeploy: deploy manually after build-push
-- `sidecar` compose service (Claude Agent SDK, [sidecar/README.md](sidecar/README.md)): internal only, no published port; volume `sidecar-data` holds Claude account credentials, exclude it from backups or encrypt them
 - Setup, backup and first-run checklist: [docs/deploy.md](docs/deploy.md)
 - Dokploy env must define `WORKOS_CLIENT_ID`, `WORKOS_API_KEY`, `WORKOS_ISSUER`, `OWNER_EMAIL`, `MASTER_KEY`, `WORKOS_DEV_MODE=true` (see Admin login; back up `MASTER_KEY`)
 

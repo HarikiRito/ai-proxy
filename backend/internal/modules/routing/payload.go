@@ -5,7 +5,6 @@ import (
 	"encoding/json"
 	"mime/multipart"
 	"net/textproto"
-	"regexp"
 
 	"github.com/HarikiRito/ai-proxy/backend/internal/modules/providers"
 	"github.com/HarikiRito/ai-proxy/backend/internal/modules/virtualmodels"
@@ -29,39 +28,19 @@ type payload struct {
 	affinity bool                       // may be pinned to a target and given cache hints
 	shape    affinityShape              // how affinity reads this body; set when affinity is
 	chat     *chatTranslation           // set when Claude targets can serve this chat request; their answers are translated back
-	sidecar  bool                       // subscription targets can serve it: no tools, no URL images
 }
 
 const claudePath = "/messages"
 
 var (
 	openAIOnly     = []providers.Kind{providers.KindOpenAICompatible}
-	claudeOnly     = []providers.Kind{providers.KindAnthropic, providers.KindClaudeSubscription}
-	openAIOrClaude = append([]providers.Kind{providers.KindOpenAICompatible}, claudeOnly...)
+	claudeOnly     = []providers.Kind{providers.KindAnthropic}
+	openAIOrClaude = []providers.Kind{providers.KindOpenAICompatible, providers.KindAnthropic}
 )
 
 // claudeShaped kinds speak the Anthropic messages format: translated chat, usage and cache detection follow it.
 func claudeShaped(kind providers.Kind) bool {
-	return kind == providers.KindAnthropic || kind == providers.KindClaudeSubscription
-}
-
-var urlSource = regexp.MustCompile(`"type"\s*:\s*"url"`)
-
-// sidecarMessages is true for a native body the sidecar can run: no tools and no images by URL.
-func sidecarMessages(body map[string]json.RawMessage) bool {
-	return !present(body["tools"]) && !present(body["tool_choice"]) &&
-		!urlSource.Match(body["messages"]) && !urlSource.Match(body["system"])
-}
-
-func noURLImages(turns []claudeTurn) bool {
-	for _, t := range turns {
-		for _, b := range t.Content {
-			if b.Source != nil && b.Source.Type == "url" {
-				return false
-			}
-		}
-	}
-	return true
+	return kind == providers.KindAnthropic
 }
 
 // chatPayload also reaches Claude targets when the body can be translated.
@@ -77,14 +56,14 @@ func chatPayload(body map[string]json.RawMessage) payload {
 		return withModel(body, model), "application/json"
 	}
 	if pl.chat != nil {
-		pl.accepts, pl.sidecar = openAIOrClaude, noURLImages(pl.chat.req.Messages)
+		pl.accepts = openAIOrClaude
 	}
 	return pl
 }
 
 // messagesPayload is the native Anthropic messages body, passed through with only the model rewritten.
 func messagesPayload(body map[string]json.RawMessage) payload {
-	return payload{kind: virtualmodels.KindChat, accepts: claudeOnly, sidecar: sidecarMessages(body), path: claudePath, body: body, affinity: true, shape: messagesShape, build: func(model string, _ providers.Kind) ([]byte, string) {
+	return payload{kind: virtualmodels.KindChat, accepts: claudeOnly, path: claudePath, body: body, affinity: true, shape: messagesShape, build: func(model string, _ providers.Kind) ([]byte, string) {
 		return withModel(body, model), "application/json"
 	}}
 }

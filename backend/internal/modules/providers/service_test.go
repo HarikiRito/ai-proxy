@@ -340,22 +340,6 @@ func TestPlaintextSecretNeverReachesDisk(t *testing.T) {
 	}
 }
 
-func TestUpdateToClaudeSubscriptionRejectedWhileKeysExist(t *testing.T) {
-	s, _ := newService(t)
-	ctx := context.Background()
-	in := validProvider()
-	in.Kind = ptr(KindAnthropic)
-	p := mustCreate(t, s, in)
-	mustAddKey(t, s, p.ID, validKey("k", "sk-aaaaaaaaaaaa"))
-
-	_, err := s.UpdateProvider(ctx, p.ID, ProviderInput{Kind: ptr(KindClaudeSubscription)})
-	requireUserError(t, err, "remove its keys first")
-	list, _ := s.ListProviders(ctx)
-	if list[0].Kind != KindAnthropic || len(list[0].Keys) != 1 {
-		t.Fatalf("provider changed: %+v", list[0])
-	}
-}
-
 func TestBaseURLRejectsUserinfoQueryAndFragment(t *testing.T) {
 	for _, raw := range []string{"https://user:pass@host.test/v1", "https://host.test/v1?key=x", "https://host.test/v1#f"} {
 		s, _ := newService(t)
