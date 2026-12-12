@@ -4,10 +4,8 @@ package providers
 import (
 	"context"
 	"net/url"
-	"regexp"
 	"slices"
 	"strings"
-	"time"
 
 	"github.com/HarikiRito/ai-proxy/backend/internal/ent"
 )
@@ -15,25 +13,9 @@ import (
 type Kind string
 
 const (
-	KindOpenAICompatible   Kind = "openai_compatible"
-	KindAnthropic          Kind = "anthropic"
-	KindClaudeSubscription Kind = "claude_subscription"
+	KindOpenAICompatible Kind = "openai_compatible"
+	KindAnthropic        Kind = "anthropic"
 )
-
-type AuthMode string
-
-const (
-	AuthAPIKey     AuthMode = "api_key"
-	AuthSetupToken AuthMode = "setup_token"
-	AuthLoginDir   AuthMode = "login_dir"
-)
-
-const (
-	tokenLifetime = 365 * 24 * time.Hour
-	minTokenLen   = 20
-)
-
-var loginDirName = regexp.MustCompile(`^[a-z0-9_-]{1,64}$`)
 
 const (
 	maskPrefix         = "••••"
@@ -53,7 +35,7 @@ type Deps struct {
 	Cipher Cipher
 }
 
-// Provider never carries a secret; Capacity is the sum of max in flight over enabled keys.
+// Provider never carries a secret; Capacity is the sum of max in flight over enabled keys, limited by MaxInFlight.
 type Provider struct {
 	ID                   string
 	Name                 string
@@ -62,6 +44,7 @@ type Provider struct {
 	Enabled              bool
 	Models               []string
 	CacheAffinitySeconds int
+	MaxInFlight          int // provider-wide cap over all its keys; 0 = unlimited
 	Capacity             int
 	Keys                 []Key
 }
@@ -72,11 +55,7 @@ type Key struct {
 	Enabled     bool
 	MaxInFlight int
 	Weight      int
-	MaskedKey   string // a login dir name is not secret and shows in clear
-	AuthMode    AuthMode
-	// TokenCreatedAt and TokenExpiresAt are set for setup tokens only.
-	TokenCreatedAt *time.Time
-	TokenExpiresAt *time.Time
+	MaskedKey   string
 }
 
 // ProviderInput is used for create (Name, Kind, BaseURL required) and update (nil fields stay unchanged).
@@ -87,18 +66,16 @@ type ProviderInput struct {
 	Enabled              *bool
 	Models               []string // nil = unchanged
 	CacheAffinitySeconds *int
+	MaxInFlight          *int // 0 removes the cap
 }
 
 // KeyInput is used for add (Name, Secret, MaxInFlight required) and update (nil fields stay unchanged).
-// AuthMode must be given for claude_subscription providers and defaults to api_key for the others.
 type KeyInput struct {
-	Name           *string
-	Secret         *string
-	Enabled        *bool
-	MaxInFlight    *int
-	Weight         *int
-	AuthMode       *AuthMode
-	TokenCreatedAt *time.Time
+	Name        *string
+	Secret      *string
+	Enabled     *bool
+	MaxInFlight *int
+	Weight      *int
 }
 
 // UserError is safe to show to the owner (validation, not found, conflicts).
@@ -208,7 +185,7 @@ func validateProvider(in ProviderInput) error {
 	if in.Name != nil && *in.Name == "" {
 		return userError("name is required")
 	}
-	if in.Kind != nil && !slices.Contains([]Kind{KindOpenAICompatible, KindAnthropic, KindClaudeSubscription}, *in.Kind) {
+	if in.Kind != nil && !slices.Contains([]Kind{KindOpenAICompatible, KindAnthropic}, *in.Kind) {
 		return userError("unknown kind")
 	}
 	if in.BaseURL != nil && !validBaseURL(*in.BaseURL) {
@@ -216,6 +193,9 @@ func validateProvider(in ProviderInput) error {
 	}
 	if in.CacheAffinitySeconds != nil && *in.CacheAffinitySeconds < 0 {
 		return userError("cache affinity seconds must be 0 or more")
+	}
+	if in.MaxInFlight != nil && *in.MaxInFlight < 0 {
+		return userError("max in flight must be 0 (unlimited) or more")
 	}
 	return nil
 }
@@ -286,15 +266,13 @@ func cleanModels(models []string) []string {
 }
 
 // mask is computed on read from the ciphertext; the longer the secret, the more of it is safe to show.
-func (s *Service) mask(mode AuthMode, ciphertext []byte) string {
+func (s *Service) mask(ciphertext []byte) string {
 	plain, err := s.cipher.Decrypt(ciphertext)
 	if err != nil {
 		return maskPrefix
 	}
 	secret := string(plain)
 	switch {
-	case mode == AuthLoginDir:
-		return secret
 	case len(secret) >= longMaskKeyLen:
 		return secret[:maskHead] + "…" + secret[len(secret)-maskTail:]
 	case len(secret) >= shortMaskKeyLen:

@@ -9,10 +9,11 @@ type LiveKey {
   maxInFlight: Int!
   inFlight: Int!
   free: Int!
+  "Provider-wide cap shared by its keys; 0 = unlimited."
+  providerMaxInFlight: Int!
+  providerInFlight: Int!
   "Set only while the key is cooling down."
   cooldownUntil: Time
-  "needs_login while a subscription account is held back after a 401/403 (retried after 10 minutes), expired for a setup token past its lifetime, else empty."
-  flag: String
 }
 
 extend type Query {

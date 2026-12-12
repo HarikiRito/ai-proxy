@@ -41,12 +41,16 @@ func init() {
 	provider.DefaultCacheAffinitySeconds = providerDescCacheAffinitySeconds.Default.(int)
 	// provider.CacheAffinitySecondsValidator is a validator for the "cache_affinity_seconds" field. It is called by the builders before save.
 	provider.CacheAffinitySecondsValidator = providerDescCacheAffinitySeconds.Validators[0].(func(int) error)
+	// providerDescMaxInFlight is the schema descriptor for max_in_flight field.
+	providerDescMaxInFlight := providerFields[7].Descriptor()
+	// provider.MaxInFlightValidator is a validator for the "max_in_flight" field. It is called by the builders before save.
+	provider.MaxInFlightValidator = providerDescMaxInFlight.Validators[0].(func(int) error)
 	// providerDescCreatedAt is the schema descriptor for created_at field.
-	providerDescCreatedAt := providerFields[7].Descriptor()
+	providerDescCreatedAt := providerFields[8].Descriptor()
 	// provider.DefaultCreatedAt holds the default value on creation for the created_at field.
 	provider.DefaultCreatedAt = providerDescCreatedAt.Default.(func() time.Time)
 	// providerDescUpdatedAt is the schema descriptor for updated_at field.
-	providerDescUpdatedAt := providerFields[8].Descriptor()
+	providerDescUpdatedAt := providerFields[9].Descriptor()
 	// provider.DefaultUpdatedAt holds the default value on creation for the updated_at field.
 	provider.DefaultUpdatedAt = providerDescUpdatedAt.Default.(func() time.Time)
 	// provider.UpdateDefaultUpdatedAt holds the default value on update for the updated_at field.
@@ -62,25 +66,25 @@ func init() {
 	// providerkey.NameValidator is a validator for the "name" field. It is called by the builders before save.
 	providerkey.NameValidator = providerkeyDescName.Validators[0].(func(string) error)
 	// providerkeyDescEnabled is the schema descriptor for enabled field.
-	providerkeyDescEnabled := providerkeyFields[5].Descriptor()
+	providerkeyDescEnabled := providerkeyFields[3].Descriptor()
 	// providerkey.DefaultEnabled holds the default value on creation for the enabled field.
 	providerkey.DefaultEnabled = providerkeyDescEnabled.Default.(bool)
 	// providerkeyDescMaxInFlight is the schema descriptor for max_in_flight field.
-	providerkeyDescMaxInFlight := providerkeyFields[6].Descriptor()
+	providerkeyDescMaxInFlight := providerkeyFields[4].Descriptor()
 	// providerkey.MaxInFlightValidator is a validator for the "max_in_flight" field. It is called by the builders before save.
 	providerkey.MaxInFlightValidator = providerkeyDescMaxInFlight.Validators[0].(func(int) error)
 	// providerkeyDescWeight is the schema descriptor for weight field.
-	providerkeyDescWeight := providerkeyFields[7].Descriptor()
+	providerkeyDescWeight := providerkeyFields[5].Descriptor()
 	// providerkey.DefaultWeight holds the default value on creation for the weight field.
 	providerkey.DefaultWeight = providerkeyDescWeight.Default.(int)
 	// providerkey.WeightValidator is a validator for the "weight" field. It is called by the builders before save.
 	providerkey.WeightValidator = providerkeyDescWeight.Validators[0].(func(int) error)
 	// providerkeyDescCreatedAt is the schema descriptor for created_at field.
-	providerkeyDescCreatedAt := providerkeyFields[8].Descriptor()
+	providerkeyDescCreatedAt := providerkeyFields[6].Descriptor()
 	// providerkey.DefaultCreatedAt holds the default value on creation for the created_at field.
 	providerkey.DefaultCreatedAt = providerkeyDescCreatedAt.Default.(func() time.Time)
 	// providerkeyDescUpdatedAt is the schema descriptor for updated_at field.
-	providerkeyDescUpdatedAt := providerkeyFields[9].Descriptor()
+	providerkeyDescUpdatedAt := providerkeyFields[7].Descriptor()
 	// providerkey.DefaultUpdatedAt holds the default value on creation for the updated_at field.
 	providerkey.DefaultUpdatedAt = providerkeyDescUpdatedAt.Default.(func() time.Time)
 	// providerkey.UpdateDefaultUpdatedAt holds the default value on update for the updated_at field.

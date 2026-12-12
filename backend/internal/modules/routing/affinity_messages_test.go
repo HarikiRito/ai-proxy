@@ -134,7 +134,7 @@ func TestMessagesBusyPinnedKeyFallsBackWithoutWaiting(t *testing.T) {
 	w.native = true
 	w.must(nconv(""), session, "s1")
 	w.e.mu.Lock()
-	w.e.take("k1", time.Hour)
+	w.e.take("pa", "k1", time.Hour)
 	w.e.mu.Unlock()
 	start := time.Now()
 	res := w.must(nconv(""), session, "s1")

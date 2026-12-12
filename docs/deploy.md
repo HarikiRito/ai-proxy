@@ -11,7 +11,7 @@
 | `OWNER_EMAIL` | yes | only email allowed into the admin UI, verified in WorkOS |
 | `MASTER_KEY` | yes | base64 of 32 bytes: `openssl rand -base64 32`. Encrypts provider keys at rest |
 | `WORKOS_DEV_MODE` | no | `true` or `false` (anything else fails startup), default `false`. `true` stores the refresh token in localStorage; needed unless a same-site custom auth domain exists |
-| `IMAGE_TAG` | yes | git sha printed by `scripts/build-push.sh`; compose pulls `ai-proxy:<sha>` and `ai-proxy-sidecar:<sha>` from the zot registry, never builds |
+| `IMAGE_TAG` | yes | git sha printed by `scripts/build-push.sh`; compose pulls `ai-proxy:<sha>` from the zot registry, never builds |
 | `REGISTRY` | no | default `container.harikidev.win` (anonymous pull off: deploy host needs `docker login`) |
 | `PORT` | no | listen port, default `8080`; compose sets `8080` |
 | `CORS_ORIGINS` | no | comma separated allowed origins; compose does not pass it, so the SPA is same-origin only |
@@ -24,14 +24,13 @@ The api exits at startup if a required var is missing.
 1. Create a Compose app from this repository, branch `main`, compose path `docker-compose.yml`.
 2. Autodeploy off. Images are not built by Dokploy; a push does not produce a new image.
 3. Set the env vars above in the app's Environment tab.
-4. Domain: service `api`, port `8080`, HTTPS on. The `sidecar` has no published port.
-5. Provider form for Claude subscription accounts: sidecar address `http://sidecar:3000`.
+4. Domain: service `api`, port `8080`, HTTPS on.
 
 ## Images (zot registry)
 
 Never build on the deploy host. Images are built on `h-wsl` (linux/amd64) and pushed to `container.harikidev.win` (zot, R2-backed, anonymous pull off).
 
-1. `scripts/build-push.sh staging [git-sha]` (default HEAD). Pushes `ai-proxy:<sha>`, `ai-proxy-sidecar:<sha>` and `staging-latest` tags. Prints `IMAGE_TAG=<sha> DEPLOY_ENV=staging`.
+1. `scripts/build-push.sh staging [git-sha]` (default HEAD). Pushes `ai-proxy:<sha>` and `staging-latest` tags. Prints `IMAGE_TAG=<sha> DEPLOY_ENV=staging`.
 2. Dokploy Environment: set `IMAGE_TAG=<sha>`.
 3. Deploy.
 4. Retention: only the latest build per repo is kept; tags older than 24h are auto-deleted (kept: `*-latest`, `production`, `staging`, `latest`). Redeploying an older sha tag fails: rebuild. No rollback by design.
@@ -39,6 +38,13 @@ Never build on the deploy host. Images are built on `h-wsl` (linux/amd64) and pu
 Creds: 1Password item `nlsnuiubtnqzjneo3n7afapqcq` (`Zot registry (public) push/pull`, vault Dev). Deploy host: `docker login container.harikidev.win` with the pull creds.
 
 Local build (no registry): `IMAGE_TAG=local docker compose -f docker-compose.yml -f docker-compose.build.yml up -d --build --wait`.
+
+## OpenCode Go
+
+Provider kind openai-compatible, base URL `https://opencode.ai/inference/go/v1`, model id e.g. `deepseek-v4.1-flash`.
+
+- `x-opencode-session` is mandatory upstream (missing: 400 `MissingSessionID`). The proxy always sends it for `opencode.ai` hosts.
+- Reasoning models spend `max_tokens` on reasoning; set it high enough to leave room for the answer.
 
 ## WorkOS (production)
 
@@ -62,12 +68,11 @@ Everything lives in two volumes (names are prefixed by the Dokploy project, find
   ```
 
   Restore: stop the stack, copy the file to `app.db` in the volume (`chown 10001:10001`), start.
-- `sidecar-data`: Claude account credentials. Exclude it from backups, or encrypt the backup target. There is no built-in encryption.
 - `MASTER_KEY`: losing or changing it makes stored provider keys unrecoverable. Keep a copy in a password manager.
 
 ## First run
 
-1. Deploy; wait for `migrate` to exit 0 and `api`/`sidecar` to be healthy.
+1. Deploy; wait for `migrate` to exit 0 and `api` to be healthy.
 2. `curl https://<domain>/healthz` returns 200.
 3. Sign in at `https://<domain>` as `OWNER_EMAIL`.
 4. Add a provider and a virtual model; create a proxy key.

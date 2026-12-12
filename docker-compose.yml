@@ -28,7 +28,6 @@ services:
       OWNER_EMAIL: ${OWNER_EMAIL:-}
       WORKOS_DEV_MODE: ${WORKOS_DEV_MODE:-false}
       MASTER_KEY: ${MASTER_KEY:-}
-      # the api reaches the sidecar optionally at http://sidecar:3000 (set per provider in the UI)
     volumes:
       - data:/data
     depends_on:
@@ -40,22 +39,5 @@ services:
       timeout: 5s
       retries: 10
 
-  sidecar:
-    image: ${REGISTRY:-container.harikidev.win}/ai-proxy-sidecar:${IMAGE_TAG:?set IMAGE_TAG}
-    init: true
-    restart: unless-stopped
-    volumes:
-      - sidecar-data:/data
-    healthcheck:
-      test:
-        - CMD
-        - node
-        - -e
-        - "fetch('http://127.0.0.1:3000/healthz').then(r => process.exit(r.ok ? 0 : 1), () => process.exit(1))"
-      interval: 10s
-      timeout: 5s
-      retries: 5
-
 volumes:
   data:
-  sidecar-data:

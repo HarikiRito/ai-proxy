@@ -237,6 +237,41 @@ func TestLeaseLimitReleaseAndWatchdog(t *testing.T) {
 	}
 }
 
+func TestProviderCapLimitsAcrossKeysAndOverflowsToNextTarget(t *testing.T) {
+	capped := prov("pa", key("k1", 5, 1), key("k2", 5, 1))
+	capped.MaxInFlight = 2
+	m := model(virtualmodels.StrategyPriorityOverflow, []virtualmodels.Entry{ent("a", "pa", 1), ent("b", "pb", 1)})
+	e, r, _ := setup(t, m, capped, prov("pb", key("kb", 5, 1)))
+	var leases []uint64
+	var served []string
+	for range 3 {
+		a, _, ok := r.pick()
+		if !ok {
+			t.Fatal("no target")
+		}
+		leases, served = append(leases, a.lease), append(served, a.t.entry.ID)
+	}
+	if got := fmt.Sprint(served); got != "[a a b]" {
+		t.Fatalf("served %s, want the 3rd request to overflow to b", got)
+	}
+	e.release(leases[0])
+	if a, _, ok := r.pick(); !ok || a.t.entry.ID != "a" {
+		t.Fatalf("release did not free the provider cap: %+v ok=%v", a, ok)
+	}
+}
+
+func TestProviderCapAloneBlocksAndUnsetIsUnlimited(t *testing.T) {
+	m := model(virtualmodels.StrategyPriorityOverflow, []virtualmodels.Entry{ent("a", "pa", 1)})
+	for cap, want := range map[int]int{0: 4, 2: 2} {
+		p := prov("pa", key("k1", 5, 1), key("k2", 5, 1))
+		p.MaxInFlight = cap
+		_, r, _ := setup(t, m, p)
+		if got := len(drain(r, 4, false)); got != want {
+			t.Errorf("cap %d: %d leases, want %d", cap, got, want)
+		}
+	}
+}
+
 func raise(peak *atomic.Int32, n int32) {
 	for p := peak.Load(); n > p && !peak.CompareAndSwap(p, n); p = peak.Load() {
 	}

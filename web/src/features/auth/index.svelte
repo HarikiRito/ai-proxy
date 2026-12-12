@@ -22,8 +22,8 @@
 	<p class="text-sm text-muted-foreground">Loading...</p>
 {:else if auth.status === 'signedIn'}
 	<div class="flex flex-col gap-8">
-		<div class="flex items-center gap-3 text-sm">
-			<nav class="flex gap-4">
+		<div class="flex flex-wrap items-center gap-x-3 gap-y-2 text-sm">
+			<nav class="flex flex-wrap gap-x-4 gap-y-2">
 				<a href="/" class="hover:underline">Home</a>
 				<a href="/providers" class="hover:underline">Providers</a>
 				<a href="/proxy-keys" class="hover:underline">Proxy keys</a>

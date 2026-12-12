@@ -127,6 +127,33 @@ func (_u *ProviderUpdate) AddCacheAffinitySeconds(v int) *ProviderUpdate {
 	return _u
 }
 
+// SetMaxInFlight sets the "max_in_flight" field.
+func (_u *ProviderUpdate) SetMaxInFlight(v int) *ProviderUpdate {
+	_u.mutation.ResetMaxInFlight()
+	_u.mutation.SetMaxInFlight(v)
+	return _u
+}
+
+// SetNillableMaxInFlight sets the "max_in_flight" field if the given value is not nil.
+func (_u *ProviderUpdate) SetNillableMaxInFlight(v *int) *ProviderUpdate {
+	if v != nil {
+		_u.SetMaxInFlight(*v)
+	}
+	return _u
+}
+
+// AddMaxInFlight adds value to the "max_in_flight" field.
+func (_u *ProviderUpdate) AddMaxInFlight(v int) *ProviderUpdate {
+	_u.mutation.AddMaxInFlight(v)
+	return _u
+}
+
+// ClearMaxInFlight clears the value of the "max_in_flight" field.
+func (_u *ProviderUpdate) ClearMaxInFlight() *ProviderUpdate {
+	_u.mutation.ClearMaxInFlight()
+	return _u
+}
+
 // SetUpdatedAt sets the "updated_at" field.
 func (_u *ProviderUpdate) SetUpdatedAt(v time.Time) *ProviderUpdate {
 	_u.mutation.SetUpdatedAt(v)
@@ -232,6 +259,11 @@ func (_u *ProviderUpdate) check() error {
 			return &ValidationError{Name: "cache_affinity_seconds", err: fmt.Errorf(`ent: validator failed for field "Provider.cache_affinity_seconds": %w`, err)}
 		}
 	}
+	if v, ok := _u.mutation.MaxInFlight(); ok {
+		if err := provider.MaxInFlightValidator(v); err != nil {
+			return &ValidationError{Name: "max_in_flight", err: fmt.Errorf(`ent: validator failed for field "Provider.max_in_flight": %w`, err)}
+		}
+	}
 	return nil
 }
 
@@ -281,6 +313,15 @@ func (_u *ProviderUpdate) sqlSave(ctx context.Context) (_node int, err error) {
 	}
 	if value, ok := _u.mutation.AddedCacheAffinitySeconds(); ok {
 		_spec.AddField(provider.FieldCacheAffinitySeconds, field.TypeInt, value)
+	}
+	if value, ok := _u.mutation.MaxInFlight(); ok {
+		_spec.SetField(provider.FieldMaxInFlight, field.TypeInt, value)
+	}
+	if value, ok := _u.mutation.AddedMaxInFlight(); ok {
+		_spec.AddField(provider.FieldMaxInFlight, field.TypeInt, value)
+	}
+	if _u.mutation.MaxInFlightCleared() {
+		_spec.ClearField(provider.FieldMaxInFlight, field.TypeInt)
 	}
 	if value, ok := _u.mutation.UpdatedAt(); ok {
 		_spec.SetField(provider.FieldUpdatedAt, field.TypeTime, value)
@@ -447,6 +488,33 @@ func (_u *ProviderUpdateOne) AddCacheAffinitySeconds(v int) *ProviderUpdateOne {
 	return _u
 }
 
+// SetMaxInFlight sets the "max_in_flight" field.
+func (_u *ProviderUpdateOne) SetMaxInFlight(v int) *ProviderUpdateOne {
+	_u.mutation.ResetMaxInFlight()
+	_u.mutation.SetMaxInFlight(v)
+	return _u
+}
+
+// SetNillableMaxInFlight sets the "max_in_flight" field if the given value is not nil.
+func (_u *ProviderUpdateOne) SetNillableMaxInFlight(v *int) *ProviderUpdateOne {
+	if v != nil {
+		_u.SetMaxInFlight(*v)
+	}
+	return _u
+}
+
+// AddMaxInFlight adds value to the "max_in_flight" field.
+func (_u *ProviderUpdateOne) AddMaxInFlight(v int) *ProviderUpdateOne {
+	_u.mutation.AddMaxInFlight(v)
+	return _u
+}
+
+// ClearMaxInFlight clears the value of the "max_in_flight" field.
+func (_u *ProviderUpdateOne) ClearMaxInFlight() *ProviderUpdateOne {
+	_u.mutation.ClearMaxInFlight()
+	return _u
+}
+
 // SetUpdatedAt sets the "updated_at" field.
 func (_u *ProviderUpdateOne) SetUpdatedAt(v time.Time) *ProviderUpdateOne {
 	_u.mutation.SetUpdatedAt(v)
@@ -565,6 +633,11 @@ func (_u *ProviderUpdateOne) check() error {
 			return &ValidationError{Name: "cache_affinity_seconds", err: fmt.Errorf(`ent: validator failed for field "Provider.cache_affinity_seconds": %w`, err)}
 		}
 	}
+	if v, ok := _u.mutation.MaxInFlight(); ok {
+		if err := provider.MaxInFlightValidator(v); err != nil {
+			return &ValidationError{Name: "max_in_flight", err: fmt.Errorf(`ent: validator failed for field "Provider.max_in_flight": %w`, err)}
+		}
+	}
 	return nil
 }
 
@@ -631,6 +704,15 @@ func (_u *ProviderUpdateOne) sqlSave(ctx context.Context) (_node *Provider, err 
 	}
 	if value, ok := _u.mutation.AddedCacheAffinitySeconds(); ok {
 		_spec.AddField(provider.FieldCacheAffinitySeconds, field.TypeInt, value)
+	}
+	if value, ok := _u.mutation.MaxInFlight(); ok {
+		_spec.SetField(provider.FieldMaxInFlight, field.TypeInt, value)
+	}
+	if value, ok := _u.mutation.AddedMaxInFlight(); ok {
+		_spec.AddField(provider.FieldMaxInFlight, field.TypeInt, value)
+	}
+	if _u.mutation.MaxInFlightCleared() {
+		_spec.ClearField(provider.FieldMaxInFlight, field.TypeInt)
 	}
 	if value, ok := _u.mutation.UpdatedAt(); ok {
 		_spec.SetField(provider.FieldUpdatedAt, field.TypeTime, value)

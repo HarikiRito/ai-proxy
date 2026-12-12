@@ -31,6 +31,8 @@ type Provider struct {
 	Models []string `json:"models,omitempty"`
 	// CacheAffinitySeconds holds the value of the "cache_affinity_seconds" field.
 	CacheAffinitySeconds int `json:"cache_affinity_seconds,omitempty"`
+	// MaxInFlight holds the value of the "max_in_flight" field.
+	MaxInFlight *int `json:"max_in_flight,omitempty"`
 	// CreatedAt holds the value of the "created_at" field.
 	CreatedAt time.Time `json:"created_at,omitempty"`
 	// UpdatedAt holds the value of the "updated_at" field.
@@ -68,7 +70,7 @@ func (*Provider) scanValues(columns []string) ([]any, error) {
 			values[i] = new([]byte)
 		case provider.FieldEnabled:
 			values[i] = new(sql.NullBool)
-		case provider.FieldCacheAffinitySeconds:
+		case provider.FieldCacheAffinitySeconds, provider.FieldMaxInFlight:
 			values[i] = new(sql.NullInt64)
 		case provider.FieldName, provider.FieldKind, provider.FieldBaseURL:
 			values[i] = new(sql.NullString)
@@ -134,6 +136,13 @@ func (_m *Provider) assignValues(columns []string, values []any) error {
 				return fmt.Errorf("unexpected type %T for field cache_affinity_seconds", values[i])
 			} else if value.Valid {
 				_m.CacheAffinitySeconds = int(value.Int64)
+			}
+		case provider.FieldMaxInFlight:
+			if value, ok := values[i].(*sql.NullInt64); !ok {
+				return fmt.Errorf("unexpected type %T for field max_in_flight", values[i])
+			} else if value.Valid {
+				_m.MaxInFlight = new(int)
+				*_m.MaxInFlight = int(value.Int64)
 			}
 		case provider.FieldCreatedAt:
 			if value, ok := values[i].(*sql.NullTime); !ok {
@@ -205,6 +214,11 @@ func (_m *Provider) String() string {
 	builder.WriteString(", ")
 	builder.WriteString("cache_affinity_seconds=")
 	builder.WriteString(fmt.Sprintf("%v", _m.CacheAffinitySeconds))
+	builder.WriteString(", ")
+	if v := _m.MaxInFlight; v != nil {
+		builder.WriteString("max_in_flight=")
+		builder.WriteString(fmt.Sprintf("%v", *v))
+	}
 	builder.WriteString(", ")
 	builder.WriteString("created_at=")
 	builder.WriteString(_m.CreatedAt.Format(time.ANSIC))

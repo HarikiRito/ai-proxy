@@ -37,13 +37,6 @@ const providers: ProviderOption[] = [
 		enabled: true
 	},
 	{
-		id: 'p3',
-		name: 'sub',
-		kind: 'claude_subscription',
-		models: ['m1'],
-		enabled: true
-	},
-	{
 		id: 'p4',
 		name: 'sleepy',
 		kind: 'openai_compatible',
@@ -110,7 +103,7 @@ describe('tier helpers', () => {
 
 describe('providerOptionsFor', () => {
 	it('chat offers every enabled provider, never a disabled one', () => {
-		expect(providerOptionsFor('chat', providers).map((p) => p.id)).toEqual(['p1', 'p2', 'p3']);
+		expect(providerOptionsFor('chat', providers).map((p) => p.id)).toEqual(['p1', 'p2']);
 	});
 
 	it('transcription offers only enabled openai_compatible providers', () => {
@@ -156,7 +149,7 @@ describe('store', () => {
 		const { store } = setup();
 		await store.load();
 		expect(store.models.map((m) => m.name)).toEqual(['smart']);
-		expect(store.providers).toHaveLength(4);
+		expect(store.providers).toHaveLength(3);
 		expect(store.error).toBe('');
 	});
 

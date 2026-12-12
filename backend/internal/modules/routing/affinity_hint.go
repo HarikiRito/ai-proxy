@@ -9,6 +9,8 @@ import (
 	"net/url"
 	"strings"
 
+	"github.com/google/uuid"
+
 	"github.com/HarikiRito/ai-proxy/backend/internal/modules/providers"
 )
 
@@ -44,7 +46,32 @@ func (r *request) hint(a attempt) (hintField, string, bool) {
 	return f, hex.EncodeToString(sum[:]), ok
 }
 
+// opencodeSession is the header OpenCode hosts use to tie requests to one session, whatever the affinity lifetime.
+const opencodeSession = "X-Opencode-Session"
+
+func isOpencode(baseURL string) bool {
+	u, err := url.Parse(baseURL)
+	return err == nil && inDomain(strings.ToLower(u.Hostname()), "opencode.ai")
+}
+
+// setOpencodeSession keeps a client-sent value; else the conversation's stable hash, else a random id.
+func (r *request) setOpencodeSession(h http.Header) {
+	if h.Get(opencodeSession) != "" {
+		return
+	}
+	if af := r.aff; af != nil {
+		sum := sha256.Sum256([]byte(af.key))
+		h.Set(opencodeSession, hex.EncodeToString(sum[:]))
+		return
+	}
+	h.Set(opencodeSession, uuid.NewString())
+}
+
 func (r *request) setHintHeader(h http.Header, a attempt) {
+	if isOpencode(a.t.provider.BaseURL) {
+		r.setOpencodeSession(h)
+		return
+	}
 	if f, v, ok := r.hint(a); ok && f.header != "" && h.Get(f.header) == "" {
 		h.Set(f.header, v)
 	}

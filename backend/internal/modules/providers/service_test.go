@@ -265,6 +265,26 @@ func TestCapacitySumsEnabledKeysOnly(t *testing.T) {
 	}
 }
 
+func TestProviderMaxInFlightCapsCapacityAndZeroClearsIt(t *testing.T) {
+	s, _ := newService(t)
+	ctx := context.Background()
+	in := validProvider()
+	in.MaxInFlight = ptr(3)
+	p := mustCreate(t, s, in)
+	mustAddKey(t, s, p.ID, validKey("a", "sk-aaaaaaaaaaaa"))
+	mustAddKey(t, s, p.ID, validKey("b", "sk-bbbbbbbbbbbb"))
+	list, _ := s.ListProviders(ctx)
+	if list[0].MaxInFlight != 3 || list[0].Capacity != 3 {
+		t.Fatalf("cap %d capacity %d, want 3 and 3 (keys sum 8)", list[0].MaxInFlight, list[0].Capacity)
+	}
+	got, err := s.UpdateProvider(ctx, p.ID, ProviderInput{MaxInFlight: ptr(0)})
+	if err != nil || got.MaxInFlight != 0 || got.Capacity != 8 {
+		t.Fatalf("after clearing: %+v %v", got, err)
+	}
+	_, err = s.UpdateProvider(ctx, p.ID, ProviderInput{MaxInFlight: ptr(-1)})
+	requireUserError(t, err, "max in flight")
+}
+
 func TestDuplicateKeyNamePerProvider(t *testing.T) {
 	s, _ := newService(t)
 	p := mustCreate(t, s, validProvider())
@@ -337,22 +357,6 @@ func TestPlaintextSecretNeverReachesDisk(t *testing.T) {
 		if bytes.Contains(data, []byte(secret[len(secret)-8:])) {
 			t.Errorf("%s contains more than the last 4 chars of the secret", f)
 		}
-	}
-}
-
-func TestUpdateToClaudeSubscriptionRejectedWhileKeysExist(t *testing.T) {
-	s, _ := newService(t)
-	ctx := context.Background()
-	in := validProvider()
-	in.Kind = ptr(KindAnthropic)
-	p := mustCreate(t, s, in)
-	mustAddKey(t, s, p.ID, validKey("k", "sk-aaaaaaaaaaaa"))
-
-	_, err := s.UpdateProvider(ctx, p.ID, ProviderInput{Kind: ptr(KindClaudeSubscription)})
-	requireUserError(t, err, "remove its keys first")
-	list, _ := s.ListProviders(ctx)
-	if list[0].Kind != KindAnthropic || len(list[0].Keys) != 1 {
-		t.Fatalf("provider changed: %+v", list[0])
 	}
 }
 

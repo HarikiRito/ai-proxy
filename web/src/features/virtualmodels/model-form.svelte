@@ -49,7 +49,7 @@
 					oninput={(e) => store.updateDraft({ name: e.currentTarget.value })}
 				/>
 			</div>
-			<div class="grid grid-cols-2 gap-4">
+			<div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
 				<div class="flex flex-col gap-2">
 					<Label>Kind</Label>
 					<Select.Root
@@ -94,7 +94,7 @@
 
 			{#each store.draft.tiers as tier, ti (ti)}
 				<div class="flex flex-col gap-2 rounded-md border p-3">
-					<div class="flex items-center gap-2">
+					<div class="flex flex-wrap items-center gap-2">
 						<span class="text-sm font-medium">Tier {ti + 1}</span>
 						<span class="ml-auto"></span>
 						<Button
@@ -120,13 +120,13 @@
 						>
 					</div>
 					{#each tier.entries as entry, ei (ei)}
-						<div class="flex items-center gap-2">
+						<div class="flex flex-wrap items-center gap-2">
 							<Select.Root
 								type="single"
 								value={entry.providerId}
 								onValueChange={(v) => store.updateEntry(ti, ei, { providerId: v })}
 							>
-								<Select.Trigger class="w-44">
+								<Select.Trigger class="w-full sm:w-44">
 									{store.providerLabel(entry.providerId)}
 								</Select.Trigger>
 								<Select.Content>
@@ -138,7 +138,7 @@
 								</Select.Content>
 							</Select.Root>
 							<Input
-								class="flex-1"
+								class="min-w-40 flex-1"
 								placeholder="Upstream model"
 								aria-label="Upstream model"
 								list="models-{ti}-{ei}"

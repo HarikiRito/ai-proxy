@@ -74,6 +74,20 @@ func (_c *ProviderCreate) SetNillableCacheAffinitySeconds(v *int) *ProviderCreat
 	return _c
 }
 
+// SetMaxInFlight sets the "max_in_flight" field.
+func (_c *ProviderCreate) SetMaxInFlight(v int) *ProviderCreate {
+	_c.mutation.SetMaxInFlight(v)
+	return _c
+}
+
+// SetNillableMaxInFlight sets the "max_in_flight" field if the given value is not nil.
+func (_c *ProviderCreate) SetNillableMaxInFlight(v *int) *ProviderCreate {
+	if v != nil {
+		_c.SetMaxInFlight(*v)
+	}
+	return _c
+}
+
 // SetCreatedAt sets the "created_at" field.
 func (_c *ProviderCreate) SetCreatedAt(v time.Time) *ProviderCreate {
 	_c.mutation.SetCreatedAt(v)
@@ -225,6 +239,11 @@ func (_c *ProviderCreate) check() error {
 			return &ValidationError{Name: "cache_affinity_seconds", err: fmt.Errorf(`ent: validator failed for field "Provider.cache_affinity_seconds": %w`, err)}
 		}
 	}
+	if v, ok := _c.mutation.MaxInFlight(); ok {
+		if err := provider.MaxInFlightValidator(v); err != nil {
+			return &ValidationError{Name: "max_in_flight", err: fmt.Errorf(`ent: validator failed for field "Provider.max_in_flight": %w`, err)}
+		}
+	}
 	if _, ok := _c.mutation.CreatedAt(); !ok {
 		return &ValidationError{Name: "created_at", err: errors.New(`ent: missing required field "Provider.created_at"`)}
 	}
@@ -289,6 +308,10 @@ func (_c *ProviderCreate) createSpec() (*Provider, *sqlgraph.CreateSpec) {
 	if value, ok := _c.mutation.CacheAffinitySeconds(); ok {
 		_spec.SetField(provider.FieldCacheAffinitySeconds, field.TypeInt, value)
 		_node.CacheAffinitySeconds = value
+	}
+	if value, ok := _c.mutation.MaxInFlight(); ok {
+		_spec.SetField(provider.FieldMaxInFlight, field.TypeInt, value)
+		_node.MaxInFlight = &value
 	}
 	if value, ok := _c.mutation.CreatedAt(); ok {
 		_spec.SetField(provider.FieldCreatedAt, field.TypeTime, value)

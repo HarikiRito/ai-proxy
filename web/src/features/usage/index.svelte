@@ -77,14 +77,14 @@
 	</section>
 
 	<div class="flex flex-wrap items-end gap-4">
-		<div class="flex flex-col gap-2">
+		<div class="flex w-full flex-col gap-2 sm:w-auto">
 			<Label>Proxy key</Label>
 			<Select.Root
 				type="single"
 				value={store.filter.proxyKeyId || ALL}
 				onValueChange={(v) => void store.setFilter({ proxyKeyId: v === ALL ? '' : v })}
 			>
-				<Select.Trigger class="w-48">{proxyKeyLabel}</Select.Trigger>
+				<Select.Trigger class="w-full sm:w-48">{proxyKeyLabel}</Select.Trigger>
 				<Select.Content>
 					<Select.Item value={ALL} label="All">All</Select.Item>
 					{#each store.proxyKeys.keys as key (key.id)}
@@ -93,14 +93,14 @@
 				</Select.Content>
 			</Select.Root>
 		</div>
-		<div class="flex flex-col gap-2">
+		<div class="flex w-full flex-col gap-2 sm:w-auto">
 			<Label>Virtual model</Label>
 			<Select.Root
 				type="single"
 				value={store.filter.virtualModel || ALL}
 				onValueChange={(v) => void store.setFilter({ virtualModel: v === ALL ? '' : v })}
 			>
-				<Select.Trigger class="w-48">{store.filter.virtualModel || 'All'}</Select.Trigger>
+				<Select.Trigger class="w-full sm:w-48">{store.filter.virtualModel || 'All'}</Select.Trigger>
 				<Select.Content>
 					<Select.Item value={ALL} label="All">All</Select.Item>
 					{#each store.virtualModels.models as model (model.id)}
@@ -112,7 +112,7 @@
 	</div>
 
 	<section class="flex flex-col gap-3" data-testid="usage-totals">
-		<div class="flex items-center gap-4">
+		<div class="flex flex-wrap items-center gap-x-4 gap-y-2">
 			<h2 class="text-lg font-semibold">Totals</h2>
 			<div class="flex gap-2">
 				{#each GROUPS as group (group)}
@@ -223,7 +223,7 @@
 				{/each}
 			</Table.Body>
 		</Table.Root>
-		<div class="flex items-center justify-end gap-3 text-sm">
+		<div class="flex flex-wrap items-center justify-end gap-3 text-sm">
 			<span class="text-muted-foreground" data-testid="usage-range"
 				>{store.total ? `${from}-${to}` : '0'} of {store.total}</span
 			>

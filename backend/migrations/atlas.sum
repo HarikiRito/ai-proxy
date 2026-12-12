@@ -1,4 +1,4 @@
-h1:094rs//a8kzWsHZXiD19nTNQUTPXssal6B7z68sYVPE=
+h1:ZROQOa4UrW852JtWJQGslZM/c2q1TvvverdHmhwBKUA=
 20261111120131_init.sql h1:v/PLsnDWSS3pdUfJKWQJafyZs4bljD7XBp+w++N7DDc=
 20261111155902_providers.sql h1:WOCh9VxUN067BptPcXwwOUPN+RnvsY1j4NSO4PQ8R/I=
 20261111173632_proxykeys.sql h1:GwxzWj+rldEuJ8IvUvXz4uhFNRkO32AMg2zpM4AO5Nc=
@@ -7,3 +7,5 @@ h1:094rs//a8kzWsHZXiD19nTNQUTPXssal6B7z68sYVPE=
 20261112055537_settings.sql h1:bpjcB/ojwzvFwOq3nlVyNpTKr01PXnaHky7v2oeEW+Q=
 20261112095615_usage.sql h1:gwQttXDp3mEw5ZI3BdH0E3+khiLdhA7Ovqz8z0DmzHs=
 20261112105933_claude_accounts.sql h1:0l/do8VLMzOiN3KM5KsElZaaKCaJRhHyjvUxJZEvkHo=
+20261212200500_remove_claude_subscription.sql h1:fMX/pciBsnJwdt5kmZtgZPyn2/RPN1XJcomW4+EfmJc=
+20261212200926_provider_max_in_flight.sql h1:CpnIL4mjzdluCB0tZWxXxwvDKQ7GoyA71fXWHVuCK/c=

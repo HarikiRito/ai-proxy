@@ -11,8 +11,9 @@ import (
 const pinSweepTicks = 30
 
 type lease struct {
-	keyID   string
-	expires time.Time
+	providerID string
+	keyID      string
+	expires    time.Time
 }
 
 type target struct {
@@ -46,13 +47,11 @@ type candidate struct {
 }
 
 // take records a lease; the caller holds e.mu and has checked capacity.
-func (e *Engine) take(keyID string, ttl time.Duration) uint64 {
+func (e *Engine) take(providerID, keyID string, ttl time.Duration) uint64 {
 	e.lastID++
-	if _, ok := e.flags[keyID]; ok {
-		e.flags[keyID] = e.now() // one probe per retry window
-	}
 	e.inflight[keyID]++
-	e.leases[e.lastID] = lease{keyID: keyID, expires: e.now().Add(ttl)}
+	e.provInflight[providerID]++
+	e.leases[e.lastID] = lease{providerID: providerID, keyID: keyID, expires: e.now().Add(ttl)}
 	return e.lastID
 }
 
@@ -70,6 +69,9 @@ func (e *Engine) drop(id uint64, l lease) {
 	delete(e.leases, id)
 	if e.inflight[l.keyID]--; e.inflight[l.keyID] <= 0 {
 		delete(e.inflight, l.keyID)
+	}
+	if e.provInflight[l.providerID]--; e.provInflight[l.providerID] <= 0 {
+		delete(e.provInflight, l.providerID)
 	}
 }
 
@@ -143,7 +145,7 @@ func (r *request) pick() (attempt, outlook, bool) {
 		}
 		c := cands[e.choose(r.model.Strategy, t, cands)]
 		k := e.chooseKey(c.keys)
-		return attempt{lease: e.take(k.ID, r.ttl), key: k, t: c.t}, out, true
+		return attempt{lease: e.take(c.t.provider.ID, k.ID, r.ttl), key: k, t: c.t}, out, true
 	}
 	return attempt{}, out, false
 }
@@ -160,6 +162,13 @@ func (r *request) candidates(t tier, now time.Time, out *outlook) []candidate {
 				c.free += room
 			}
 		}
+		if p := tg.provider; p.MaxInFlight > 0 {
+			free := max(p.MaxInFlight-e.provInflight[p.ID], 0)
+			if free == 0 {
+				c.keys = nil
+			}
+			c.free = min(c.free, free)
+		}
 		if len(c.keys) > 0 {
 			cands = append(cands, c)
 		}
@@ -169,7 +178,7 @@ func (r *request) candidates(t tier, now time.Time, out *outlook) []candidate {
 
 // room is the free slots of a key this request may still use now; it records waiting hints in out.
 func (e *Engine) room(k providers.Key, tried bool, now time.Time, out *outlook) int {
-	if !k.Enabled || tried || e.blocked(k, now) {
+	if !k.Enabled || tried {
 		return 0
 	}
 	out.untried = true
