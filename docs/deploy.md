@@ -39,6 +39,13 @@ Creds: 1Password item `nlsnuiubtnqzjneo3n7afapqcq` (`Zot registry (public) push/
 
 Local build (no registry): `IMAGE_TAG=local docker compose -f docker-compose.yml -f docker-compose.build.yml up -d --build --wait`.
 
+## OpenCode Go
+
+Provider kind openai-compatible, base URL `https://opencode.ai/inference/go/v1`, model id e.g. `deepseek-v4.1-flash`.
+
+- `x-opencode-session` is mandatory upstream (missing: 400 `MissingSessionID`). The proxy always sends it for `opencode.ai` hosts.
+- Reasoning models spend `max_tokens` on reasoning; set it high enough to leave room for the answer.
+
 ## WorkOS (production)
 
 Dashboard, for the real origin `https://<domain>`:

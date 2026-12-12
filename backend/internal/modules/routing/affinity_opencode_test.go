@@ -17,7 +17,7 @@ func goWorld(t *testing.T, kind providers.Kind, affinitySeconds int) *world {
 	t.Helper()
 	m := model(virtualmodels.StrategyRoundRobin, []virtualmodels.Entry{ent("a", "pa", 1)})
 	p := affProv("pa", key("k1", 9, 1), key("k2", 9, 1))
-	p.BaseURL, p.Kind, p.CacheAffinitySeconds = "https://opencode.ai/zen/go/v1", kind, affinitySeconds
+	p.BaseURL, p.Kind, p.CacheAffinitySeconds = "https://opencode.ai/inference/go/v1", kind, affinitySeconds
 	w := newWorld(t, m, p)
 	if kind == providers.KindAnthropic {
 		w.handle["pa"] = claudeMessage(0)
