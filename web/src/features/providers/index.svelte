@@ -50,7 +50,7 @@
 </script>
 
 <div class="flex flex-col gap-6">
-	<div class="flex items-center justify-between">
+	<div class="flex flex-wrap items-center justify-between gap-2">
 		<h1 class="text-2xl font-bold tracking-tight">Providers</h1>
 		<Button onclick={openCreate}>Add provider</Button>
 	</div>
@@ -68,7 +68,7 @@
 						{provider.enabled ? 'on' : 'off'}
 					</Badge>
 				</Card.Title>
-				<Card.Description>
+				<Card.Description class="break-words">
 					{provider.kind} · {provider.baseUrl} · affinity {provider.cacheAffinitySeconds}s ·
 					capacity {provider.capacity}{provider.maxInFlight ? ` (cap ${provider.maxInFlight})` : ''}
 					· {provider.models.length} models
@@ -78,7 +78,7 @@
 				{#each provider.keys as key (key.id)}
 					<div class="flex flex-wrap items-center gap-3 text-sm">
 						<span class="font-medium">{key.name}</span>
-						<code class="text-muted-foreground">{key.maskedKey}</code>
+						<code class="break-all text-muted-foreground">{key.maskedKey}</code>
 						<span>max {key.maxInFlight}</span>
 						<span>weight {key.weight}</span>
 						<Badge variant={key.enabled ? 'default' : 'secondary'}>
@@ -107,7 +107,7 @@
 					<p class="text-sm text-muted-foreground">No keys yet.</p>
 				{/each}
 			</Card.Content>
-			<Card.Footer class="gap-2">
+			<Card.Footer class="flex-wrap gap-2">
 				<Button variant="outline" size="sm" onclick={() => openKeyForm(provider, null)}>
 					Add key
 				</Button>

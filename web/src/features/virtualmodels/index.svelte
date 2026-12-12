@@ -38,7 +38,7 @@
 </script>
 
 <div class="flex flex-col gap-6">
-	<div class="flex items-center justify-between">
+	<div class="flex flex-wrap items-center justify-between gap-2">
 		<h1 class="text-2xl font-bold tracking-tight">Virtual models</h1>
 		<Button onclick={openCreate}>Add virtual model</Button>
 	</div>
@@ -65,9 +65,9 @@
 							Tier {tier.priority + 1}
 						</span>
 						{#each tier.entries as entry (entry.id)}
-							<div class="flex items-center gap-3 text-sm">
+							<div class="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm">
 								<span class="font-medium">{entry.providerName || 'Unknown provider'}</span>
-								<code class="text-muted-foreground">{entry.model}</code>
+								<code class="break-all text-muted-foreground">{entry.model}</code>
 								<span>weight {entry.weight}</span>
 								{#if entry.status !== 'ok'}
 									<Badge variant="destructive" title={STATUS_REASONS[entry.status]}>
