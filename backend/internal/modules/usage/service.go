@@ -58,7 +58,7 @@ const (
 	GroupProvider Group = "PROVIDER"
 )
 
-// Total sums one group; missing token counts add as 0 and Errors counts statuses of 400 and above.
+// Total sums one group; missing token counts add as 0 and Errors counts statuses of 400 and above, AffinityBreaks the requests that left their pinned target.
 type Total struct {
 	Label               string
 	Requests            int
@@ -67,6 +67,7 @@ type Total struct {
 	CacheReadTokens     int
 	CacheCreationTokens int
 	Errors              int
+	AffinityBreaks      int
 }
 
 type Page struct {

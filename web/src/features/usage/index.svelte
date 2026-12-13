@@ -10,7 +10,9 @@
 		createUsageStore,
 		GROUP_LABELS,
 		GROUPS,
+		hitRatio,
 		keyState,
+		overall,
 		PAGE_SIZE,
 		statusVariant,
 		tokenText,
@@ -29,6 +31,7 @@
 	const proxyKeyLabel = $derived(
 		store.proxyKeys.keys.find((k) => k.id === store.filter.proxyKeyId)?.name ?? 'All'
 	);
+	const summary = $derived(overall(store.totals));
 	const from = $derived(store.page * PAGE_SIZE + 1);
 	const to = $derived(Math.min((store.page + 1) * PAGE_SIZE, store.total));
 	const affinityVariant = { hit: 'default', break: 'destructive', new: 'secondary' } as const;
@@ -127,6 +130,10 @@
 		{#if store.errors.totals}
 			<p class="text-sm text-destructive">{store.errors.totals}</p>
 		{/if}
+		<p class="text-sm text-muted-foreground" data-testid="usage-summary">
+			Cache hit ratio <span class="font-medium text-foreground">{summary.ratio}</span>
+			· Affinity breaks <span class="font-medium text-foreground">{summary.breaks}</span>
+		</p>
 		<Table.Root>
 			<Table.Header>
 				<Table.Row>
@@ -137,6 +144,8 @@
 					<Table.Head>Output tokens</Table.Head>
 					<Table.Head>Cache read</Table.Head>
 					<Table.Head>Cache creation</Table.Head>
+					<Table.Head>Hit ratio</Table.Head>
+					<Table.Head>Breaks</Table.Head>
 				</Table.Row>
 			</Table.Header>
 			<Table.Body>
@@ -149,11 +158,13 @@
 						<Table.Cell>{row.outputTokens}</Table.Cell>
 						<Table.Cell>{row.cacheReadTokens}</Table.Cell>
 						<Table.Cell>{row.cacheCreationTokens}</Table.Cell>
+						<Table.Cell>{hitRatio(row.cacheReadTokens, row.inputTokens)}</Table.Cell>
+						<Table.Cell>{row.affinityBreaks}</Table.Cell>
 					</Table.Row>
 				{:else}
 					{#if !store.loading.totals}
 						<Table.Row>
-							<Table.Cell colspan={7} class="text-muted-foreground">No usage yet.</Table.Cell>
+							<Table.Cell colspan={9} class="text-muted-foreground">No usage yet.</Table.Cell>
 						</Table.Row>
 					{/if}
 				{/each}
@@ -180,6 +191,7 @@
 					<Table.Head>Out</Table.Head>
 					<Table.Head>Cache read</Table.Head>
 					<Table.Head>Cache create</Table.Head>
+					<Table.Head>Hit</Table.Head>
 					<Table.Head>Steps</Table.Head>
 					<Table.Head>Affinity</Table.Head>
 				</Table.Row>
@@ -200,6 +212,7 @@
 						<Table.Cell>{tokenText(r.outputTokens)}</Table.Cell>
 						<Table.Cell>{tokenText(r.cacheReadTokens)}</Table.Cell>
 						<Table.Cell>{tokenText(r.cacheCreationTokens)}</Table.Cell>
+						<Table.Cell>{hitRatio(r.cacheReadTokens, r.inputTokens)}</Table.Cell>
 						<Table.Cell class={r.steps > 1 ? 'font-bold text-destructive' : ''}
 							>{r.steps}</Table.Cell
 						>
@@ -217,7 +230,7 @@
 				{:else}
 					{#if !store.loading.records}
 						<Table.Row>
-							<Table.Cell colspan={13} class="text-muted-foreground">No usage records.</Table.Cell>
+							<Table.Cell colspan={14} class="text-muted-foreground">No usage records.</Table.Cell>
 						</Table.Row>
 					{/if}
 				{/each}

@@ -1,6 +1,12 @@
 import { describe, expect, it, vi } from 'vitest';
 import type { ModelsDevPreset } from '#src/features/modelsdev/modelsdev.svelte.js';
-import { capacityOf, createProvidersStore, type Provider, parseModels } from './providers.svelte';
+import {
+	capacityOf,
+	createProvidersStore,
+	opencodeKeysNote,
+	type Provider,
+	parseModels
+} from './providers.svelte';
 
 const SECRET = 'sk-DISTINCTIVE-secret-abcd1234';
 
@@ -284,5 +290,15 @@ describe('error clearing', () => {
 		expect(store.error).toBe('boom');
 		action(store);
 		expect(store.error).toBe('');
+	});
+});
+
+describe('opencodeKeysNote', () => {
+	it('shows for opencode.ai with several keys only', () => {
+		const url = 'https://opencode.ai/inference/go/v1';
+		expect(opencodeKeysNote(url, 2)).toContain('per session and per account');
+		expect(opencodeKeysNote(url, 1)).toBeNull();
+		expect(opencodeKeysNote('https://opencode.ai.evil.test/v1', 3)).toBeNull();
+		expect(opencodeKeysNote('not a url', 3)).toBeNull();
 	});
 });

@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { Badge } from '#src/components/ui/badge/index.js';
 	import { Button } from '#src/components/ui/button/index.js';
 	import * as Dialog from '#src/components/ui/dialog/index.js';
 	import { Input } from '#src/components/ui/input/index.js';
@@ -6,6 +7,7 @@
 	import * as Select from '#src/components/ui/select/index.js';
 	import { Switch } from '#src/components/ui/switch/index.js';
 	import {
+		affinityWarning,
 		KIND_LABELS,
 		KINDS,
 		modelSuggestions,
@@ -22,6 +24,14 @@
 	}
 
 	let { store, open = $bindable(false) }: Props = $props();
+
+	const warning = $derived(
+		affinityWarning(
+			store.draft.cacheAffinity,
+			store.draft.tiers.flatMap((t) => t.entries.map((e) => e.providerId)),
+			store.providers
+		)
+	);
 
 	function submit(event: SubmitEvent) {
 		event.preventDefault();
@@ -91,6 +101,9 @@
 				/>
 				<Label>Cache affinity</Label>
 			</div>
+			{#if warning}
+				<Badge variant="destructive" class="h-auto whitespace-normal">{warning}</Badge>
+			{/if}
 
 			{#each store.draft.tiers as tier, ti (ti)}
 				<div class="flex flex-col gap-2 rounded-md border p-3">

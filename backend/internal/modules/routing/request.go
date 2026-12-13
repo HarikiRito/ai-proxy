@@ -28,6 +28,10 @@ type request struct {
 	meta      Meta // identity of the latest attempt
 	waitUntil time.Time
 	aff       *affinity
+	pinUntil  time.Time // when waiting for the pinned key ends
+	onCache   func()    // fired once by the usage meter on the first cache read of a stream
+	conv      string
+	convSet   bool
 }
 
 // chain keeps only usable targets, tiers in ascending priority.
@@ -90,7 +94,11 @@ func (r *request) run() (Result, error) {
 func (r *request) delivered(a attempt, res Result) Result {
 	usage := res.Meta.Usage
 	res.Meta, res.Meta.Usage = r.meta, usage
-	return r.served(a, res)
+	res = r.served(a, res)
+	if res.Stream != nil && r.injectUsage(a) {
+		res.Stream = dropUsageChunk(res.Stream)
+	}
+	return res
 }
 
 // attempted records the target about to be called.

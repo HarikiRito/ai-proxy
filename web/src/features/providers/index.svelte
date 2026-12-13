@@ -12,6 +12,7 @@
 	import ProviderForm from './provider-form.svelte';
 	import {
 		createProvidersStore,
+		opencodeKeysNote,
 		type AuthFetch,
 		type Provider,
 		type ProviderKey
@@ -75,6 +76,12 @@
 				</Card.Description>
 			</Card.Header>
 			<Card.Content class="flex flex-col gap-2">
+				{@const note = opencodeKeysNote(provider.baseUrl, provider.keys.length)}
+				{#if note}
+					<Badge variant="outline" class="h-auto whitespace-normal" data-testid="opencode-keys-note"
+						>{note}</Badge
+					>
+				{/if}
 				{#each provider.keys as key (key.id)}
 					<div class="flex flex-wrap items-center gap-3 text-sm">
 						<span class="font-medium">{key.name}</span>

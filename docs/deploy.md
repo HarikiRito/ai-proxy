@@ -38,6 +38,15 @@ Provider kind openai-compatible, base URL `https://opencode.ai/inference/go/v1`,
 - `x-opencode-session` is mandatory upstream (missing: 400 `MissingSessionID`). The proxy always sends it for `opencode.ai` hosts.
 - Reasoning models spend `max_tokens` on reasoning; set it high enough to leave room for the answer.
 
+## Prompt cache
+
+Input prompt cache is the cost metric; the proxy never edits messages, tools or system bytes.
+
+- A conversation (client session id, else a hash of its opening messages) is pinned to one provider key for the provider's `cache_affinity_seconds` after its last 2xx. If that key is busy or cooling shorter than the queue wait, the request waits for it; otherwise it moves (usage shows `break`) and the provider cache is lost.
+- Streams get `stream_options.include_usage` so cache reads are visible; the extra usage chunk is stripped unless the client asked for it. Usage and hints are read per provider by a dialect (`routing/dialect*.go`): a new provider is one dialect plus one registry line.
+- Dashboard (Usage): per-record and total cache hit ratio (cache read / input) and affinity break count. Virtual models and providers warn when several targets or keys can split a cache.
+- OpenCode Go: cache lives per session (`x-opencode-session`, 128-token blocks) and per account, so keep a conversation on one key. Measured TTL: at least 7 min (final number TBD).
+
 ## WorkOS (production)
 
 Dashboard, for the real origin `https://<domain>`:

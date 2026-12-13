@@ -53,6 +53,7 @@ export interface ProviderOption {
 	kind: string;
 	models: string[];
 	enabled: boolean;
+	cacheAffinitySeconds: number;
 }
 
 export interface DraftEntry {
@@ -84,7 +85,7 @@ const TRANSCRIPTION_PROVIDER_KIND = 'openai_compatible';
 
 const LIST_QUERY = `{ virtualModels { id name kind strategy cacheAffinity createdAt updatedAt
   tiers { priority entries { id providerId providerName model weight status } } }
-  providers { id name kind models enabled } }`;
+  providers { id name kind models enabled cacheAffinitySeconds } }`;
 
 const MUTATIONS = {
 	createVirtualModel:
@@ -139,6 +140,21 @@ export const updateEntry = (
 
 export const modelSuggestions = (providers: ProviderOption[], providerId: string): string[] =>
 	providers.find((p) => p.id === providerId)?.models ?? [];
+
+// Cache affinity locks a conversation to one target; with several targets a move costs the provider cache.
+export function affinityWarning(
+	cacheAffinity: boolean,
+	providerIds: string[],
+	providers: ProviderOption[]
+): string | null {
+	const ids = providerIds.filter(Boolean);
+	const seconds = Math.max(
+		0,
+		...ids.map((id) => providers.find((p) => p.id === id)?.cacheAffinitySeconds ?? 0)
+	);
+	if (!cacheAffinity || ids.length < 2 || seconds === 0) return null;
+	return `${ids.length} targets: a conversation stays locked to one target for ${seconds}s after its last request; if that target is full/down it moves and the provider cache is lost`;
+}
 
 // Disabled providers are never offered (the backend rejects them); transcription also needs OpenAI-compatible.
 export const providerOptionsFor = (kind: Kind, providers: ProviderOption[]): ProviderOption[] =>

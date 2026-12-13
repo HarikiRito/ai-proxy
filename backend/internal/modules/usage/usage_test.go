@@ -200,9 +200,9 @@ func seedService(t *testing.T) *Service {
 	t.Cleanup(s.Close)
 	day := func(d, h int) time.Time { return time.Date(2026, 6, d, h, 0, 0, 0, time.UTC) }
 	recs := []Record{
-		{ProxyKeyID: "a", VirtualModel: "fast", ProviderName: ptr("p1"), Status: 200, InputTokens: ptr(10), OutputTokens: ptr(1), CacheReadTokens: ptr(4), CreatedAt: day(1, 23)},
+		{ProxyKeyID: "a", VirtualModel: "fast", ProviderName: ptr("p1"), Status: 200, InputTokens: ptr(10), OutputTokens: ptr(1), CacheReadTokens: ptr(4), Affinity: ptr("hit"), CreatedAt: day(1, 23)},
 		{ProxyKeyID: "a", VirtualModel: "fast", ProviderName: ptr("p2"), Status: 502, CreatedAt: day(2, 1)},
-		{ProxyKeyID: "b", VirtualModel: "slow", ProviderName: ptr("p1"), Status: 429, InputTokens: ptr(5), OutputTokens: ptr(2), CacheCreationTokens: ptr(3), CreatedAt: day(2, 2)},
+		{ProxyKeyID: "b", VirtualModel: "slow", ProviderName: ptr("p1"), Status: 429, InputTokens: ptr(5), OutputTokens: ptr(2), CacheCreationTokens: ptr(3), Affinity: ptr("break"), CreatedAt: day(2, 2)},
 		{ProxyKeyID: "b", VirtualModel: "fast", Status: 200, InputTokens: ptr(1), OutputTokens: ptr(1), CreatedAt: day(3, 0)},
 	}
 	for i := range recs {
@@ -248,7 +248,7 @@ func TestTotalsPerGroup(t *testing.T) {
 	day, err := s.Totals(ctx, Filter{}, GroupDay)
 	want := []Total{
 		{Label: "2026-06-01", Requests: 1, InputTokens: 10, OutputTokens: 1, CacheReadTokens: 4},
-		{Label: "2026-06-02", Requests: 2, InputTokens: 5, OutputTokens: 2, CacheCreationTokens: 3, Errors: 2},
+		{Label: "2026-06-02", Requests: 2, InputTokens: 5, OutputTokens: 2, CacheCreationTokens: 3, Errors: 2, AffinityBreaks: 1},
 		{Label: "2026-06-03", Requests: 1, InputTokens: 1, OutputTokens: 1},
 	}
 	if err != nil || !slices.Equal(day, want) {

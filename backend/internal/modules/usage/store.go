@@ -99,6 +99,7 @@ func (st *store) totals(ctx context.Context, f Filter, by Group) ([]Total, error
 		CacheRead     int    `sql:"cache_read_tokens"`
 		CacheCreation int    `sql:"cache_creation_tokens"`
 		Errors        int    `sql:"errors"`
+		Breaks        int    `sql:"affinity_breaks"`
 	}
 	order := "requests DESC, label"
 	if by == GroupDay {
@@ -111,6 +112,7 @@ func (st *store) totals(ctx context.Context, f Filter, by Group) ([]Total, error
 			sum(entrec.FieldInputTokens, "input_tokens"), sum(entrec.FieldOutputTokens, "output_tokens"),
 			sum(entrec.FieldCacheReadTokens, "cache_read_tokens"), sum(entrec.FieldCacheCreationTokens, "cache_creation_tokens"),
 			sql.As(fmt.Sprintf("COALESCE(SUM(%s >= 400), 0)", s.C(entrec.FieldStatus)), "errors"),
+			sql.As(fmt.Sprintf("COALESCE(SUM(%s = 'break'), 0)", s.C(entrec.FieldAffinity)), "affinity_breaks"),
 		).GroupBy(label).OrderExpr(sql.Expr(order))
 	}).Scan(ctx, &rows)
 	if err != nil {
@@ -118,7 +120,7 @@ func (st *store) totals(ctx context.Context, f Filter, by Group) ([]Total, error
 	}
 	out := make([]Total, len(rows))
 	for i, r := range rows {
-		out[i] = Total{Label: r.Label, Requests: r.Requests, InputTokens: r.In, OutputTokens: r.Out, CacheReadTokens: r.CacheRead, CacheCreationTokens: r.CacheCreation, Errors: r.Errors}
+		out[i] = Total{Label: r.Label, Requests: r.Requests, InputTokens: r.In, OutputTokens: r.Out, CacheReadTokens: r.CacheRead, CacheCreationTokens: r.CacheCreation, Errors: r.Errors, AffinityBreaks: r.Breaks}
 	}
 	return out, nil
 }

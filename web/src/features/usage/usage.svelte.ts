@@ -28,6 +28,7 @@ export interface UsageTotal {
 	cacheReadTokens: number;
 	cacheCreationTokens: number;
 	errors: number;
+	affinityBreaks: number;
 }
 
 export interface LiveKey {
@@ -80,11 +81,26 @@ const RECORDS_QUERY = `query($filter: UsageFilter, $limit: Int, $offset: Int) {
     inputTokens outputTokens cacheReadTokens cacheCreationTokens steps affinity } } }`;
 const TOTALS_QUERY = `query($filter: UsageFilter, $groupBy: UsageGroup!) {
   usageTotals(filter: $filter, groupBy: $groupBy) { label requests inputTokens outputTokens
-    cacheReadTokens cacheCreationTokens errors } }`;
+    cacheReadTokens cacheCreationTokens errors affinityBreaks } }`;
 const LIVE_QUERY =
 	'{ liveStatus { providerId providerName keyId keyName enabled maxInFlight inFlight free cooldownUntil } }';
 
 export type BadgeVariant = 'default' | 'secondary' | 'destructive' | 'outline';
+
+// Share of the prompt served from the provider cache.
+export const hitRatio = (cacheRead: number | null, input: number | null): string =>
+	input ? `${Math.round(((cacheRead ?? 0) / input) * 100)}%` : '-';
+
+export function overall(totals: UsageTotal[]): { ratio: string; breaks: number } {
+	const sum = (pick: (t: UsageTotal) => number) => totals.reduce((n, t) => n + pick(t), 0);
+	return {
+		ratio: hitRatio(
+			sum((t) => t.cacheReadTokens),
+			sum((t) => t.inputTokens)
+		),
+		breaks: sum((t) => t.affinityBreaks)
+	};
+}
 
 export const tokenText = (n: number | null): string => (n === null ? '-' : String(n));
 

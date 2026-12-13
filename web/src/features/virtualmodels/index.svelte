@@ -6,6 +6,7 @@
 	import { AUTH_FETCH_KEY } from '#src/features/auth/auth.svelte.js';
 	import ModelForm from './model-form.svelte';
 	import {
+		affinityWarning,
 		createVirtualModelsStore,
 		KIND_LABELS,
 		STATUS_REASONS,
@@ -59,6 +60,14 @@
 				</Card.Description>
 			</Card.Header>
 			<Card.Content class="flex flex-col gap-3">
+				{@const warning = affinityWarning(
+					model.cacheAffinity,
+					model.tiers.flatMap((t) => t.entries.map((e) => e.providerId)),
+					store.providers
+				)}
+				{#if warning}
+					<Badge variant="destructive" class="h-auto whitespace-normal">{warning}</Badge>
+				{/if}
 				{#each model.tiers as tier (tier.priority)}
 					<div class="flex flex-col gap-1">
 						<span class="text-xs font-medium text-muted-foreground uppercase">

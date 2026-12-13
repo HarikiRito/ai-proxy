@@ -37,6 +37,7 @@ type outlook struct {
 	changed <-chan struct{}
 	untried bool
 	soonest time.Duration // 0 = no cooldown pending
+	hold    bool          // the pinned key is busy: wait for it instead of picking elsewhere
 }
 
 type candidate struct {
@@ -136,6 +137,9 @@ func (r *request) pick() (attempt, outlook, bool) {
 	if r.aff != nil {
 		if a, ok := r.pickPinned(now, &out); ok {
 			return a, out, true
+		}
+		if out.hold {
+			return attempt{}, out, false
 		}
 	}
 	for _, t := range r.chain {

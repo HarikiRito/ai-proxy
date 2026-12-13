@@ -1,8 +1,10 @@
 import { describe, expect, it, vi } from 'vitest';
 import {
 	createUsageStore,
+	hitRatio,
 	keyState,
 	type LiveKey,
+	overall,
 	statusVariant,
 	type Timers,
 	tokenText,
@@ -218,5 +220,24 @@ describe('helpers', () => {
 		);
 		expect(keyState({ ...base, free: 0 }).label).toBe('busy');
 		expect(keyState(base).label).toBe('free');
+	});
+});
+
+describe('cache hit ratio', () => {
+	it('is the cached share of the prompt, or - without input', () => {
+		expect(hitRatio(3456, 3556)).toBe('97%');
+		expect(hitRatio(null, 10)).toBe('0%');
+		expect(hitRatio(5, 0)).toBe('-');
+		expect(hitRatio(5, null)).toBe('-');
+	});
+
+	it('sums totals into one overall ratio and break count', () => {
+		const row = { label: '', requests: 1, outputTokens: 0, cacheCreationTokens: 0, errors: 0 };
+		expect(
+			overall([
+				{ ...row, inputTokens: 100, cacheReadTokens: 50, affinityBreaks: 1 },
+				{ ...row, inputTokens: 100, cacheReadTokens: 0, affinityBreaks: 2 }
+			])
+		).toEqual({ ratio: '25%', breaks: 3 });
 	});
 });

@@ -161,6 +161,7 @@ type ComplexityRoot struct {
 	}
 
 	UsageTotal struct {
+		AffinityBreaks      func(childComplexity int) int
 		CacheCreationTokens func(childComplexity int) int
 		CacheReadTokens     func(childComplexity int) int
 		Errors              func(childComplexity int) int
@@ -834,6 +835,12 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 
 		return e.ComplexityRoot.UsageRecordPage.Total(childComplexity), true
 
+	case "UsageTotal.affinityBreaks":
+		if e.ComplexityRoot.UsageTotal.AffinityBreaks == nil {
+			break
+		}
+
+		return e.ComplexityRoot.UsageTotal.AffinityBreaks(childComplexity), true
 	case "UsageTotal.cacheCreationTokens":
 		if e.ComplexityRoot.UsageTotal.CacheCreationTokens == nil {
 			break
@@ -1295,6 +1302,8 @@ func (ec *executionContext) childFields_UsageTotal(ctx context.Context, field gr
 		return ec.fieldContext_UsageTotal_cacheCreationTokens(ctx, field)
 	case "errors":
 		return ec.fieldContext_UsageTotal_errors(ctx, field)
+	case "affinityBreaks":
+		return ec.fieldContext_UsageTotal_affinityBreaks(ctx, field)
 	}
 	return nil, fmt.Errorf("no field named %q was found under type UsageTotal", field.Name)
 }
@@ -4386,6 +4395,29 @@ func (ec *executionContext) fieldContext_UsageTotal_errors(_ context.Context, fi
 	return graphql.NewScalarFieldContext("UsageTotal", field, false, false, "Int")
 }
 
+func (ec *executionContext) _UsageTotal_affinityBreaks(ctx context.Context, field graphql.CollectedField, obj *usage.Total) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_UsageTotal_affinityBreaks(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.AffinityBreaks, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v int) graphql.Marshaler {
+			return ec.marshalNInt2int(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_UsageTotal_affinityBreaks(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	return graphql.NewScalarFieldContext("UsageTotal", field, false, false, "Int")
+}
+
 func (ec *executionContext) _Viewer_email(ctx context.Context, field graphql.CollectedField, obj *model.Viewer) (ret graphql.Marshaler) {
 	return graphql.ResolveField(
 		ctx,
@@ -7267,6 +7299,11 @@ func (ec *executionContext) _UsageTotal(ctx context.Context, sel ast.SelectionSe
 			}
 		case "errors":
 			out.Values[i] = ec._UsageTotal_errors(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "affinityBreaks":
+			out.Values[i] = ec._UsageTotal_affinityBreaks(ctx, field, obj)
 			if out.Values[i] == graphql.Null {
 				out.Invalids++
 			}
