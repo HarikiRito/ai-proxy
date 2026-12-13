@@ -64,6 +64,8 @@ Everything lives in two volumes (names are prefixed by the Dokploy project, find
 
 ## First run
 
+Smoke needs a proxy key (step 4); before that `/v1/models` and chat fail by design.
+
 1. Deploy; wait for `migrate` to exit 0 and `api` to be healthy.
 2. `curl https://<domain>/healthz` returns 200.
 3. Sign in at `https://<domain>` as `OWNER_EMAIL`.
