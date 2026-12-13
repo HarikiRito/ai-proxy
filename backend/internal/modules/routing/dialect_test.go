@@ -20,18 +20,18 @@ func TestDialectUsage(t *testing.T) {
 	opencode := `{"usage":{"prompt_tokens":3556,"prompt_tokens_details":{"cached_tokens":3456},"opencode":{"tokens":{"input":100,"output":32,"reasoning":32,"cache_read":3456,"cache_write_5m":0,"cache_write_1h":0},"billing_source":"go","cost":0}}}`
 	opencodeOnly := `{"usage":{"prompt_tokens":10,"opencode":{"tokens":{"cache_read":7,"cache_write_5m":2,"cache_write_1h":1}}}}`
 	cases := []struct {
-		name                         string
-		p                            providers.Provider
-		raw                          string
-		in, out, read, write, _ int // write -1 = unknown
+		name                 string
+		p                    providers.Provider
+		raw                  string
+		in, out, read, write int // write -1 = unknown
 	}{
-		{"generic", provAt(providers.KindOpenAICompatible, "https://x.test/v1"), `{"usage":{"prompt_tokens":9,"completion_tokens":2,"prompt_tokens_details":{"cached_tokens":4}}}`, 9, 2, 4, -1, 1},
-		{"generic ignores deepseek spelling", provAt(providers.KindOpenAICompatible, "https://x.test/v1"), `{"usage":{"prompt_tokens":9,"prompt_cache_hit_tokens":4}}`, 9, 0, 0, -1, 1},
-		{"openai", provAt(providers.KindOpenAICompatible, "https://api.openai.com/v1"), `{"usage":{"prompt_tokens":1200,"completion_tokens":5,"prompt_tokens_details":{"cached_tokens":1024}}}`, 1200, 5, 1024, -1, 1},
-		{"deepseek", provAt(providers.KindOpenAICompatible, "https://api.deepseek.com"), `{"usage":{"prompt_tokens":100,"completion_tokens":3,"prompt_cache_hit_tokens":64,"prompt_cache_miss_tokens":36}}`, 100, 3, 64, -1, 1},
-		{"opencode go", provAt(providers.KindOpenAICompatible, "https://opencode.ai/inference/go/v1"), opencode, 3556, 0, 3456, 0, 1},
-		{"opencode go fallback", provAt(providers.KindOpenAICompatible, "https://opencode.ai/inference/go/v1"), opencodeOnly, 10, 0, 7, 3, 1},
-		{"anthropic", provAt(providers.KindAnthropic, "https://api.anthropic.com"), `{"usage":{"input_tokens":3,"output_tokens":4,"cache_read_input_tokens":10,"cache_creation_input_tokens":6}}`, 19, 4, 10, 6, 1},
+		{"generic", provAt(providers.KindOpenAICompatible, "https://x.test/v1"), `{"usage":{"prompt_tokens":9,"completion_tokens":2,"prompt_tokens_details":{"cached_tokens":4}}}`, 9, 2, 4, -1},
+		{"generic ignores deepseek spelling", provAt(providers.KindOpenAICompatible, "https://x.test/v1"), `{"usage":{"prompt_tokens":9,"prompt_cache_hit_tokens":4}}`, 9, 0, 0, -1},
+		{"openai", provAt(providers.KindOpenAICompatible, "https://api.openai.com/v1"), `{"usage":{"prompt_tokens":1200,"completion_tokens":5,"prompt_tokens_details":{"cached_tokens":1024}}}`, 1200, 5, 1024, -1},
+		{"deepseek", provAt(providers.KindOpenAICompatible, "https://api.deepseek.com"), `{"usage":{"prompt_tokens":100,"completion_tokens":3,"prompt_cache_hit_tokens":64,"prompt_cache_miss_tokens":36}}`, 100, 3, 64, -1},
+		{"opencode go", provAt(providers.KindOpenAICompatible, "https://opencode.ai/inference/go/v1"), opencode, 3556, 0, 3456, 0},
+		{"opencode go fallback", provAt(providers.KindOpenAICompatible, "https://opencode.ai/inference/go/v1"), opencodeOnly, 10, 0, 7, 3},
+		{"anthropic", provAt(providers.KindAnthropic, "https://api.anthropic.com"), `{"usage":{"input_tokens":3,"output_tokens":4,"cache_read_input_tokens":10,"cache_creation_input_tokens":6}}`, 19, 4, 10, 6},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
