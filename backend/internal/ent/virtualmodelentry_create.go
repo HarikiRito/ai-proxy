@@ -50,6 +50,12 @@ func (_c *VirtualModelEntryCreate) SetNillableWeight(v *int) *VirtualModelEntryC
 	return _c
 }
 
+// SetDropParams sets the "drop_params" field.
+func (_c *VirtualModelEntryCreate) SetDropParams(v []string) *VirtualModelEntryCreate {
+	_c.mutation.SetDropParams(v)
+	return _c
+}
+
 // SetID sets the "id" field.
 func (_c *VirtualModelEntryCreate) SetID(v uuid.UUID) *VirtualModelEntryCreate {
 	_c.mutation.SetID(v)
@@ -192,6 +198,10 @@ func (_c *VirtualModelEntryCreate) createSpec() (*VirtualModelEntry, *sqlgraph.C
 		_spec.SetField(virtualmodelentry.FieldWeight, field.TypeInt, value)
 		_node.Weight = value
 	}
+	if value, ok := _c.mutation.DropParams(); ok {
+		_spec.SetField(virtualmodelentry.FieldDropParams, field.TypeJSON, value)
+		_node.DropParams = value
+	}
 	if nodes := _c.mutation.TierIDs(); len(nodes) > 0 {
 		edge := &sqlgraph.EdgeSpec{
 			Rel:     sqlgraph.M2O,
@@ -303,6 +313,24 @@ func (u *VirtualModelEntryUpsert) AddWeight(v int) *VirtualModelEntryUpsert {
 	return u
 }
 
+// SetDropParams sets the "drop_params" field.
+func (u *VirtualModelEntryUpsert) SetDropParams(v []string) *VirtualModelEntryUpsert {
+	u.Set(virtualmodelentry.FieldDropParams, v)
+	return u
+}
+
+// UpdateDropParams sets the "drop_params" field to the value that was provided on create.
+func (u *VirtualModelEntryUpsert) UpdateDropParams() *VirtualModelEntryUpsert {
+	u.SetExcluded(virtualmodelentry.FieldDropParams)
+	return u
+}
+
+// ClearDropParams clears the value of the "drop_params" field.
+func (u *VirtualModelEntryUpsert) ClearDropParams() *VirtualModelEntryUpsert {
+	u.SetNull(virtualmodelentry.FieldDropParams)
+	return u
+}
+
 // UpdateNewValues updates the mutable fields using the new values that were set on create except the ID field.
 // Using this option is equivalent to using:
 //
@@ -397,6 +425,27 @@ func (u *VirtualModelEntryUpsertOne) AddWeight(v int) *VirtualModelEntryUpsertOn
 func (u *VirtualModelEntryUpsertOne) UpdateWeight() *VirtualModelEntryUpsertOne {
 	return u.Update(func(s *VirtualModelEntryUpsert) {
 		s.UpdateWeight()
+	})
+}
+
+// SetDropParams sets the "drop_params" field.
+func (u *VirtualModelEntryUpsertOne) SetDropParams(v []string) *VirtualModelEntryUpsertOne {
+	return u.Update(func(s *VirtualModelEntryUpsert) {
+		s.SetDropParams(v)
+	})
+}
+
+// UpdateDropParams sets the "drop_params" field to the value that was provided on create.
+func (u *VirtualModelEntryUpsertOne) UpdateDropParams() *VirtualModelEntryUpsertOne {
+	return u.Update(func(s *VirtualModelEntryUpsert) {
+		s.UpdateDropParams()
+	})
+}
+
+// ClearDropParams clears the value of the "drop_params" field.
+func (u *VirtualModelEntryUpsertOne) ClearDropParams() *VirtualModelEntryUpsertOne {
+	return u.Update(func(s *VirtualModelEntryUpsert) {
+		s.ClearDropParams()
 	})
 }
 
@@ -661,6 +710,27 @@ func (u *VirtualModelEntryUpsertBulk) AddWeight(v int) *VirtualModelEntryUpsertB
 func (u *VirtualModelEntryUpsertBulk) UpdateWeight() *VirtualModelEntryUpsertBulk {
 	return u.Update(func(s *VirtualModelEntryUpsert) {
 		s.UpdateWeight()
+	})
+}
+
+// SetDropParams sets the "drop_params" field.
+func (u *VirtualModelEntryUpsertBulk) SetDropParams(v []string) *VirtualModelEntryUpsertBulk {
+	return u.Update(func(s *VirtualModelEntryUpsert) {
+		s.SetDropParams(v)
+	})
+}
+
+// UpdateDropParams sets the "drop_params" field to the value that was provided on create.
+func (u *VirtualModelEntryUpsertBulk) UpdateDropParams() *VirtualModelEntryUpsertBulk {
+	return u.Update(func(s *VirtualModelEntryUpsert) {
+		s.UpdateDropParams()
+	})
+}
+
+// ClearDropParams clears the value of the "drop_params" field.
+func (u *VirtualModelEntryUpsertBulk) ClearDropParams() *VirtualModelEntryUpsertBulk {
+	return u.Update(func(s *VirtualModelEntryUpsert) {
+		s.ClearDropParams()
 	})
 }
 

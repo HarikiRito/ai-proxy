@@ -3,6 +3,7 @@
 package ent
 
 import (
+	"encoding/json"
 	"fmt"
 	"strings"
 
@@ -24,6 +25,8 @@ type VirtualModelEntry struct {
 	Model string `json:"model,omitempty"`
 	// Weight holds the value of the "weight" field.
 	Weight int `json:"weight,omitempty"`
+	// DropParams holds the value of the "drop_params" field.
+	DropParams []string `json:"drop_params,omitempty"`
 	// Edges holds the relations/edges for other nodes in the graph.
 	// The values are being populated by the VirtualModelEntryQuery when eager-loading is set.
 	Edges                      VirtualModelEntryEdges `json:"edges"`
@@ -56,6 +59,8 @@ func (*VirtualModelEntry) scanValues(columns []string) ([]any, error) {
 	values := make([]any, len(columns))
 	for i := range columns {
 		switch columns[i] {
+		case virtualmodelentry.FieldDropParams:
+			values[i] = new([]byte)
 		case virtualmodelentry.FieldWeight:
 			values[i] = new(sql.NullInt64)
 		case virtualmodelentry.FieldModel:
@@ -102,6 +107,14 @@ func (_m *VirtualModelEntry) assignValues(columns []string, values []any) error 
 				return fmt.Errorf("unexpected type %T for field weight", values[i])
 			} else if value.Valid {
 				_m.Weight = int(value.Int64)
+			}
+		case virtualmodelentry.FieldDropParams:
+			if value, ok := values[i].(*[]byte); !ok {
+				return fmt.Errorf("unexpected type %T for field drop_params", values[i])
+			} else if value != nil && len(*value) > 0 {
+				if err := json.Unmarshal(*value, &_m.DropParams); err != nil {
+					return fmt.Errorf("unmarshal field drop_params: %w", err)
+				}
 			}
 		case virtualmodelentry.ForeignKeys[0]:
 			if value, ok := values[i].(*sql.NullScanner); !ok {
@@ -159,6 +172,9 @@ func (_m *VirtualModelEntry) String() string {
 	builder.WriteString(", ")
 	builder.WriteString("weight=")
 	builder.WriteString(fmt.Sprintf("%v", _m.Weight))
+	builder.WriteString(", ")
+	builder.WriteString("drop_params=")
+	builder.WriteString(fmt.Sprintf("%v", _m.DropParams))
 	builder.WriteByte(')')
 	return builder.String()
 }

@@ -187,6 +187,7 @@ type ComplexityRoot struct {
 	}
 
 	VirtualModelEntry struct {
+		DropParams   func(childComplexity int) int
 		ID           func(childComplexity int) int
 		Model        func(childComplexity int) int
 		ProviderID   func(childComplexity int) int
@@ -940,6 +941,12 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 
 		return e.ComplexityRoot.VirtualModel.UpdatedAt(childComplexity), true
 
+	case "VirtualModelEntry.dropParams":
+		if e.ComplexityRoot.VirtualModelEntry.DropParams == nil {
+			break
+		}
+
+		return e.ComplexityRoot.VirtualModelEntry.DropParams(childComplexity), true
 	case "VirtualModelEntry.id":
 		if e.ComplexityRoot.VirtualModelEntry.ID == nil {
 			break
@@ -1350,6 +1357,8 @@ func (ec *executionContext) childFields_VirtualModelEntry(ctx context.Context, f
 		return ec.fieldContext_VirtualModelEntry_model(ctx, field)
 	case "weight":
 		return ec.fieldContext_VirtualModelEntry_weight(ctx, field)
+	case "dropParams":
+		return ec.fieldContext_VirtualModelEntry_dropParams(ctx, field)
 	case "status":
 		return ec.fieldContext_VirtualModelEntry_status(ctx, field)
 	}
@@ -4749,6 +4758,29 @@ func (ec *executionContext) fieldContext_VirtualModelEntry_weight(_ context.Cont
 	return graphql.NewScalarFieldContext("VirtualModelEntry", field, false, false, "Int")
 }
 
+func (ec *executionContext) _VirtualModelEntry_dropParams(ctx context.Context, field graphql.CollectedField, obj *virtualmodels.Entry) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_VirtualModelEntry_dropParams(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.DropParams, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v []string) graphql.Marshaler {
+			return ec.marshalNString2ᚕstringᚄ(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_VirtualModelEntry_dropParams(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	return graphql.NewScalarFieldContext("VirtualModelEntry", field, false, false, "String")
+}
+
 func (ec *executionContext) _VirtualModelEntry_status(ctx context.Context, field graphql.CollectedField, obj *virtualmodels.Entry) (ret graphql.Marshaler) {
 	return graphql.ResolveField(
 		ctx,
@@ -6030,7 +6062,11 @@ func (ec *executionContext) unmarshalInputEntryInput(ctx context.Context, obj an
 		asMap[k] = v
 	}
 
-	fieldsInOrder := [...]string{"providerId", "model", "weight"}
+	if _, present := asMap["dropParams"]; !present {
+		asMap["dropParams"] = []any{}
+	}
+
+	fieldsInOrder := [...]string{"providerId", "model", "weight", "dropParams"}
 	for _, k := range fieldsInOrder {
 		v, ok := asMap[k]
 		if !ok {
@@ -6058,6 +6094,13 @@ func (ec *executionContext) unmarshalInputEntryInput(ctx context.Context, obj an
 				return it, err
 			}
 			it.Weight = data
+		case "dropParams":
+			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("dropParams"))
+			data, err := ec.unmarshalNString2ᚕstringᚄ(ctx, v)
+			if err != nil {
+				return it, err
+			}
+			it.DropParams = data
 		}
 	}
 	return it, nil
@@ -7458,6 +7501,11 @@ func (ec *executionContext) _VirtualModelEntry(ctx context.Context, sel ast.Sele
 			}
 		case "weight":
 			out.Values[i] = ec._VirtualModelEntry_weight(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "dropParams":
+			out.Values[i] = ec._VirtualModelEntry_dropParams(ctx, field, obj)
 			if out.Values[i] == graphql.Null {
 				out.Invalids++
 			}

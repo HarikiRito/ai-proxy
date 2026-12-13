@@ -214,6 +214,16 @@ func WeightLTE(v int) predicate.VirtualModelEntry {
 	return predicate.VirtualModelEntry(sql.FieldLTE(FieldWeight, v))
 }
 
+// DropParamsIsNil applies the IsNil predicate on the "drop_params" field.
+func DropParamsIsNil() predicate.VirtualModelEntry {
+	return predicate.VirtualModelEntry(sql.FieldIsNull(FieldDropParams))
+}
+
+// DropParamsNotNil applies the NotNil predicate on the "drop_params" field.
+func DropParamsNotNil() predicate.VirtualModelEntry {
+	return predicate.VirtualModelEntry(sql.FieldNotNull(FieldDropParams))
+}
+
 // HasTier applies the HasEdge predicate on the "tier" edge.
 func HasTier() predicate.VirtualModelEntry {
 	return predicate.VirtualModelEntry(func(s *sql.Selector) {

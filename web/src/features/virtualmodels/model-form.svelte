@@ -179,6 +179,13 @@
 								disabled={tier.entries.length === 1}
 								onclick={() => store.removeEntry(ti, ei)}>Remove</Button
 							>
+							<Input
+								class="w-full"
+								placeholder="Drop params, comma separated (e.g. chat_template_kwargs)"
+								aria-label="Drop params"
+								value={entry.dropParams}
+								oninput={(e) => store.updateEntry(ti, ei, { dropParams: e.currentTarget.value })}
+							/>
 						</div>
 					{/each}
 					<Button

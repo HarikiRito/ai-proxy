@@ -6,9 +6,11 @@ import {
 	createVirtualModelsStore,
 	type DraftTier,
 	draftFromModel,
+	formatDropParams,
 	modelSuggestions,
 	moveTier,
 	type ProviderOption,
+	parseDropParams,
 	providerOptionsFor,
 	removeEntry,
 	removeTier,
@@ -18,7 +20,7 @@ import {
 } from './virtualmodels.svelte';
 
 const tier = (...models: string[]): DraftTier => ({
-	entries: models.map((model) => ({ providerId: 'p1', model, weight: 1 }))
+	entries: models.map((model) => ({ providerId: 'p1', model, weight: 1, dropParams: '' }))
 });
 const names = (tiers: DraftTier[]) => tiers.map((t) => t.entries.map((e) => e.model).join(','));
 
@@ -65,6 +67,7 @@ const model = (over: Partial<VirtualModel> = {}): VirtualModel => ({
 					providerName: 'openai',
 					model: 'gpt-5',
 					weight: 3,
+					dropParams: [],
 					status: 'ok'
 				}
 			]
@@ -79,7 +82,7 @@ describe('tier helpers', () => {
 	it('addTier appends an empty tier with one blank entry', () => {
 		const out = addTier([tier('a')]);
 		expect(out).toHaveLength(2);
-		expect(out[1].entries).toEqual([{ providerId: '', model: '', weight: 1 }]);
+		expect(out[1].entries).toEqual([{ providerId: '', model: '', weight: 1, dropParams: '' }]);
 	});
 
 	it('removeTier drops the tier and keeps the order of the rest', () => {
@@ -99,7 +102,7 @@ describe('tier helpers', () => {
 		const added = addEntry(tiers, 1);
 		expect(names(added)).toEqual(['a', 'b,']);
 		const edited = updateEntry(added, 1, 1, { model: 'x', weight: 4 });
-		expect(edited[1].entries[1]).toEqual({ providerId: '', model: 'x', weight: 4 });
+		expect(edited[1].entries[1]).toEqual({ providerId: '', model: 'x', weight: 4, dropParams: '' });
 		expect(names(removeEntry(edited, 1, 0))).toEqual(['a', 'x']);
 		expect(names(tiers)).toEqual(['a', 'b']);
 	});
@@ -123,7 +126,7 @@ describe('draft mapping', () => {
 			kind: 'chat',
 			strategy: 'weighted_round_robin',
 			cacheAffinity: false,
-			tiers: [{ entries: [{ providerId: 'p1', model: 'gpt-5', weight: 3 }] }]
+			tiers: [{ entries: [{ providerId: 'p1', model: 'gpt-5', weight: 3, dropParams: [] }] }]
 		});
 		expect(toInput(draft, true)).not.toHaveProperty('name');
 	});
@@ -168,7 +171,7 @@ describe('store', () => {
 				kind: 'chat',
 				strategy: 'priority_overflow',
 				cacheAffinity: false,
-				tiers: [{ entries: [{ providerId: 'p1', model: 'gpt-5', weight: 2 }] }]
+				tiers: [{ entries: [{ providerId: 'p1', model: 'gpt-5', weight: 2, dropParams: [] }] }]
 			}
 		});
 		expect(calls[0].query).toContain('createVirtualModel');
@@ -215,6 +218,7 @@ describe('store', () => {
 								providerName: 'sleepy',
 								model: 'a',
 								weight: 1,
+								dropParams: [],
 								status: 'provider_disabled'
 							},
 							{
@@ -223,6 +227,7 @@ describe('store', () => {
 								providerName: '',
 								model: 'b',
 								weight: 1,
+								dropParams: [],
 								status: 'provider_missing'
 							}
 						]
@@ -307,5 +312,19 @@ describe('affinityWarning', () => {
 		expect(affinityWarning(false, ['p1', 'p1'], provs)).toBeNull();
 		expect(affinityWarning(true, ['p1', ''], provs)).toBeNull();
 		expect(affinityWarning(true, ['p2', 'p2'], provs)).toBeNull();
+	});
+});
+
+describe('drop params text', () => {
+	it('parses comma separated names: trim, drop blanks, dedupe', () => {
+		expect(parseDropParams(' a, b ,,a,  ')).toEqual(['a', 'b']);
+		expect(parseDropParams('')).toEqual([]);
+	});
+
+	it('round trips through the draft and submits a list', () => {
+		expect(formatDropParams(['a', 'b'])).toBe('a, b');
+		const d = { ...draftFromModel(model()), name: 'n' };
+		d.tiers[0].entries[0].dropParams = 'top_k, top_k';
+		expect(toInput(d, true).tiers[0].entries[0].dropParams).toEqual(['top_k']);
 	});
 });

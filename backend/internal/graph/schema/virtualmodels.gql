@@ -41,6 +41,8 @@ type VirtualModelEntry {
   providerName: String!
   model: String!
   weight: Int!
+  "Top-level request body fields removed before sending to this entry."
+  dropParams: [String!]!
   status: EntryStatus!
 }
 
@@ -69,6 +71,7 @@ input EntryInput {
   providerId: ID!
   model: String!
   weight: Int!
+  dropParams: [String!]! = []
 }
 
 extend type Query {

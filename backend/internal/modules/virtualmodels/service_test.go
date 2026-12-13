@@ -340,3 +340,63 @@ func TestByName(t *testing.T) {
 		t.Fatalf("want ErrNotFound, got %v", err)
 	}
 }
+
+func TestDropParamsAreNormalizedAndStored(t *testing.T) {
+	s, dir := newService(t)
+	p := dir.add("p", "openai_compatible", true)
+	e := entry(p, "m1", 1)
+	e.DropParams = []string{" chat_template_kwargs ", "top_k", "top_k"}
+	m := mustCreate(t, s, chatInput("a", tier(e)))
+	if got := m.Tiers[0].Entries[0].DropParams; strings.Join(got, ",") != "chat_template_kwargs,top_k" {
+		t.Fatalf("got %v", got)
+	}
+	plain := mustCreate(t, s, chatInput("b", tier(entry(p, "m1", 1))))
+	if got := plain.Tiers[0].Entries[0].DropParams; got == nil || len(got) != 0 {
+		t.Fatalf("want empty non-nil, got %#v", got)
+	}
+}
+
+func TestDropParamsRejectsBadNames(t *testing.T) {
+	s, dir := newService(t)
+	p := dir.add("p", "openai_compatible", true)
+	bad := map[string][]string{
+		"blank":    {"a", "  "},
+		"reserved": {"messages"},
+		"model":    {"model"},
+		"long":     {strings.Repeat("x", maxDropParamLen+1)},
+		"count": func() []string {
+			var l []string
+			for i := 0; i <= maxDropParams; i++ {
+				l = append(l, strings.Repeat("a", i+1))
+			}
+			return l
+		}(),
+	}
+	for name, drop := range bad {
+		e := entry(p, "m1", 1)
+		e.DropParams = drop
+		if _, err := s.Create(context.Background(), chatInput("n-"+name, tier(e))); err == nil {
+			t.Errorf("%s accepted", name)
+		}
+	}
+}
+
+func TestEntryModelMustBeInProviderModels(t *testing.T) {
+	s, dir := newService(t)
+	p := dir.add("prov", "openai_compatible", true)
+	info := dir[p]
+	info.Models = []string{"good"}
+	dir[p] = info
+	_, err := s.Create(context.Background(), chatInput("x", tier(entry(p, "bad", 1))))
+	var ue *UserError
+	if !errors.As(err, &ue) || ue.Msg != `model "bad" is not in provider "prov" models` {
+		t.Fatalf("got %v", err)
+	}
+	m := mustCreate(t, s, chatInput("x", tier(entry(p, "good", 1))))
+	if _, err := s.Update(context.Background(), m.ID, updateOf(chatInput("x", tier(entry(p, "bad", 1))))); err == nil {
+		t.Fatal("update accepted unlisted model")
+	}
+	info.Models = nil
+	dir[p] = info
+	mustCreate(t, s, chatInput("y", tier(entry(p, "anything", 1))))
+}

@@ -19,6 +19,8 @@ const (
 	FieldModel = "model"
 	// FieldWeight holds the string denoting the weight field in the database.
 	FieldWeight = "weight"
+	// FieldDropParams holds the string denoting the drop_params field in the database.
+	FieldDropParams = "drop_params"
 	// EdgeTier holds the string denoting the tier edge name in mutations.
 	EdgeTier = "tier"
 	// Table holds the table name of the virtualmodelentry in the database.
@@ -38,6 +40,7 @@ var Columns = []string{
 	FieldProviderID,
 	FieldModel,
 	FieldWeight,
+	FieldDropParams,
 }
 
 // ForeignKeys holds the SQL foreign-keys that are owned by the "virtualmodels_entries"

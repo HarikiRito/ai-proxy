@@ -6028,19 +6028,21 @@ func (m *VirtualModelMutation) ResetEdge(name string) error {
 // VirtualModelEntryMutation represents an operation that mutates the VirtualModelEntry nodes in the graph.
 type VirtualModelEntryMutation struct {
 	config
-	op            Op
-	typ           string
-	id            *uuid.UUID
-	provider_id   *uuid.UUID
-	model         *string
-	weight        *int
-	addweight     *int
-	clearedFields map[string]struct{}
-	tier          *uuid.UUID
-	clearedtier   bool
-	done          bool
-	oldValue      func(context.Context) (*VirtualModelEntry, error)
-	predicates    []predicate.VirtualModelEntry
+	op                Op
+	typ               string
+	id                *uuid.UUID
+	provider_id       *uuid.UUID
+	model             *string
+	weight            *int
+	addweight         *int
+	drop_params       *[]string
+	appenddrop_params []string
+	clearedFields     map[string]struct{}
+	tier              *uuid.UUID
+	clearedtier       bool
+	done              bool
+	oldValue          func(context.Context) (*VirtualModelEntry, error)
+	predicates        []predicate.VirtualModelEntry
 }
 
 var _ ent.Mutation = (*VirtualModelEntryMutation)(nil)
@@ -6275,6 +6277,71 @@ func (m *VirtualModelEntryMutation) ResetWeight() {
 	m.addweight = nil
 }
 
+// SetDropParams sets the "drop_params" field.
+func (m *VirtualModelEntryMutation) SetDropParams(s []string) {
+	m.drop_params = &s
+	m.appenddrop_params = nil
+}
+
+// DropParams returns the value of the "drop_params" field in the mutation.
+func (m *VirtualModelEntryMutation) DropParams() (r []string, exists bool) {
+	v := m.drop_params
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldDropParams returns the old "drop_params" field's value of the VirtualModelEntry entity.
+// If the VirtualModelEntry object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *VirtualModelEntryMutation) OldDropParams(ctx context.Context) (v []string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldDropParams is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldDropParams requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldDropParams: %w", err)
+	}
+	return oldValue.DropParams, nil
+}
+
+// AppendDropParams adds s to the "drop_params" field.
+func (m *VirtualModelEntryMutation) AppendDropParams(s []string) {
+	m.appenddrop_params = append(m.appenddrop_params, s...)
+}
+
+// AppendedDropParams returns the list of values that were appended to the "drop_params" field in this mutation.
+func (m *VirtualModelEntryMutation) AppendedDropParams() ([]string, bool) {
+	if len(m.appenddrop_params) == 0 {
+		return nil, false
+	}
+	return m.appenddrop_params, true
+}
+
+// ClearDropParams clears the value of the "drop_params" field.
+func (m *VirtualModelEntryMutation) ClearDropParams() {
+	m.drop_params = nil
+	m.appenddrop_params = nil
+	m.clearedFields[virtualmodelentry.FieldDropParams] = struct{}{}
+}
+
+// DropParamsCleared returns if the "drop_params" field was cleared in this mutation.
+func (m *VirtualModelEntryMutation) DropParamsCleared() bool {
+	_, ok := m.clearedFields[virtualmodelentry.FieldDropParams]
+	return ok
+}
+
+// ResetDropParams resets all changes to the "drop_params" field.
+func (m *VirtualModelEntryMutation) ResetDropParams() {
+	m.drop_params = nil
+	m.appenddrop_params = nil
+	delete(m.clearedFields, virtualmodelentry.FieldDropParams)
+}
+
 // SetTierID sets the "tier" edge to the VirtualModelTier entity by id.
 func (m *VirtualModelEntryMutation) SetTierID(id uuid.UUID) {
 	m.tier = &id
@@ -6348,7 +6415,7 @@ func (m *VirtualModelEntryMutation) Type() string {
 // order to get all numeric fields that were incremented/decremented, call
 // AddedFields().
 func (m *VirtualModelEntryMutation) Fields() []string {
-	fields := make([]string, 0, 3)
+	fields := make([]string, 0, 4)
 	if m.provider_id != nil {
 		fields = append(fields, virtualmodelentry.FieldProviderID)
 	}
@@ -6357,6 +6424,9 @@ func (m *VirtualModelEntryMutation) Fields() []string {
 	}
 	if m.weight != nil {
 		fields = append(fields, virtualmodelentry.FieldWeight)
+	}
+	if m.drop_params != nil {
+		fields = append(fields, virtualmodelentry.FieldDropParams)
 	}
 	return fields
 }
@@ -6372,6 +6442,8 @@ func (m *VirtualModelEntryMutation) Field(name string) (ent.Value, bool) {
 		return m.Model()
 	case virtualmodelentry.FieldWeight:
 		return m.Weight()
+	case virtualmodelentry.FieldDropParams:
+		return m.DropParams()
 	}
 	return nil, false
 }
@@ -6387,6 +6459,8 @@ func (m *VirtualModelEntryMutation) OldField(ctx context.Context, name string) (
 		return m.OldModel(ctx)
 	case virtualmodelentry.FieldWeight:
 		return m.OldWeight(ctx)
+	case virtualmodelentry.FieldDropParams:
+		return m.OldDropParams(ctx)
 	}
 	return nil, fmt.Errorf("unknown VirtualModelEntry field %s", name)
 }
@@ -6416,6 +6490,13 @@ func (m *VirtualModelEntryMutation) SetField(name string, value ent.Value) error
 			return fmt.Errorf("unexpected type %T for field %s", value, name)
 		}
 		m.SetWeight(v)
+		return nil
+	case virtualmodelentry.FieldDropParams:
+		v, ok := value.([]string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetDropParams(v)
 		return nil
 	}
 	return fmt.Errorf("unknown VirtualModelEntry field %s", name)
@@ -6461,7 +6542,11 @@ func (m *VirtualModelEntryMutation) AddField(name string, value ent.Value) error
 // ClearedFields returns all nullable fields that were cleared during this
 // mutation.
 func (m *VirtualModelEntryMutation) ClearedFields() []string {
-	return nil
+	var fields []string
+	if m.FieldCleared(virtualmodelentry.FieldDropParams) {
+		fields = append(fields, virtualmodelentry.FieldDropParams)
+	}
+	return fields
 }
 
 // FieldCleared returns a boolean indicating if a field with the given name was
@@ -6474,6 +6559,11 @@ func (m *VirtualModelEntryMutation) FieldCleared(name string) bool {
 // ClearField clears the value of the field with the given name. It returns an
 // error if the field is not defined in the schema.
 func (m *VirtualModelEntryMutation) ClearField(name string) error {
+	switch name {
+	case virtualmodelentry.FieldDropParams:
+		m.ClearDropParams()
+		return nil
+	}
 	return fmt.Errorf("unknown VirtualModelEntry nullable field %s", name)
 }
 
@@ -6489,6 +6579,9 @@ func (m *VirtualModelEntryMutation) ResetField(name string) error {
 		return nil
 	case virtualmodelentry.FieldWeight:
 		m.ResetWeight()
+		return nil
+	case virtualmodelentry.FieldDropParams:
+		m.ResetDropParams()
 		return nil
 	}
 	return fmt.Errorf("unknown VirtualModelEntry field %s", name)
