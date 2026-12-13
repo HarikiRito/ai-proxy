@@ -143,7 +143,7 @@ func (a *affinity) label(t attempt) string {
 	return "break"
 }
 
-// served finishes a delivered upstream answer: labels it and updates the pin by the explicit/cached rules.
+// served finishes a delivered upstream answer: labels it and updates the pin.
 func (r *request) served(a attempt, res Result) Result {
 	af := r.aff
 	if af == nil {
@@ -153,14 +153,14 @@ func (r *request) served(a attempt, res Result) Result {
 	repin := func() { r.repin(a) }
 	switch {
 	case res.Status/100 != 2:
-	case af.explicit:
-		repin()
+	case af.explicit, af.live == nil, !af.live.is(a):
+		repin() // an implicit conversation is pinned on its first 2xx; later hits refresh the pin only when cached
 	case res.Stream == nil:
-		if r.pl.shape.cached(res.Body) {
+		if res.Meta.Usage != nil && res.Meta.Usage.cacheHit() {
 			repin()
 		}
 	default:
-		res.Stream = watchCache(res.Stream, r.pl.shape.cached, repin)
+		r.onCache = repin
 	}
 	return res
 }
@@ -184,26 +184,69 @@ func (r *request) failed(a attempt) {
 	af.live = nil
 }
 
-// pickPinned leases a key of the pinned entry: the pinned key if it has room, else another key by weight.
-// The caller holds e.mu.
+// pickPinned leases the pinned key of the pinned entry when it has room. When it has not, the conversation waits for it
+// (see holdPin, out.hold) before using another key of the entry. The caller holds e.mu.
 func (r *request) pickPinned(now time.Time, out *outlook) (attempt, bool) {
 	p := r.aff.live
 	if p == nil {
 		return attempt{}, false
 	}
+	var sibling *candidate
 	for _, t := range r.chain {
 		for _, c := range r.candidates(t, now, out) {
 			if c.t.entry.ID != p.entryID || r.aff.lifetime(c.t.provider) == 0 {
 				continue
 			}
-			var k providers.Key
 			if i := slices.IndexFunc(c.keys, func(k providers.Key) bool { return k.ID == p.keyID }); i >= 0 {
-				k = c.keys[i]
-			} else {
-				k = r.e.chooseKey(c.keys)
+				return attempt{lease: r.e.take(c.t.provider.ID, c.keys[i].ID, r.ttl), key: c.keys[i], t: c.t}, true
 			}
-			return attempt{lease: r.e.take(c.t.provider.ID, k.ID, r.ttl), key: k, t: c.t}, true
+			sibling = &c
 		}
 	}
-	return attempt{}, false
+	if r.holdPin(now, out) {
+		out.hold = true
+		return attempt{}, false
+	}
+	if sibling == nil {
+		return attempt{}, false
+	}
+	k := r.e.chooseKey(sibling.keys)
+	return attempt{lease: r.e.take(sibling.t.provider.ID, k.ID, r.ttl), key: k, t: sibling.t}, true
+}
+
+// holdPin reports whether to keep waiting for the pinned key: it is enabled, busy or cooling shorter than the
+// remaining wait, and the wait (the queue budget, capped by the pin's remaining life) is not spent.
+func (r *request) holdPin(now time.Time, out *outlook) bool {
+	p := r.aff.live
+	if r.pinUntil.IsZero() {
+		r.pinUntil = now.Add(min(time.Duration(r.cfg.QueueWaitSeconds)*time.Second, p.expires.Sub(now)))
+	}
+	left := r.pinUntil.Sub(now)
+	k, ok := r.pinnedKey(p)
+	if left <= 0 || !ok {
+		return false
+	}
+	if until, cooling := r.e.cooldown[k.ID]; cooling && until.Sub(now) > left {
+		return false
+	}
+	out.untried = true
+	out.noteCooldown(left)
+	return true
+}
+
+// pinnedKey finds the pinned key if it can still serve this request.
+func (r *request) pinnedKey(p *pin) (providers.Key, bool) {
+	for _, t := range r.chain {
+		for _, tg := range t.targets {
+			if tg.entry.ID != p.entryID || r.aff.lifetime(tg.provider) == 0 {
+				continue
+			}
+			for _, k := range tg.provider.Keys {
+				if k.ID == p.keyID && k.Enabled && !r.tried[pairKey(tg, k)] {
+					return k, true
+				}
+			}
+		}
+	}
+	return providers.Key{}, false
 }

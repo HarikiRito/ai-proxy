@@ -2,7 +2,6 @@ package routing
 
 import (
 	"bytes"
-	"encoding/json"
 	"io"
 
 	"github.com/HarikiRito/ai-proxy/backend/internal/modules/virtualmodels"
@@ -10,84 +9,82 @@ import (
 
 var usageMarker = []byte("usage")
 
-func (u chatUsage) tokens() Usage {
-	return Usage{In: &u.PromptTokens, Out: &u.CompletionTokens, CacheRead: &u.PromptTokensDetails.CachedTokens}
-}
-
 func (u claudeUsage) tokens() Usage {
 	prompt := u.prompt()
 	return Usage{In: &prompt, Out: &u.OutputTokens, CacheRead: &u.CacheReadInputTokens, CacheCreation: &u.CacheCreationInputTokens}
 }
 
-// openAIUsage reads the usage object of a chat completion or its final chunk.
-func openAIUsage(data []byte) (Usage, bool) {
-	var in struct{ Usage *chatUsage }
-	if !bytes.Contains(data, usageMarker) || json.Unmarshal(data, &in) != nil || in.Usage == nil {
-		return Usage{}, false
+// merge sets the fields v knows.
+func (u *Usage) merge(v Usage) {
+	for _, f := range [][2]**int{{&u.In, &v.In}, {&u.Out, &v.Out}, {&u.CacheRead, &v.CacheRead}, {&u.CacheCreation, &v.CacheCreation}} {
+		if *f[1] != nil {
+			*f[0] = *f[1]
+		}
 	}
-	return in.Usage.tokens(), true
 }
 
-// claudeBodyUsage reads the usage object of a buffered Claude message.
-func claudeBodyUsage(data []byte) (Usage, bool) {
-	var in struct{ Usage *claudeUsage }
-	if json.Unmarshal(data, &in) != nil || in.Usage == nil {
-		return Usage{}, false
-	}
-	return in.Usage.tokens(), true
-}
+func (u Usage) cacheHit() bool { return u.CacheRead != nil && *u.CacheRead > 0 }
 
-// meter reports a chat answer's token counts through res.Meta.Usage, before any translation.
+// meter reports a chat answer's token counts through res.Meta.Usage, before any translation, read by the target's dialect.
 // Buffered answers fill it now; streams fill it as the usage events pass, bytes untouched.
+// The first cache read also fires r.onCache.
 func (r *request) meter(a attempt, res Result) Result {
 	if r.pl.kind != virtualmodels.KindChat || res.Status/100 != 2 {
 		return res
 	}
-	claude := claudeShaped(a.t.provider.Kind)
+	d := dialectFor(a.t.provider)
 	u := &Usage{}
 	res.Meta.Usage = u
-	switch {
-	case res.Stream == nil && claude:
-		*u, _ = claudeBodyUsage(res.Body)
-	case res.Stream == nil:
-		*u, _ = openAIUsage(res.Body)
-	case claude:
-		res.Stream = watchLines(res.Stream, claudeStreamUsage(u))
-	default:
-		res.Stream = watchLines(res.Stream, func(data []byte) {
-			if v, ok := openAIUsage(data); ok {
-				*u = v
-			}
-		})
+	if res.Stream == nil {
+		*u, _ = d.Usage(res.Body)
+		return res
 	}
+	res.Stream = watchLines(res.Stream, func(data []byte) {
+		if v, ok := d.StreamUsage(data); ok {
+			u.merge(v)
+			if r.onCache != nil && u.cacheHit() {
+				r.onCache()
+				r.onCache = nil
+			}
+		}
+	})
 	return res
 }
 
-// claudeStreamUsage follows message_start (input and cache) and message_delta (output) events.
-func claudeStreamUsage(u *Usage) func([]byte) {
-	var raw claudeUsage
-	return func(data []byte) {
-		var ev struct {
-			Type    string
-			Message struct{ Usage claudeUsage }
-			Usage   claudeUsage
-		}
-		if !bytes.Contains(data, usageMarker) || json.Unmarshal(data, &ev) != nil {
-			return
-		}
-		switch ev.Type {
-		case "message_start":
-			raw = ev.Message.Usage
-		case "message_delta":
-			raw.OutputTokens = ev.Usage.OutputTokens
-		default:
-			return
-		}
-		*u = raw.tokens()
-	}
+const maxScanLine = 1 << 20
+
+// watchLines hands every SSE data line of a passthrough stream to fn; the bytes are never altered.
+func watchLines(s io.ReadCloser, fn func([]byte)) io.ReadCloser {
+	return &lineTee{ReadCloser: s, fn: fn}
 }
 
-// watchLines hands every SSE data line of a passthrough stream to fn.
-func watchLines(s io.ReadCloser, fn func([]byte)) io.ReadCloser {
-	return &cacheTee{ReadCloser: s, cached: func(data []byte) bool { fn(data); return false }}
+type lineTee struct {
+	io.ReadCloser
+	fn  func([]byte)
+	buf []byte
+}
+
+func (t *lineTee) Read(p []byte) (int, error) {
+	n, err := t.ReadCloser.Read(p)
+	if n > 0 {
+		t.scan(p[:n])
+	}
+	return n, err
+}
+
+func (t *lineTee) scan(b []byte) {
+	t.buf = append(t.buf, b...)
+	for {
+		line, rest, found := bytes.Cut(t.buf, []byte("\n"))
+		if !found {
+			break
+		}
+		if data, ok := bytes.CutPrefix(line, []byte("data:")); ok {
+			t.fn(data)
+		}
+		t.buf = rest
+	}
+	if len(t.buf) > maxScanLine {
+		t.buf = nil
+	}
 }

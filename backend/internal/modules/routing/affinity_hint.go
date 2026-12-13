@@ -6,83 +6,59 @@ import (
 	"encoding/json"
 	"maps"
 	"net/http"
-	"net/url"
-	"strings"
-
-	"github.com/google/uuid"
-
-	"github.com/HarikiRito/ai-proxy/backend/internal/modules/providers"
 )
 
-// hintField is where a known host reads its cache hint: a body field or a header.
-type hintField struct{ body, header string }
-
-func hintFieldFor(baseURL string) (hintField, bool) {
-	u, err := url.Parse(baseURL)
-	if err != nil {
-		return hintField{}, false
+// convID is the stable hash of the request's conversation, or "" when none is derivable.
+// It is derived even when affinity is off, so session-keyed hosts still cache.
+func (r *request) convID() string {
+	if r.convSet {
+		return r.conv
 	}
-	switch host := strings.ToLower(u.Hostname()); {
-	case host == "api.openai.com":
-		return hintField{body: "prompt_cache_key"}, true
-	case inDomain(host, "fireworks.ai"):
-		return hintField{header: "X-Session-Affinity"}, true
-	case inDomain(host, "openrouter.ai"):
-		return hintField{body: "session_id"}, true
+	r.convSet = true
+	af := r.aff
+	if af == nil && r.pl.affinity {
+		af = r.e.newAffinity(r.ctx, r.model.Name, r.hdr, r.pl)
 	}
-	return hintField{}, false
+	if af != nil {
+		sum := sha256.Sum256([]byte(af.key))
+		r.conv = hex.EncodeToString(sum[:])
+	}
+	return r.conv
 }
 
-func inDomain(host, domain string) bool { return host == domain || strings.HasSuffix(host, "."+domain) }
-
-// hint is the cache hint to add for this target: only when the client sent none, on a known host.
+// hint is the cache hint the target's dialect wants. Optional hints go only to pinned conversations the client did not hint itself.
 func (r *request) hint(a attempt) (hintField, string, bool) {
-	af, p := r.aff, a.t.provider
-	if af == nil || af.hinted || p.Kind != providers.KindOpenAICompatible || af.lifetime(p) == 0 {
+	p := a.t.provider
+	f, v, ok := dialectFor(p).Hint(r.convID())
+	if !ok || f.always {
+		return f, v, ok
+	}
+	if af := r.aff; af == nil || af.hinted || af.lifetime(p) == 0 {
 		return hintField{}, "", false
 	}
-	f, ok := hintFieldFor(p.BaseURL)
-	sum := sha256.Sum256([]byte(af.key))
-	return f, hex.EncodeToString(sum[:]), ok
-}
-
-// opencodeSession is the header OpenCode hosts use to tie requests to one session, whatever the affinity lifetime.
-const opencodeSession = "X-Opencode-Session"
-
-func isOpencode(baseURL string) bool {
-	u, err := url.Parse(baseURL)
-	return err == nil && inDomain(strings.ToLower(u.Hostname()), "opencode.ai")
-}
-
-// setOpencodeSession keeps a client-sent value; else the conversation's stable hash, else a random id.
-func (r *request) setOpencodeSession(h http.Header) {
-	if h.Get(opencodeSession) != "" {
-		return
-	}
-	if af := r.aff; af != nil {
-		sum := sha256.Sum256([]byte(af.key))
-		h.Set(opencodeSession, hex.EncodeToString(sum[:]))
-		return
-	}
-	h.Set(opencodeSession, uuid.NewString())
+	return f, v, true
 }
 
 func (r *request) setHintHeader(h http.Header, a attempt) {
-	if isOpencode(a.t.provider.BaseURL) {
-		r.setOpencodeSession(h)
-		return
-	}
 	if f, v, ok := r.hint(a); ok && f.header != "" && h.Get(f.header) == "" {
 		h.Set(f.header, v)
 	}
 }
 
-// body encodes the request for the target, adding a body hint when one applies.
+// body encodes the request for the target: a body hint and the usage request when they apply.
 func (r *request) body(a attempt) ([]byte, string) {
-	if f, v, ok := r.hint(a); ok && f.body != "" {
-		b := maps.Clone(r.pl.body)
-		b[f.body], _ = json.Marshal(v)
-		return withModel(b, a.t.entry.Model), "application/json"
+	f, v, hinted := r.hint(a)
+	hinted = hinted && f.body != ""
+	inject := r.injectUsage(a)
+	if !hinted && !inject {
+		return r.pl.build(a.t.entry.Model, a.t.provider.Kind)
 	}
-	return r.pl.build(a.t.entry.Model, a.t.provider.Kind)
+	b := maps.Clone(r.pl.body)
+	if hinted {
+		b[f.body], _ = json.Marshal(v)
+	}
+	if inject {
+		b["stream_options"] = withIncludeUsage(b["stream_options"])
+	}
+	return withModel(b, a.t.entry.Model), "application/json"
 }

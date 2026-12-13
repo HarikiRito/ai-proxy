@@ -1,7 +1,6 @@
 package routing
 
 import (
-	"bytes"
 	"crypto/sha256"
 	"encoding/hex"
 	"encoding/json"
@@ -9,12 +8,11 @@ import (
 	"regexp"
 )
 
-// affinityShape is how affinity reads one body format: conversation id, opening hash, 1h request, cached reply.
+// affinityShape is how affinity reads one body format: conversation id, opening hash, 1h request.
 type affinityShape struct {
 	explicitID func(http.Header, map[string]json.RawMessage) string
 	opening    func(map[string]json.RawMessage) (string, bool)
 	oneHour    func(map[string]json.RawMessage) bool
-	cached     func([]byte) bool
 }
 
 var chatShape = affinityShape{
@@ -25,7 +23,6 @@ var chatShape = affinityShape{
 		_ = json.Unmarshal(body["cache_control"], &cc)
 		return cc.TTL == "1h"
 	},
-	cached: cachedTokens,
 }
 
 // ttl 1h may sit on any cache_control block of a native body; escaped quotes inside text never match.
@@ -42,7 +39,6 @@ var messagesShape = affinityShape{
 		}
 		return false
 	},
-	cached: claudeCacheRead,
 }
 
 // messagesOpening identifies a native conversation by its system prompt and first message.
@@ -59,18 +55,4 @@ func messagesOpening(body map[string]json.RawMessage) (string, bool) {
 	h.Write([]byte("\x00" + msgs[0].Role + "\x00"))
 	h.Write(msgs[0].Content)
 	return hex.EncodeToString(h.Sum(nil)), true
-}
-
-var cacheReadMarker = []byte("cache_read_input_tokens")
-
-// claudeCacheRead reports whether a native reply, or a message_start/message_delta event, shows cache reads.
-func claudeCacheRead(data []byte) bool {
-	if !bytes.Contains(data, cacheReadMarker) {
-		return false
-	}
-	var in struct {
-		Usage   claudeUsage
-		Message struct{ Usage claudeUsage }
-	}
-	return json.Unmarshal(data, &in) == nil && in.Usage.CacheReadInputTokens+in.Message.Usage.CacheReadInputTokens > 0
 }

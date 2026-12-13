@@ -95,7 +95,7 @@ func TestMessagesExplicitHeaderPins(t *testing.T) {
 	want(t, w, "aab")
 }
 
-func TestMessagesHashPinsOnlyWhenCacheShown(t *testing.T) {
+func TestMessagesHashPinRefreshedOnlyWhenCacheShown(t *testing.T) {
 	startEvent := func(read string) string {
 		return `event: message_start` + "\n" + `data: {"type":"message_start","message":{"usage":{"input_tokens":3,"cache_read_input_tokens":` + read + `}}}` + "\n\n"
 	}
@@ -118,31 +118,13 @@ func TestMessagesHashPinsOnlyWhenCacheShown(t *testing.T) {
 			w := nativeWorld(t)
 			w.handle["pa"] = tc.handler
 			w.must(tc.body)
+			w.clk.advance(500 * time.Second)
 			w.must(tc.body)
-			if got := strings.Join(w.served, ""); (got == "aa") != tc.pinned || (tc.pinned && w.pins() != 1) || (!tc.pinned && w.pins() != 0) {
-				t.Fatalf("served %q pins %d, want pinned=%v", got, w.pins(), tc.pinned)
+			w.clk.advance(500 * time.Second)
+			if res := w.must(tc.body); (res.Affinity == "hit") != tc.pinned {
+				t.Fatalf("third request %q, want refreshed=%v", res.Affinity, tc.pinned)
 			}
 		})
-	}
-}
-
-func TestMessagesBusyPinnedKeyFallsBackWithoutWaiting(t *testing.T) {
-	m := model(virtualmodels.StrategyRoundRobin, []virtualmodels.Entry{ent("a", "pa", 1), ent("b", "pb", 1)})
-	pa, pb := affProv("pa", key("k1", 1, 1), key("k2", 1, 1)), affProv("pb", key("kb", 9, 1))
-	pa.Kind, pb.Kind = providers.KindAnthropic, providers.KindAnthropic
-	w := newWorld(t, m, pa, pb)
-	w.native = true
-	w.must(nconv(""), session, "s1")
-	w.e.mu.Lock()
-	w.e.take("pa", "k1", time.Hour)
-	w.e.mu.Unlock()
-	start := time.Now()
-	res := w.must(nconv(""), session, "s1")
-	if want(t, w, "aa"); res.Affinity != "break" || time.Since(start) > 500*time.Millisecond {
-		t.Fatalf("label %q after %v", res.Affinity, time.Since(start))
-	}
-	if w.reqs["pa"].Header.Get("X-Api-Key") != "secret-k2" {
-		t.Fatalf("did not use the sibling key: %v", w.reqs["pa"].Header)
 	}
 }
 
@@ -270,16 +252,5 @@ func TestMessagesBodyAndHeadersUntouchedWithPins(t *testing.T) {
 		if w.reqs["pa"].Header.Get(h) != "" {
 			t.Fatalf("injected header %s", h)
 		}
-	}
-}
-
-func TestClaudeCacheTeeKeepsBytesAndFiresOnce(t *testing.T) {
-	start := `event: message_start` + "\n" + `data: {"type":"message_start","message":{"usage":{"cache_read_input_tokens":5}}}` + "\n\n"
-	input := "event: ping\ndata: {\"a\":1}\n\n" + start + start + "event: message_stop\ndata: {}\n\n"
-	fired := 0
-	tee := watchCache(io.NopCloser(oneByte{strings.NewReader(input)}), claudeCacheRead, func() { fired++ })
-	got, err := io.ReadAll(tee)
-	if err != nil || string(got) != input || fired != 1 {
-		t.Fatalf("err=%v fired=%d identical=%v", err, fired, string(got) == input)
 	}
 }

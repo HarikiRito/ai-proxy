@@ -230,7 +230,7 @@ func TestExplicitConversationPinsAfterFirstSuccess(t *testing.T) {
 	want(t, w, "aab")
 }
 
-func TestHashConversationPinsOnlyWhenCacheShown(t *testing.T) {
+func TestHashConversationPinRefreshedOnlyWhenCacheShown(t *testing.T) {
 	cases := map[string]struct {
 		handler handler
 		body    string
@@ -262,33 +262,13 @@ func TestHashConversationPinsOnlyWhenCacheShown(t *testing.T) {
 				w.handle["pa"] = tc.handler
 			}
 			w.must(tc.body)
+			w.clk.advance(500 * time.Second)
 			w.must(tc.body)
-			if got := strings.Join(w.served, ""); (got == "aa") != tc.pinned || (tc.pinned && w.pins() != 1) || (!tc.pinned && w.pins() != 0) {
-				t.Fatalf("served %q pins %d, want pinned=%v", got, w.pins(), tc.pinned)
+			w.clk.advance(500 * time.Second)
+			if res := w.must(tc.body); (res.Affinity == "hit") != tc.pinned {
+				t.Fatalf("third request %q, want refreshed=%v", res.Affinity, tc.pinned)
 			}
 		})
-	}
-}
-
-func TestBusyPinnedKeyFallsBackWithoutWaiting(t *testing.T) {
-	m := model(virtualmodels.StrategyRoundRobin, []virtualmodels.Entry{ent("a", "pa", 1), ent("b", "pb", 1)})
-	w := newWorld(t, m, affProv("pa", key("k1", 1, 1), key("k2", 1, 1)), affProv("pb", key("kb", 9, 1)))
-	w.must(conv(explicit))
-	hold := func(keyID string) {
-		w.e.mu.Lock()
-		w.e.take("pa", keyID, time.Hour)
-		w.e.mu.Unlock()
-	}
-	hold("k1")
-	start := time.Now()
-	w.must(conv(explicit))
-	hold("k2")
-	res := w.must(conv(explicit))
-	if want(t, w, "aab"); res.Affinity != "break" || time.Since(start) > 500*time.Millisecond {
-		t.Fatalf("label %q after %v", res.Affinity, time.Since(start))
-	}
-	if w.reqs["pa"].Header.Get("Authorization") != "Bearer secret-k2" {
-		t.Fatalf("second request did not use the sibling key: %v", w.reqs["pa"].Header)
 	}
 }
 
@@ -314,15 +294,16 @@ func TestFailureOnPinnedTargetBreaksPin(t *testing.T) {
 			}
 		})
 	}
-	t.Run("hash pin is dropped and not replaced without cache", func(t *testing.T) {
+	t.Run("hash pin follows the target that served after a failure", func(t *testing.T) {
 		w := twoRoundRobin(t)
-		w.handle["pa"] = completion(3)
 		w.must(conv(""))
 		w.handle["pa"] = reply(502, `{}`)
 		w.must(conv(""))
-		if w.pins() != 0 {
-			t.Fatal("pin survived a failure on its target")
+		w.handle["pa"] = nil
+		if res := w.must(conv("")); res.Affinity != "hit" {
+			t.Fatalf("label %q", res.Affinity)
 		}
+		want(t, w, "aabb")
 	})
 }
 
@@ -509,14 +490,13 @@ func TestOtherEndpointsAreNeverPinned(t *testing.T) {
 	}
 }
 
-func TestCacheTeeKeepsBytesAndFiresOnce(t *testing.T) {
-	line := `data: {"usage":{"prompt_tokens_details":{"cached_tokens":5}}}` + "\n\n"
-	input := "data: {\"a\":1}\n\n" + line + line + "data: [DONE]\n\n"
-	fired := 0
-	tee := watchCache(io.NopCloser(oneByte{strings.NewReader(input)}), cachedTokens, func() { fired++ })
+func TestLineTeeKeepsBytesAndSeesEveryDataLine(t *testing.T) {
+	input := "event: x\ndata: {\"a\":1}\n\ndata: {\"b\":2}\n\ndata: [DONE]\n\n"
+	var seen []string
+	tee := watchLines(io.NopCloser(oneByte{strings.NewReader(input)}), func(d []byte) { seen = append(seen, strings.TrimSpace(string(d))) })
 	got, err := io.ReadAll(tee)
-	if err != nil || string(got) != input || fired != 1 {
-		t.Fatalf("err=%v fired=%d identical=%v", err, fired, string(got) == input)
+	if err != nil || string(got) != input || len(seen) != 3 || seen[1] != `{"b":2}` {
+		t.Fatalf("err=%v seen=%q identical=%v", err, seen, string(got) == input)
 	}
 }
 
