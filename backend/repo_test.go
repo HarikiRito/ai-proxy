@@ -69,15 +69,17 @@ func TestMakeMigrateCreatesMissingDatabaseAndIsIdempotent(t *testing.T) {
 	}
 }
 
+func atlasApply(t *testing.T, dbFile string, args ...string) {
+	t.Helper()
+	out, err := exec.Command("atlas", append([]string{"migrate", "apply", "--url", "sqlite://" + dbFile + "?_fk=1", "--dir", "file://migrations"}, args...)...).CombinedOutput()
+	if err != nil {
+		t.Fatalf("atlas: %v\n%s", err, out)
+	}
+}
+
 func TestRemoveClaudeSubscriptionMigrationDropsAccountsAndKeepsOthers(t *testing.T) {
 	dbFile := filepath.Join(t.TempDir(), "app.db")
-	run := func(args ...string) {
-		t.Helper()
-		out, err := exec.Command("atlas", append([]string{"migrate", "apply", "--url", "sqlite://" + dbFile + "?_fk=1", "--dir", "file://migrations"}, args...)...).CombinedOutput()
-		if err != nil {
-			t.Fatalf("atlas: %v\n%s", err, out)
-		}
-	}
+	run := func(args ...string) { atlasApply(t, dbFile, args...) }
 	run("--to-version", "20261112105933")
 	conn, err := sql.Open("sqlite", "file:"+dbFile+"?_pragma=foreign_keys(1)")
 	if err != nil {
@@ -111,5 +113,37 @@ func TestRemoveClaudeSubscriptionMigrationDropsAccountsAndKeepsOthers(t *testing
 	}
 	if n := count(`SELECT count(*) FROM pragma_table_info('providers_keys') WHERE name IN ('auth_mode', 'token_created_at')`); n != 0 {
 		t.Fatal("auth columns not dropped")
+	}
+}
+
+func TestPinsMigrationCascadesOnEntryAndKeyDelete(t *testing.T) {
+	dbFile := filepath.Join(t.TempDir(), "app.db")
+	atlasApply(t, dbFile, "--to-version", "20261212200926")
+	conn, err := sql.Open("sqlite", "file:"+dbFile+"?_pragma=foreign_keys(1)")
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer func() { _ = conn.Close() }()
+	run := func(q string) {
+		t.Helper()
+		if _, err := conn.Exec(q); err != nil {
+			t.Fatal(err)
+		}
+	}
+	run(`INSERT INTO providers_providers (id, name, kind, base_url, enabled, cache_affinity_seconds, created_at, updated_at) VALUES ('p1', 'openai', 'openai_compatible', 'https://x.test', 1, 600, '2026-01-01', '2026-01-01')`)
+	run(`INSERT INTO providers_keys (id, name, ciphertext, enabled, max_in_flight, weight, created_at, updated_at, provider_keys) VALUES ('k1', 'a', x'01', 1, 2, 1, '2026-01-01', '2026-01-01', 'p1'), ('k2', 'b', x'02', 1, 2, 1, '2026-01-01', '2026-01-01', 'p1')`)
+	run(`INSERT INTO virtualmodels_models (id, name, kind, strategy, cache_affinity, created_at, updated_at) VALUES ('m1', 'm', 'chat', 'round_robin', 0, '2026-01-01', '2026-01-01')`)
+	run(`INSERT INTO virtualmodels_tiers (id, priority, virtual_model_tiers) VALUES ('t1', 1, 'm1')`)
+	run(`INSERT INTO virtualmodels_entries (id, provider_id, model, weight, virtual_model_tier_entries) VALUES ('e1', 'p1', 'a', 1, 't1'), ('e2', 'p1', 'b', 1, 't1')`)
+	atlasApply(t, dbFile)
+	run(`INSERT INTO pins_pins (id, key, last_used_at, entry_id, provider_key_id) VALUES ('1', 'c1', '2026-01-01', 'e1', 'k1'), ('2', 'c2', '2026-01-01', 'e2', 'k2')`)
+	if _, err := conn.Exec(`INSERT INTO pins_pins (id, key, last_used_at, entry_id, provider_key_id) VALUES ('3', 'c3', '2026-01-01', 'nope', 'k1')`); err == nil {
+		t.Fatal("pin of a missing entry accepted")
+	}
+	run(`DELETE FROM virtualmodels_entries WHERE id = 'e1'`)
+	run(`DELETE FROM providers_keys WHERE id = 'k2'`)
+	var n int
+	if err := conn.QueryRow(`SELECT count(*) FROM pins_pins`).Scan(&n); err != nil || n != 0 {
+		t.Fatalf("%d pins left, err %v", n, err)
 	}
 }

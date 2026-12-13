@@ -5,6 +5,7 @@ package ent
 import (
 	"time"
 
+	"github.com/HarikiRito/ai-proxy/backend/internal/ent/pin"
 	"github.com/HarikiRito/ai-proxy/backend/internal/ent/provider"
 	"github.com/HarikiRito/ai-proxy/backend/internal/ent/providerkey"
 	"github.com/HarikiRito/ai-proxy/backend/internal/ent/proxykey"
@@ -21,6 +22,20 @@ import (
 // (default values, validators, hooks and policies) and stitches it
 // to their package variables.
 func init() {
+	pinFields := schema.Pin{}.Fields()
+	_ = pinFields
+	// pinDescKey is the schema descriptor for key field.
+	pinDescKey := pinFields[1].Descriptor()
+	// pin.KeyValidator is a validator for the "key" field. It is called by the builders before save.
+	pin.KeyValidator = pinDescKey.Validators[0].(func(string) error)
+	// pinDescLastUsedAt is the schema descriptor for last_used_at field.
+	pinDescLastUsedAt := pinFields[4].Descriptor()
+	// pin.DefaultLastUsedAt holds the default value on creation for the last_used_at field.
+	pin.DefaultLastUsedAt = pinDescLastUsedAt.Default.(func() time.Time)
+	// pinDescID is the schema descriptor for id field.
+	pinDescID := pinFields[0].Descriptor()
+	// pin.DefaultID holds the default value on creation for the id field.
+	pin.DefaultID = pinDescID.Default.(func() uuid.UUID)
 	providerFields := schema.Provider{}.Fields()
 	_ = providerFields
 	// providerDescName is the schema descriptor for name field.

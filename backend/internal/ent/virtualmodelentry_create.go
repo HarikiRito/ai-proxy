@@ -7,6 +7,8 @@ import (
 	"errors"
 	"fmt"
 
+	"entgo.io/ent/dialect"
+	"entgo.io/ent/dialect/sql"
 	"entgo.io/ent/dialect/sql/sqlgraph"
 	"entgo.io/ent/schema/field"
 	"github.com/HarikiRito/ai-proxy/backend/internal/ent/virtualmodelentry"
@@ -19,6 +21,7 @@ type VirtualModelEntryCreate struct {
 	config
 	mutation *VirtualModelEntryMutation
 	hooks    []Hook
+	conflict []sql.ConflictOption
 }
 
 // SetProviderID sets the "provider_id" field.
@@ -172,6 +175,7 @@ func (_c *VirtualModelEntryCreate) createSpec() (*VirtualModelEntry, *sqlgraph.C
 		_node = &VirtualModelEntry{config: _c.config}
 		_spec = sqlgraph.NewCreateSpec(virtualmodelentry.Table, sqlgraph.NewFieldSpec(virtualmodelentry.FieldID, field.TypeUUID))
 	)
+	_spec.OnConflict = _c.conflict
 	if id, ok := _c.mutation.ID(); ok {
 		_node.ID = id
 		_spec.ID.Value = &id
@@ -208,11 +212,238 @@ func (_c *VirtualModelEntryCreate) createSpec() (*VirtualModelEntry, *sqlgraph.C
 	return _node, _spec
 }
 
+// OnConflict allows configuring the `ON CONFLICT` / `ON DUPLICATE KEY` clause
+// of the `INSERT` statement. For example:
+//
+//	client.VirtualModelEntry.Create().
+//		SetProviderID(v).
+//		OnConflict(
+//			// Update the row with the new values
+//			// the was proposed for insertion.
+//			sql.ResolveWithNewValues(),
+//		).
+//		// Override some of the fields with custom
+//		// update values.
+//		Update(func(u *ent.VirtualModelEntryUpsert) {
+//			SetProviderID(v+v).
+//		}).
+//		Exec(ctx)
+func (_c *VirtualModelEntryCreate) OnConflict(opts ...sql.ConflictOption) *VirtualModelEntryUpsertOne {
+	_c.conflict = opts
+	return &VirtualModelEntryUpsertOne{
+		create: _c,
+	}
+}
+
+// OnConflictColumns calls `OnConflict` and configures the columns
+// as conflict target. Using this option is equivalent to using:
+//
+//	client.VirtualModelEntry.Create().
+//		OnConflict(sql.ConflictColumns(columns...)).
+//		Exec(ctx)
+func (_c *VirtualModelEntryCreate) OnConflictColumns(columns ...string) *VirtualModelEntryUpsertOne {
+	_c.conflict = append(_c.conflict, sql.ConflictColumns(columns...))
+	return &VirtualModelEntryUpsertOne{
+		create: _c,
+	}
+}
+
+type (
+	// VirtualModelEntryUpsertOne is the builder for "upsert"-ing
+	//  one VirtualModelEntry node.
+	VirtualModelEntryUpsertOne struct {
+		create *VirtualModelEntryCreate
+	}
+
+	// VirtualModelEntryUpsert is the "OnConflict" setter.
+	VirtualModelEntryUpsert struct {
+		*sql.UpdateSet
+	}
+)
+
+// SetProviderID sets the "provider_id" field.
+func (u *VirtualModelEntryUpsert) SetProviderID(v uuid.UUID) *VirtualModelEntryUpsert {
+	u.Set(virtualmodelentry.FieldProviderID, v)
+	return u
+}
+
+// UpdateProviderID sets the "provider_id" field to the value that was provided on create.
+func (u *VirtualModelEntryUpsert) UpdateProviderID() *VirtualModelEntryUpsert {
+	u.SetExcluded(virtualmodelentry.FieldProviderID)
+	return u
+}
+
+// SetModel sets the "model" field.
+func (u *VirtualModelEntryUpsert) SetModel(v string) *VirtualModelEntryUpsert {
+	u.Set(virtualmodelentry.FieldModel, v)
+	return u
+}
+
+// UpdateModel sets the "model" field to the value that was provided on create.
+func (u *VirtualModelEntryUpsert) UpdateModel() *VirtualModelEntryUpsert {
+	u.SetExcluded(virtualmodelentry.FieldModel)
+	return u
+}
+
+// SetWeight sets the "weight" field.
+func (u *VirtualModelEntryUpsert) SetWeight(v int) *VirtualModelEntryUpsert {
+	u.Set(virtualmodelentry.FieldWeight, v)
+	return u
+}
+
+// UpdateWeight sets the "weight" field to the value that was provided on create.
+func (u *VirtualModelEntryUpsert) UpdateWeight() *VirtualModelEntryUpsert {
+	u.SetExcluded(virtualmodelentry.FieldWeight)
+	return u
+}
+
+// AddWeight adds v to the "weight" field.
+func (u *VirtualModelEntryUpsert) AddWeight(v int) *VirtualModelEntryUpsert {
+	u.Add(virtualmodelentry.FieldWeight, v)
+	return u
+}
+
+// UpdateNewValues updates the mutable fields using the new values that were set on create except the ID field.
+// Using this option is equivalent to using:
+//
+//	client.VirtualModelEntry.Create().
+//		OnConflict(
+//			sql.ResolveWithNewValues(),
+//			sql.ResolveWith(func(u *sql.UpdateSet) {
+//				u.SetIgnore(virtualmodelentry.FieldID)
+//			}),
+//		).
+//		Exec(ctx)
+func (u *VirtualModelEntryUpsertOne) UpdateNewValues() *VirtualModelEntryUpsertOne {
+	u.create.conflict = append(u.create.conflict, sql.ResolveWithNewValues())
+	u.create.conflict = append(u.create.conflict, sql.ResolveWith(func(s *sql.UpdateSet) {
+		if _, exists := u.create.mutation.ID(); exists {
+			s.SetIgnore(virtualmodelentry.FieldID)
+		}
+	}))
+	return u
+}
+
+// Ignore sets each column to itself in case of conflict.
+// Using this option is equivalent to using:
+//
+//	client.VirtualModelEntry.Create().
+//	    OnConflict(sql.ResolveWithIgnore()).
+//	    Exec(ctx)
+func (u *VirtualModelEntryUpsertOne) Ignore() *VirtualModelEntryUpsertOne {
+	u.create.conflict = append(u.create.conflict, sql.ResolveWithIgnore())
+	return u
+}
+
+// DoNothing configures the conflict_action to `DO NOTHING`.
+// Supported only by SQLite and PostgreSQL.
+func (u *VirtualModelEntryUpsertOne) DoNothing() *VirtualModelEntryUpsertOne {
+	u.create.conflict = append(u.create.conflict, sql.DoNothing())
+	return u
+}
+
+// Update allows overriding fields `UPDATE` values. See the VirtualModelEntryCreate.OnConflict
+// documentation for more info.
+func (u *VirtualModelEntryUpsertOne) Update(set func(*VirtualModelEntryUpsert)) *VirtualModelEntryUpsertOne {
+	u.create.conflict = append(u.create.conflict, sql.ResolveWith(func(update *sql.UpdateSet) {
+		set(&VirtualModelEntryUpsert{UpdateSet: update})
+	}))
+	return u
+}
+
+// SetProviderID sets the "provider_id" field.
+func (u *VirtualModelEntryUpsertOne) SetProviderID(v uuid.UUID) *VirtualModelEntryUpsertOne {
+	return u.Update(func(s *VirtualModelEntryUpsert) {
+		s.SetProviderID(v)
+	})
+}
+
+// UpdateProviderID sets the "provider_id" field to the value that was provided on create.
+func (u *VirtualModelEntryUpsertOne) UpdateProviderID() *VirtualModelEntryUpsertOne {
+	return u.Update(func(s *VirtualModelEntryUpsert) {
+		s.UpdateProviderID()
+	})
+}
+
+// SetModel sets the "model" field.
+func (u *VirtualModelEntryUpsertOne) SetModel(v string) *VirtualModelEntryUpsertOne {
+	return u.Update(func(s *VirtualModelEntryUpsert) {
+		s.SetModel(v)
+	})
+}
+
+// UpdateModel sets the "model" field to the value that was provided on create.
+func (u *VirtualModelEntryUpsertOne) UpdateModel() *VirtualModelEntryUpsertOne {
+	return u.Update(func(s *VirtualModelEntryUpsert) {
+		s.UpdateModel()
+	})
+}
+
+// SetWeight sets the "weight" field.
+func (u *VirtualModelEntryUpsertOne) SetWeight(v int) *VirtualModelEntryUpsertOne {
+	return u.Update(func(s *VirtualModelEntryUpsert) {
+		s.SetWeight(v)
+	})
+}
+
+// AddWeight adds v to the "weight" field.
+func (u *VirtualModelEntryUpsertOne) AddWeight(v int) *VirtualModelEntryUpsertOne {
+	return u.Update(func(s *VirtualModelEntryUpsert) {
+		s.AddWeight(v)
+	})
+}
+
+// UpdateWeight sets the "weight" field to the value that was provided on create.
+func (u *VirtualModelEntryUpsertOne) UpdateWeight() *VirtualModelEntryUpsertOne {
+	return u.Update(func(s *VirtualModelEntryUpsert) {
+		s.UpdateWeight()
+	})
+}
+
+// Exec executes the query.
+func (u *VirtualModelEntryUpsertOne) Exec(ctx context.Context) error {
+	if len(u.create.conflict) == 0 {
+		return errors.New("ent: missing options for VirtualModelEntryCreate.OnConflict")
+	}
+	return u.create.Exec(ctx)
+}
+
+// ExecX is like Exec, but panics if an error occurs.
+func (u *VirtualModelEntryUpsertOne) ExecX(ctx context.Context) {
+	if err := u.create.Exec(ctx); err != nil {
+		panic(err)
+	}
+}
+
+// Exec executes the UPSERT query and returns the inserted/updated ID.
+func (u *VirtualModelEntryUpsertOne) ID(ctx context.Context) (id uuid.UUID, err error) {
+	if u.create.driver.Dialect() == dialect.MySQL {
+		// In case of "ON CONFLICT", there is no way to get back non-numeric ID
+		// fields from the database since MySQL does not support the RETURNING clause.
+		return id, errors.New("ent: VirtualModelEntryUpsertOne.ID is not supported by MySQL driver. Use VirtualModelEntryUpsertOne.Exec instead")
+	}
+	node, err := u.create.Save(ctx)
+	if err != nil {
+		return id, err
+	}
+	return node.ID, nil
+}
+
+// IDX is like ID, but panics if an error occurs.
+func (u *VirtualModelEntryUpsertOne) IDX(ctx context.Context) uuid.UUID {
+	id, err := u.ID(ctx)
+	if err != nil {
+		panic(err)
+	}
+	return id
+}
+
 // VirtualModelEntryCreateBulk is the builder for creating many VirtualModelEntry entities in bulk.
 type VirtualModelEntryCreateBulk struct {
 	config
 	err      error
 	builders []*VirtualModelEntryCreate
+	conflict []sql.ConflictOption
 }
 
 // Save creates the VirtualModelEntry entities in the database.
@@ -242,6 +473,7 @@ func (_c *VirtualModelEntryCreateBulk) Save(ctx context.Context) ([]*VirtualMode
 					_, err = mutators[i+1].Mutate(root, _c.builders[i+1].mutation)
 				} else {
 					spec := &sqlgraph.BatchCreateSpec{Nodes: specs}
+					spec.OnConflict = _c.conflict
 					// Invoke the actual operation on the latest mutation in the chain.
 					if err = sqlgraph.BatchCreate(ctx, _c.driver, spec); err != nil {
 						if sqlgraph.IsConstraintError(err) {
@@ -288,6 +520,169 @@ func (_c *VirtualModelEntryCreateBulk) Exec(ctx context.Context) error {
 // ExecX is like Exec, but panics if an error occurs.
 func (_c *VirtualModelEntryCreateBulk) ExecX(ctx context.Context) {
 	if err := _c.Exec(ctx); err != nil {
+		panic(err)
+	}
+}
+
+// OnConflict allows configuring the `ON CONFLICT` / `ON DUPLICATE KEY` clause
+// of the `INSERT` statement. For example:
+//
+//	client.VirtualModelEntry.CreateBulk(builders...).
+//		OnConflict(
+//			// Update the row with the new values
+//			// the was proposed for insertion.
+//			sql.ResolveWithNewValues(),
+//		).
+//		// Override some of the fields with custom
+//		// update values.
+//		Update(func(u *ent.VirtualModelEntryUpsert) {
+//			SetProviderID(v+v).
+//		}).
+//		Exec(ctx)
+func (_c *VirtualModelEntryCreateBulk) OnConflict(opts ...sql.ConflictOption) *VirtualModelEntryUpsertBulk {
+	_c.conflict = opts
+	return &VirtualModelEntryUpsertBulk{
+		create: _c,
+	}
+}
+
+// OnConflictColumns calls `OnConflict` and configures the columns
+// as conflict target. Using this option is equivalent to using:
+//
+//	client.VirtualModelEntry.Create().
+//		OnConflict(sql.ConflictColumns(columns...)).
+//		Exec(ctx)
+func (_c *VirtualModelEntryCreateBulk) OnConflictColumns(columns ...string) *VirtualModelEntryUpsertBulk {
+	_c.conflict = append(_c.conflict, sql.ConflictColumns(columns...))
+	return &VirtualModelEntryUpsertBulk{
+		create: _c,
+	}
+}
+
+// VirtualModelEntryUpsertBulk is the builder for "upsert"-ing
+// a bulk of VirtualModelEntry nodes.
+type VirtualModelEntryUpsertBulk struct {
+	create *VirtualModelEntryCreateBulk
+}
+
+// UpdateNewValues updates the mutable fields using the new values that
+// were set on create. Using this option is equivalent to using:
+//
+//	client.VirtualModelEntry.Create().
+//		OnConflict(
+//			sql.ResolveWithNewValues(),
+//			sql.ResolveWith(func(u *sql.UpdateSet) {
+//				u.SetIgnore(virtualmodelentry.FieldID)
+//			}),
+//		).
+//		Exec(ctx)
+func (u *VirtualModelEntryUpsertBulk) UpdateNewValues() *VirtualModelEntryUpsertBulk {
+	u.create.conflict = append(u.create.conflict, sql.ResolveWithNewValues())
+	u.create.conflict = append(u.create.conflict, sql.ResolveWith(func(s *sql.UpdateSet) {
+		for _, b := range u.create.builders {
+			if _, exists := b.mutation.ID(); exists {
+				s.SetIgnore(virtualmodelentry.FieldID)
+			}
+		}
+	}))
+	return u
+}
+
+// Ignore sets each column to itself in case of conflict.
+// Using this option is equivalent to using:
+//
+//	client.VirtualModelEntry.Create().
+//		OnConflict(sql.ResolveWithIgnore()).
+//		Exec(ctx)
+func (u *VirtualModelEntryUpsertBulk) Ignore() *VirtualModelEntryUpsertBulk {
+	u.create.conflict = append(u.create.conflict, sql.ResolveWithIgnore())
+	return u
+}
+
+// DoNothing configures the conflict_action to `DO NOTHING`.
+// Supported only by SQLite and PostgreSQL.
+func (u *VirtualModelEntryUpsertBulk) DoNothing() *VirtualModelEntryUpsertBulk {
+	u.create.conflict = append(u.create.conflict, sql.DoNothing())
+	return u
+}
+
+// Update allows overriding fields `UPDATE` values. See the VirtualModelEntryCreateBulk.OnConflict
+// documentation for more info.
+func (u *VirtualModelEntryUpsertBulk) Update(set func(*VirtualModelEntryUpsert)) *VirtualModelEntryUpsertBulk {
+	u.create.conflict = append(u.create.conflict, sql.ResolveWith(func(update *sql.UpdateSet) {
+		set(&VirtualModelEntryUpsert{UpdateSet: update})
+	}))
+	return u
+}
+
+// SetProviderID sets the "provider_id" field.
+func (u *VirtualModelEntryUpsertBulk) SetProviderID(v uuid.UUID) *VirtualModelEntryUpsertBulk {
+	return u.Update(func(s *VirtualModelEntryUpsert) {
+		s.SetProviderID(v)
+	})
+}
+
+// UpdateProviderID sets the "provider_id" field to the value that was provided on create.
+func (u *VirtualModelEntryUpsertBulk) UpdateProviderID() *VirtualModelEntryUpsertBulk {
+	return u.Update(func(s *VirtualModelEntryUpsert) {
+		s.UpdateProviderID()
+	})
+}
+
+// SetModel sets the "model" field.
+func (u *VirtualModelEntryUpsertBulk) SetModel(v string) *VirtualModelEntryUpsertBulk {
+	return u.Update(func(s *VirtualModelEntryUpsert) {
+		s.SetModel(v)
+	})
+}
+
+// UpdateModel sets the "model" field to the value that was provided on create.
+func (u *VirtualModelEntryUpsertBulk) UpdateModel() *VirtualModelEntryUpsertBulk {
+	return u.Update(func(s *VirtualModelEntryUpsert) {
+		s.UpdateModel()
+	})
+}
+
+// SetWeight sets the "weight" field.
+func (u *VirtualModelEntryUpsertBulk) SetWeight(v int) *VirtualModelEntryUpsertBulk {
+	return u.Update(func(s *VirtualModelEntryUpsert) {
+		s.SetWeight(v)
+	})
+}
+
+// AddWeight adds v to the "weight" field.
+func (u *VirtualModelEntryUpsertBulk) AddWeight(v int) *VirtualModelEntryUpsertBulk {
+	return u.Update(func(s *VirtualModelEntryUpsert) {
+		s.AddWeight(v)
+	})
+}
+
+// UpdateWeight sets the "weight" field to the value that was provided on create.
+func (u *VirtualModelEntryUpsertBulk) UpdateWeight() *VirtualModelEntryUpsertBulk {
+	return u.Update(func(s *VirtualModelEntryUpsert) {
+		s.UpdateWeight()
+	})
+}
+
+// Exec executes the query.
+func (u *VirtualModelEntryUpsertBulk) Exec(ctx context.Context) error {
+	if u.create.err != nil {
+		return u.create.err
+	}
+	for i, b := range u.create.builders {
+		if len(b.conflict) != 0 {
+			return fmt.Errorf("ent: OnConflict was set for builder %d. Set it on the VirtualModelEntryCreateBulk instead", i)
+		}
+	}
+	if len(u.create.conflict) == 0 {
+		return errors.New("ent: missing options for VirtualModelEntryCreateBulk.OnConflict")
+	}
+	return u.create.Exec(ctx)
+}
+
+// ExecX is like Exec, but panics if an error occurs.
+func (u *VirtualModelEntryUpsertBulk) ExecX(ctx context.Context) {
+	if err := u.create.Exec(ctx); err != nil {
 		panic(err)
 	}
 }

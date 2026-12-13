@@ -130,6 +130,11 @@ linters:
           deny:
             - pkg: github.com/HarikiRito/ai-proxy/backend/internal/ent/usagerecord
               desc: usage owns this table; use its facade
+        pins-tables:
+          files: ["**/internal/modules/**", "!**/internal/modules/pins/**"]
+          deny:
+            - pkg: github.com/HarikiRito/ai-proxy/backend/internal/ent/pin
+              desc: pins owns this table; use its facade
         gateway:
           files: ["**/internal/gateway/**"]
           deny:

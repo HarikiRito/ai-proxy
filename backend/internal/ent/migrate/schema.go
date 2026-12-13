@@ -9,6 +9,34 @@ import (
 )
 
 var (
+	// PinsPinsColumns holds the columns for the "pins_pins" table.
+	PinsPinsColumns = []*schema.Column{
+		{Name: "id", Type: field.TypeUUID},
+		{Name: "key", Type: field.TypeString, Unique: true},
+		{Name: "last_used_at", Type: field.TypeTime},
+		{Name: "entry_id", Type: field.TypeUUID},
+		{Name: "provider_key_id", Type: field.TypeUUID},
+	}
+	// PinsPinsTable holds the schema information for the "pins_pins" table.
+	PinsPinsTable = &schema.Table{
+		Name:       "pins_pins",
+		Columns:    PinsPinsColumns,
+		PrimaryKey: []*schema.Column{PinsPinsColumns[0]},
+		ForeignKeys: []*schema.ForeignKey{
+			{
+				Symbol:     "pins_pins_virtualmodels_entries_entry",
+				Columns:    []*schema.Column{PinsPinsColumns[3]},
+				RefColumns: []*schema.Column{VirtualmodelsEntriesColumns[0]},
+				OnDelete:   schema.Cascade,
+			},
+			{
+				Symbol:     "pins_pins_providers_keys_provider_key",
+				Columns:    []*schema.Column{PinsPinsColumns[4]},
+				RefColumns: []*schema.Column{ProvidersKeysColumns[0]},
+				OnDelete:   schema.Cascade,
+			},
+		},
+	}
 	// ProvidersProvidersColumns holds the columns for the "providers_providers" table.
 	ProvidersProvidersColumns = []*schema.Column{
 		{Name: "id", Type: field.TypeUUID},
@@ -219,6 +247,7 @@ var (
 	}
 	// Tables holds all the tables in the schema.
 	Tables = []*schema.Table{
+		PinsPinsTable,
 		ProvidersProvidersTable,
 		ProvidersKeysTable,
 		ProxykeysKeysTable,
@@ -231,6 +260,11 @@ var (
 )
 
 func init() {
+	PinsPinsTable.ForeignKeys[0].RefTable = VirtualmodelsEntriesTable
+	PinsPinsTable.ForeignKeys[1].RefTable = ProvidersKeysTable
+	PinsPinsTable.Annotation = &entsql.Annotation{
+		Table: "pins_pins",
+	}
 	ProvidersProvidersTable.Annotation = &entsql.Annotation{
 		Table: "providers_providers",
 	}

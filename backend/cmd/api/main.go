@@ -15,6 +15,7 @@ import (
 	"github.com/HarikiRito/ai-proxy/backend/internal/gateway"
 	"github.com/HarikiRito/ai-proxy/backend/internal/graph"
 	"github.com/HarikiRito/ai-proxy/backend/internal/modules/health"
+	"github.com/HarikiRito/ai-proxy/backend/internal/modules/pins"
 	"github.com/HarikiRito/ai-proxy/backend/internal/modules/providers"
 	"github.com/HarikiRito/ai-proxy/backend/internal/modules/proxykeys"
 	"github.com/HarikiRito/ai-proxy/backend/internal/modules/routing"
@@ -81,7 +82,8 @@ func run() error {
 		return err
 	}
 
-	v1 := newGateway(ctx, resolver, log)
+	v1, engine := newGateway(ctx, client, resolver, log)
+	defer engine.Close() // flushes pins; runs before client.Close
 
 	router := newRouter(cfg, log, authn, spa, resolver, healthSvc, v1)
 
@@ -104,11 +106,17 @@ func run() error {
 }
 
 // newGateway also hands the engine to the resolver for liveStatus.
-func newGateway(ctx context.Context, resolver *graph.Resolver, log *slog.Logger) http.Handler {
-	engine := routing.New(routing.Deps{Models: resolver.VirtualModels, Providers: resolver.Providers, Settings: resolver.Settings, Log: log})
+func newGateway(ctx context.Context, client *ent.Client, resolver *graph.Resolver, log *slog.Logger) (http.Handler, *routing.Engine) {
+	engine := routing.New(routing.Deps{
+		Models: resolver.VirtualModels, Providers: resolver.Providers, Settings: resolver.Settings, Log: log,
+		Pins: pins.New(pins.Deps{DB: client, Log: log}),
+	})
+	if err := engine.StartPins(ctx); err != nil {
+		log.Error("load pins", "err", err)
+	}
 	go engine.Watch(ctx)
 	resolver.Live = engine
-	return gateway.New(gateway.Deps{Keys: resolver.ProxyKeys, Models: resolver.VirtualModels, Chat: engine, Settings: resolver.Settings, Recorder: resolver.Usage, Log: log})
+	return gateway.New(gateway.Deps{Keys: resolver.ProxyKeys, Models: resolver.VirtualModels, Chat: engine, Settings: resolver.Settings, Recorder: resolver.Usage, Log: log}), engine
 }
 
 func newResolver(client *ent.Client, healthSvc *health.Service, cipher providers.Cipher, log *slog.Logger) *graph.Resolver {

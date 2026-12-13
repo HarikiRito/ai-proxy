@@ -12,6 +12,8 @@ import (
 // Tx is a transactional client that is created by calling Client.Tx().
 type Tx struct {
 	config
+	// Pin is the client for interacting with the Pin builders.
+	Pin *PinClient
 	// Provider is the client for interacting with the Provider builders.
 	Provider *ProviderClient
 	// ProviderKey is the client for interacting with the ProviderKey builders.
@@ -159,6 +161,7 @@ func (tx *Tx) Client() *Client {
 }
 
 func (tx *Tx) init() {
+	tx.Pin = NewPinClient(tx.config)
 	tx.Provider = NewProviderClient(tx.config)
 	tx.ProviderKey = NewProviderKeyClient(tx.config)
 	tx.ProxyKey = NewProxyKeyClient(tx.config)
@@ -176,7 +179,7 @@ func (tx *Tx) init() {
 // of them in order to commit or rollback the transaction.
 //
 // If a closed transaction is embedded in one of the generated entities, and the entity
-// applies a query, for example: Provider.QueryXXX(), the query will be executed
+// applies a query, for example: Pin.QueryXXX(), the query will be executed
 // through the driver which created this transaction.
 //
 // Note that txDriver is not goroutine safe.

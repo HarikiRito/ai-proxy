@@ -121,7 +121,8 @@ func TestMessagesHashPinRefreshedOnlyWhenCacheShown(t *testing.T) {
 			w.clk.advance(500 * time.Second)
 			w.must(tc.body)
 			w.clk.advance(500 * time.Second)
-			if res := w.must(tc.body); (res.Affinity == "hit") != tc.pinned {
+			w.e.cool("ka", time.Minute) // a pin kept fresh by the second request breaks, a stale one is just new
+			if res := w.must(tc.body); (res.Affinity == "break") != tc.pinned {
 				t.Fatalf("third request %q, want refreshed=%v", res.Affinity, tc.pinned)
 			}
 		})
@@ -169,18 +170,20 @@ func TestMessagesPassthroughClientErrorNeitherUpdatesNorDrops(t *testing.T) {
 }
 
 func TestMessagesPinLifetime(t *testing.T) {
-	t.Run("expires when idle and refreshes on use", func(t *testing.T) {
+	t.Run("fresh within the window and refreshed on use, stale after", func(t *testing.T) {
 		w := nativeWorld(t)
 		w.must(nconv(""), session, "s1")
 		w.clk.advance(500 * time.Second)
 		w.must(nconv(""), session, "s1")
 		w.clk.advance(500 * time.Second)
-		if res := w.must(nconv(""), session, "s1"); res.Affinity != "hit" {
+		w.e.cool("ka", time.Minute)
+		if res := w.must(nconv(""), session, "s1"); res.Affinity != "break" {
 			t.Fatalf("use did not refresh the pin: %q", res.Affinity)
 		}
 		w.clk.advance(601 * time.Second)
+		w.e.cool("kb", time.Minute)
 		if res := w.must(nconv(""), session, "s1"); res.Affinity != "new" {
-			t.Fatalf("idle pin still live: %q", res.Affinity)
+			t.Fatalf("idle pin still locked: %q", res.Affinity)
 		}
 	})
 	for name, tc := range map[string]struct {
@@ -197,7 +200,8 @@ func TestMessagesPinLifetime(t *testing.T) {
 			w := nativeWorld(t)
 			w.must(tc.body, session, "s1")
 			w.clk.advance(3000 * time.Second)
-			if res := w.must(tc.body, session, "s1"); (res.Affinity == "hit") != tc.long {
+			w.e.cool("ka", time.Minute)
+			if res := w.must(tc.body, session, "s1"); (res.Affinity == "break") != tc.long {
 				t.Fatalf("%q, long=%v", res.Affinity, tc.long)
 			}
 		})

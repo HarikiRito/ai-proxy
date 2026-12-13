@@ -36,6 +36,9 @@ type affinity struct {
 	oneHour  bool
 	start    *pin // pin found when the request arrived
 	live     *pin // start until its target fails
+	// A pin older than its provider's lifetime is stale: the cache is probably gone, so it only softly prefers its target.
+	stale     bool
+	freshTill time.Time // end of the strict lock of a fresh pin
 }
 
 func (e *Engine) newAffinity(ctx context.Context, model string, hdr http.Header, pl payload) *affinity {
@@ -52,7 +55,7 @@ func (e *Engine) newAffinity(ctx context.Context, model string, hdr http.Header,
 		}
 	}
 	a := &affinity{key: scope + "|" + model + "|" + id, explicit: explicit, hinted: hasHint(hdr, body), oneHour: pl.shape.oneHour(body)}
-	if p, found := e.pins.get(a.key, e.now()); found {
+	if p, found := e.pins.get(a.key); found {
 		a.start, a.live = &p, &p
 	}
 	return a
@@ -132,10 +135,27 @@ func (a *affinity) lifetime(p providers.Provider) time.Duration {
 	return d
 }
 
+// judge decides, from the pin's age and the provider's lifetime, whether the pin is fresh or stale.
+// A pin whose target left the chain stays fresh: it is a break, not a new conversation.
+func (a *affinity) judge(chain []tier, now time.Time) {
+	if a.start == nil {
+		return
+	}
+	for _, t := range chain {
+		for _, tg := range t.targets {
+			if tg.entry.ID == a.start.entryID {
+				a.freshTill = a.start.lastUsed.Add(a.lifetime(tg.provider))
+				a.stale = !now.Before(a.freshTill)
+				return
+			}
+		}
+	}
+}
+
 // label tells how the serving target relates to the pin seen on arrival.
 func (a *affinity) label(t attempt) string {
 	switch {
-	case a.start == nil:
+	case a.start == nil, a.stale && !a.start.is(t):
 		return "new"
 	case a.start.is(t):
 		return "hit"
@@ -167,7 +187,7 @@ func (r *request) served(a attempt, res Result) Result {
 
 func (r *request) repin(a attempt) {
 	if d := r.aff.lifetime(a.t.provider); d > 0 {
-		r.e.pins.set(r.aff.key, pin{entryID: a.t.entry.ID, keyID: a.key.ID, expires: r.e.now().Add(d)})
+		r.e.pins.set(r.aff.key, pin{entryID: a.t.entry.ID, keyID: a.key.ID, lastUsed: r.e.now()})
 	}
 }
 
@@ -185,10 +205,11 @@ func (r *request) failed(a attempt) {
 }
 
 // pickPinned leases the pinned key of the pinned entry when it has room. When it has not, the conversation waits for it
-// (see holdPin, out.hold) before using another key of the entry. The caller holds e.mu.
+// (see holdPin, out.hold) before using another key of the entry. A stale pin never locks: see preferStale.
+// The caller holds e.mu.
 func (r *request) pickPinned(now time.Time, out *outlook) (attempt, bool) {
 	p := r.aff.live
-	if p == nil {
+	if p == nil || r.aff.stale {
 		return attempt{}, false
 	}
 	var sibling *candidate
@@ -214,12 +235,27 @@ func (r *request) pickPinned(now time.Time, out *outlook) (attempt, bool) {
 	return attempt{lease: r.e.take(sibling.t.provider.ID, k.ID, r.ttl), key: k, t: sibling.t}, true
 }
 
+// preferStale picks the stale pin's target out of a tier's candidates when it has room now. Tier order still
+// decides the tier: a stale pin is only a tie-break inside the first tier with room, so it never costs the cheaper tier.
+func (r *request) preferStale(cands []candidate) (candidate, providers.Key, bool) {
+	if r.aff == nil || r.aff.live == nil || !r.aff.stale {
+		return candidate{}, providers.Key{}, false
+	}
+	p := r.aff.live
+	for _, c := range cands {
+		if i := slices.IndexFunc(c.keys, func(k providers.Key) bool { return k.ID == p.keyID }); c.t.entry.ID == p.entryID && i >= 0 {
+			return c, c.keys[i], true
+		}
+	}
+	return candidate{}, providers.Key{}, false
+}
+
 // holdPin reports whether to keep waiting for the pinned key: it is enabled, busy or cooling shorter than the
-// remaining wait, and the wait (the queue budget, capped by the pin's remaining life) is not spent.
+// remaining wait, and the wait (the queue budget, capped by the pin's remaining freshness) is not spent.
 func (r *request) holdPin(now time.Time, out *outlook) bool {
 	p := r.aff.live
 	if r.pinUntil.IsZero() {
-		r.pinUntil = now.Add(min(time.Duration(r.cfg.QueueWaitSeconds)*time.Second, p.expires.Sub(now)))
+		r.pinUntil = now.Add(min(time.Duration(r.cfg.QueueWaitSeconds)*time.Second, r.aff.freshTill.Sub(now)))
 	}
 	left := r.pinUntil.Sub(now)
 	k, ok := r.pinnedKey(p)

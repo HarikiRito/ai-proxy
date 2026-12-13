@@ -45,6 +45,7 @@ type Deps struct {
 	Log       *slog.Logger
 	Client    *http.Client     // optional
 	Now       func() time.Time // optional
+	Pins      PinDB            // optional: pins survive restarts when set
 }
 
 // Error carries the status and OpenAI-style error fields the gateway should answer with.
@@ -105,11 +106,12 @@ func New(d Deps) *Engine {
 	e := &Engine{
 		models: d.Models, providers: d.Providers, settings: d.Settings, log: d.Log, client: d.Client, now: d.Now,
 		inflight: map[string]int{}, provInflight: map[string]int{}, leases: map[uint64]lease{}, cooldown: map[string]time.Time{},
-		changed: make(chan struct{}), cursor: map[string]int{}, credit: map[string]int{}, pins: newPinStore(),
+		changed: make(chan struct{}), cursor: map[string]int{}, credit: map[string]int{},
 	}
 	if e.log == nil {
 		e.log = slog.Default()
 	}
+	e.pins = newPinStore(d.Pins, e.log)
 	if e.now == nil {
 		e.now = time.Now
 	}
@@ -123,6 +125,17 @@ func New(d Deps) *Engine {
 		}}
 	}
 	return e
+}
+
+// StartPins restores the persisted pins and starts writing new ones; call it before serving.
+func (e *Engine) StartPins(ctx context.Context) error { return e.pins.start(ctx) }
+
+// Close writes the unsaved pins; call it after the last request and before the db closes.
+func (e *Engine) Close() {
+	if e.pins.started {
+		close(e.pins.stop)
+		<-e.pins.done
+	}
 }
 
 // Do routes a chat completion body to the virtual model's targets and returns the upstream answer.
@@ -183,7 +196,9 @@ func (e *Engine) route(ctx context.Context, name string, hdr http.Header, pl pay
 		ttl: timeout + leaseGrace, tried: map[string]bool{},
 	}
 	if pl.affinity && m.CacheAffinity {
-		r.aff = e.newAffinity(ctx, name, hdr, pl)
+		if r.aff = e.newAffinity(ctx, name, hdr, pl); r.aff != nil {
+			r.aff.judge(chain, e.now())
+		}
 	}
 	return r.run()
 }
