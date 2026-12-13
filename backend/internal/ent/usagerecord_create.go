@@ -8,6 +8,8 @@ import (
 	"fmt"
 	"time"
 
+	"entgo.io/ent/dialect"
+	"entgo.io/ent/dialect/sql"
 	"entgo.io/ent/dialect/sql/sqlgraph"
 	"entgo.io/ent/schema/field"
 	"github.com/HarikiRito/ai-proxy/backend/internal/ent/usagerecord"
@@ -19,6 +21,7 @@ type UsageRecordCreate struct {
 	config
 	mutation *UsageRecordMutation
 	hooks    []Hook
+	conflict []sql.ConflictOption
 }
 
 // SetCreatedAt sets the "created_at" field.
@@ -324,6 +327,7 @@ func (_c *UsageRecordCreate) createSpec() (*UsageRecord, *sqlgraph.CreateSpec) {
 		_node = &UsageRecord{config: _c.config}
 		_spec = sqlgraph.NewCreateSpec(usagerecord.Table, sqlgraph.NewFieldSpec(usagerecord.FieldID, field.TypeUUID))
 	)
+	_spec.OnConflict = _c.conflict
 	if id, ok := _c.mutation.ID(); ok {
 		_node.ID = id
 		_spec.ID.Value = &id
@@ -399,11 +403,787 @@ func (_c *UsageRecordCreate) createSpec() (*UsageRecord, *sqlgraph.CreateSpec) {
 	return _node, _spec
 }
 
+// OnConflict allows configuring the `ON CONFLICT` / `ON DUPLICATE KEY` clause
+// of the `INSERT` statement. For example:
+//
+//	client.UsageRecord.Create().
+//		SetCreatedAt(v).
+//		OnConflict(
+//			// Update the row with the new values
+//			// the was proposed for insertion.
+//			sql.ResolveWithNewValues(),
+//		).
+//		// Override some of the fields with custom
+//		// update values.
+//		Update(func(u *ent.UsageRecordUpsert) {
+//			SetCreatedAt(v+v).
+//		}).
+//		Exec(ctx)
+func (_c *UsageRecordCreate) OnConflict(opts ...sql.ConflictOption) *UsageRecordUpsertOne {
+	_c.conflict = opts
+	return &UsageRecordUpsertOne{
+		create: _c,
+	}
+}
+
+// OnConflictColumns calls `OnConflict` and configures the columns
+// as conflict target. Using this option is equivalent to using:
+//
+//	client.UsageRecord.Create().
+//		OnConflict(sql.ConflictColumns(columns...)).
+//		Exec(ctx)
+func (_c *UsageRecordCreate) OnConflictColumns(columns ...string) *UsageRecordUpsertOne {
+	_c.conflict = append(_c.conflict, sql.ConflictColumns(columns...))
+	return &UsageRecordUpsertOne{
+		create: _c,
+	}
+}
+
+type (
+	// UsageRecordUpsertOne is the builder for "upsert"-ing
+	//  one UsageRecord node.
+	UsageRecordUpsertOne struct {
+		create *UsageRecordCreate
+	}
+
+	// UsageRecordUpsert is the "OnConflict" setter.
+	UsageRecordUpsert struct {
+		*sql.UpdateSet
+	}
+)
+
+// SetProxyKeyID sets the "proxy_key_id" field.
+func (u *UsageRecordUpsert) SetProxyKeyID(v string) *UsageRecordUpsert {
+	u.Set(usagerecord.FieldProxyKeyID, v)
+	return u
+}
+
+// UpdateProxyKeyID sets the "proxy_key_id" field to the value that was provided on create.
+func (u *UsageRecordUpsert) UpdateProxyKeyID() *UsageRecordUpsert {
+	u.SetExcluded(usagerecord.FieldProxyKeyID)
+	return u
+}
+
+// SetProxyKeyName sets the "proxy_key_name" field.
+func (u *UsageRecordUpsert) SetProxyKeyName(v string) *UsageRecordUpsert {
+	u.Set(usagerecord.FieldProxyKeyName, v)
+	return u
+}
+
+// UpdateProxyKeyName sets the "proxy_key_name" field to the value that was provided on create.
+func (u *UsageRecordUpsert) UpdateProxyKeyName() *UsageRecordUpsert {
+	u.SetExcluded(usagerecord.FieldProxyKeyName)
+	return u
+}
+
+// SetVirtualModel sets the "virtual_model" field.
+func (u *UsageRecordUpsert) SetVirtualModel(v string) *UsageRecordUpsert {
+	u.Set(usagerecord.FieldVirtualModel, v)
+	return u
+}
+
+// UpdateVirtualModel sets the "virtual_model" field to the value that was provided on create.
+func (u *UsageRecordUpsert) UpdateVirtualModel() *UsageRecordUpsert {
+	u.SetExcluded(usagerecord.FieldVirtualModel)
+	return u
+}
+
+// SetProviderID sets the "provider_id" field.
+func (u *UsageRecordUpsert) SetProviderID(v string) *UsageRecordUpsert {
+	u.Set(usagerecord.FieldProviderID, v)
+	return u
+}
+
+// UpdateProviderID sets the "provider_id" field to the value that was provided on create.
+func (u *UsageRecordUpsert) UpdateProviderID() *UsageRecordUpsert {
+	u.SetExcluded(usagerecord.FieldProviderID)
+	return u
+}
+
+// ClearProviderID clears the value of the "provider_id" field.
+func (u *UsageRecordUpsert) ClearProviderID() *UsageRecordUpsert {
+	u.SetNull(usagerecord.FieldProviderID)
+	return u
+}
+
+// SetProviderName sets the "provider_name" field.
+func (u *UsageRecordUpsert) SetProviderName(v string) *UsageRecordUpsert {
+	u.Set(usagerecord.FieldProviderName, v)
+	return u
+}
+
+// UpdateProviderName sets the "provider_name" field to the value that was provided on create.
+func (u *UsageRecordUpsert) UpdateProviderName() *UsageRecordUpsert {
+	u.SetExcluded(usagerecord.FieldProviderName)
+	return u
+}
+
+// ClearProviderName clears the value of the "provider_name" field.
+func (u *UsageRecordUpsert) ClearProviderName() *UsageRecordUpsert {
+	u.SetNull(usagerecord.FieldProviderName)
+	return u
+}
+
+// SetKeyID sets the "key_id" field.
+func (u *UsageRecordUpsert) SetKeyID(v string) *UsageRecordUpsert {
+	u.Set(usagerecord.FieldKeyID, v)
+	return u
+}
+
+// UpdateKeyID sets the "key_id" field to the value that was provided on create.
+func (u *UsageRecordUpsert) UpdateKeyID() *UsageRecordUpsert {
+	u.SetExcluded(usagerecord.FieldKeyID)
+	return u
+}
+
+// ClearKeyID clears the value of the "key_id" field.
+func (u *UsageRecordUpsert) ClearKeyID() *UsageRecordUpsert {
+	u.SetNull(usagerecord.FieldKeyID)
+	return u
+}
+
+// SetKeyName sets the "key_name" field.
+func (u *UsageRecordUpsert) SetKeyName(v string) *UsageRecordUpsert {
+	u.Set(usagerecord.FieldKeyName, v)
+	return u
+}
+
+// UpdateKeyName sets the "key_name" field to the value that was provided on create.
+func (u *UsageRecordUpsert) UpdateKeyName() *UsageRecordUpsert {
+	u.SetExcluded(usagerecord.FieldKeyName)
+	return u
+}
+
+// ClearKeyName clears the value of the "key_name" field.
+func (u *UsageRecordUpsert) ClearKeyName() *UsageRecordUpsert {
+	u.SetNull(usagerecord.FieldKeyName)
+	return u
+}
+
+// SetModel sets the "model" field.
+func (u *UsageRecordUpsert) SetModel(v string) *UsageRecordUpsert {
+	u.Set(usagerecord.FieldModel, v)
+	return u
+}
+
+// UpdateModel sets the "model" field to the value that was provided on create.
+func (u *UsageRecordUpsert) UpdateModel() *UsageRecordUpsert {
+	u.SetExcluded(usagerecord.FieldModel)
+	return u
+}
+
+// ClearModel clears the value of the "model" field.
+func (u *UsageRecordUpsert) ClearModel() *UsageRecordUpsert {
+	u.SetNull(usagerecord.FieldModel)
+	return u
+}
+
+// SetStatus sets the "status" field.
+func (u *UsageRecordUpsert) SetStatus(v int) *UsageRecordUpsert {
+	u.Set(usagerecord.FieldStatus, v)
+	return u
+}
+
+// UpdateStatus sets the "status" field to the value that was provided on create.
+func (u *UsageRecordUpsert) UpdateStatus() *UsageRecordUpsert {
+	u.SetExcluded(usagerecord.FieldStatus)
+	return u
+}
+
+// AddStatus adds v to the "status" field.
+func (u *UsageRecordUpsert) AddStatus(v int) *UsageRecordUpsert {
+	u.Add(usagerecord.FieldStatus, v)
+	return u
+}
+
+// SetDurationMs sets the "duration_ms" field.
+func (u *UsageRecordUpsert) SetDurationMs(v int) *UsageRecordUpsert {
+	u.Set(usagerecord.FieldDurationMs, v)
+	return u
+}
+
+// UpdateDurationMs sets the "duration_ms" field to the value that was provided on create.
+func (u *UsageRecordUpsert) UpdateDurationMs() *UsageRecordUpsert {
+	u.SetExcluded(usagerecord.FieldDurationMs)
+	return u
+}
+
+// AddDurationMs adds v to the "duration_ms" field.
+func (u *UsageRecordUpsert) AddDurationMs(v int) *UsageRecordUpsert {
+	u.Add(usagerecord.FieldDurationMs, v)
+	return u
+}
+
+// SetInputTokens sets the "input_tokens" field.
+func (u *UsageRecordUpsert) SetInputTokens(v int) *UsageRecordUpsert {
+	u.Set(usagerecord.FieldInputTokens, v)
+	return u
+}
+
+// UpdateInputTokens sets the "input_tokens" field to the value that was provided on create.
+func (u *UsageRecordUpsert) UpdateInputTokens() *UsageRecordUpsert {
+	u.SetExcluded(usagerecord.FieldInputTokens)
+	return u
+}
+
+// AddInputTokens adds v to the "input_tokens" field.
+func (u *UsageRecordUpsert) AddInputTokens(v int) *UsageRecordUpsert {
+	u.Add(usagerecord.FieldInputTokens, v)
+	return u
+}
+
+// ClearInputTokens clears the value of the "input_tokens" field.
+func (u *UsageRecordUpsert) ClearInputTokens() *UsageRecordUpsert {
+	u.SetNull(usagerecord.FieldInputTokens)
+	return u
+}
+
+// SetOutputTokens sets the "output_tokens" field.
+func (u *UsageRecordUpsert) SetOutputTokens(v int) *UsageRecordUpsert {
+	u.Set(usagerecord.FieldOutputTokens, v)
+	return u
+}
+
+// UpdateOutputTokens sets the "output_tokens" field to the value that was provided on create.
+func (u *UsageRecordUpsert) UpdateOutputTokens() *UsageRecordUpsert {
+	u.SetExcluded(usagerecord.FieldOutputTokens)
+	return u
+}
+
+// AddOutputTokens adds v to the "output_tokens" field.
+func (u *UsageRecordUpsert) AddOutputTokens(v int) *UsageRecordUpsert {
+	u.Add(usagerecord.FieldOutputTokens, v)
+	return u
+}
+
+// ClearOutputTokens clears the value of the "output_tokens" field.
+func (u *UsageRecordUpsert) ClearOutputTokens() *UsageRecordUpsert {
+	u.SetNull(usagerecord.FieldOutputTokens)
+	return u
+}
+
+// SetCacheReadTokens sets the "cache_read_tokens" field.
+func (u *UsageRecordUpsert) SetCacheReadTokens(v int) *UsageRecordUpsert {
+	u.Set(usagerecord.FieldCacheReadTokens, v)
+	return u
+}
+
+// UpdateCacheReadTokens sets the "cache_read_tokens" field to the value that was provided on create.
+func (u *UsageRecordUpsert) UpdateCacheReadTokens() *UsageRecordUpsert {
+	u.SetExcluded(usagerecord.FieldCacheReadTokens)
+	return u
+}
+
+// AddCacheReadTokens adds v to the "cache_read_tokens" field.
+func (u *UsageRecordUpsert) AddCacheReadTokens(v int) *UsageRecordUpsert {
+	u.Add(usagerecord.FieldCacheReadTokens, v)
+	return u
+}
+
+// ClearCacheReadTokens clears the value of the "cache_read_tokens" field.
+func (u *UsageRecordUpsert) ClearCacheReadTokens() *UsageRecordUpsert {
+	u.SetNull(usagerecord.FieldCacheReadTokens)
+	return u
+}
+
+// SetCacheCreationTokens sets the "cache_creation_tokens" field.
+func (u *UsageRecordUpsert) SetCacheCreationTokens(v int) *UsageRecordUpsert {
+	u.Set(usagerecord.FieldCacheCreationTokens, v)
+	return u
+}
+
+// UpdateCacheCreationTokens sets the "cache_creation_tokens" field to the value that was provided on create.
+func (u *UsageRecordUpsert) UpdateCacheCreationTokens() *UsageRecordUpsert {
+	u.SetExcluded(usagerecord.FieldCacheCreationTokens)
+	return u
+}
+
+// AddCacheCreationTokens adds v to the "cache_creation_tokens" field.
+func (u *UsageRecordUpsert) AddCacheCreationTokens(v int) *UsageRecordUpsert {
+	u.Add(usagerecord.FieldCacheCreationTokens, v)
+	return u
+}
+
+// ClearCacheCreationTokens clears the value of the "cache_creation_tokens" field.
+func (u *UsageRecordUpsert) ClearCacheCreationTokens() *UsageRecordUpsert {
+	u.SetNull(usagerecord.FieldCacheCreationTokens)
+	return u
+}
+
+// SetSteps sets the "steps" field.
+func (u *UsageRecordUpsert) SetSteps(v int) *UsageRecordUpsert {
+	u.Set(usagerecord.FieldSteps, v)
+	return u
+}
+
+// UpdateSteps sets the "steps" field to the value that was provided on create.
+func (u *UsageRecordUpsert) UpdateSteps() *UsageRecordUpsert {
+	u.SetExcluded(usagerecord.FieldSteps)
+	return u
+}
+
+// AddSteps adds v to the "steps" field.
+func (u *UsageRecordUpsert) AddSteps(v int) *UsageRecordUpsert {
+	u.Add(usagerecord.FieldSteps, v)
+	return u
+}
+
+// SetAffinity sets the "affinity" field.
+func (u *UsageRecordUpsert) SetAffinity(v string) *UsageRecordUpsert {
+	u.Set(usagerecord.FieldAffinity, v)
+	return u
+}
+
+// UpdateAffinity sets the "affinity" field to the value that was provided on create.
+func (u *UsageRecordUpsert) UpdateAffinity() *UsageRecordUpsert {
+	u.SetExcluded(usagerecord.FieldAffinity)
+	return u
+}
+
+// ClearAffinity clears the value of the "affinity" field.
+func (u *UsageRecordUpsert) ClearAffinity() *UsageRecordUpsert {
+	u.SetNull(usagerecord.FieldAffinity)
+	return u
+}
+
+// UpdateNewValues updates the mutable fields using the new values that were set on create except the ID field.
+// Using this option is equivalent to using:
+//
+//	client.UsageRecord.Create().
+//		OnConflict(
+//			sql.ResolveWithNewValues(),
+//			sql.ResolveWith(func(u *sql.UpdateSet) {
+//				u.SetIgnore(usagerecord.FieldID)
+//			}),
+//		).
+//		Exec(ctx)
+func (u *UsageRecordUpsertOne) UpdateNewValues() *UsageRecordUpsertOne {
+	u.create.conflict = append(u.create.conflict, sql.ResolveWithNewValues())
+	u.create.conflict = append(u.create.conflict, sql.ResolveWith(func(s *sql.UpdateSet) {
+		if _, exists := u.create.mutation.ID(); exists {
+			s.SetIgnore(usagerecord.FieldID)
+		}
+		if _, exists := u.create.mutation.CreatedAt(); exists {
+			s.SetIgnore(usagerecord.FieldCreatedAt)
+		}
+	}))
+	return u
+}
+
+// Ignore sets each column to itself in case of conflict.
+// Using this option is equivalent to using:
+//
+//	client.UsageRecord.Create().
+//	    OnConflict(sql.ResolveWithIgnore()).
+//	    Exec(ctx)
+func (u *UsageRecordUpsertOne) Ignore() *UsageRecordUpsertOne {
+	u.create.conflict = append(u.create.conflict, sql.ResolveWithIgnore())
+	return u
+}
+
+// DoNothing configures the conflict_action to `DO NOTHING`.
+// Supported only by SQLite and PostgreSQL.
+func (u *UsageRecordUpsertOne) DoNothing() *UsageRecordUpsertOne {
+	u.create.conflict = append(u.create.conflict, sql.DoNothing())
+	return u
+}
+
+// Update allows overriding fields `UPDATE` values. See the UsageRecordCreate.OnConflict
+// documentation for more info.
+func (u *UsageRecordUpsertOne) Update(set func(*UsageRecordUpsert)) *UsageRecordUpsertOne {
+	u.create.conflict = append(u.create.conflict, sql.ResolveWith(func(update *sql.UpdateSet) {
+		set(&UsageRecordUpsert{UpdateSet: update})
+	}))
+	return u
+}
+
+// SetProxyKeyID sets the "proxy_key_id" field.
+func (u *UsageRecordUpsertOne) SetProxyKeyID(v string) *UsageRecordUpsertOne {
+	return u.Update(func(s *UsageRecordUpsert) {
+		s.SetProxyKeyID(v)
+	})
+}
+
+// UpdateProxyKeyID sets the "proxy_key_id" field to the value that was provided on create.
+func (u *UsageRecordUpsertOne) UpdateProxyKeyID() *UsageRecordUpsertOne {
+	return u.Update(func(s *UsageRecordUpsert) {
+		s.UpdateProxyKeyID()
+	})
+}
+
+// SetProxyKeyName sets the "proxy_key_name" field.
+func (u *UsageRecordUpsertOne) SetProxyKeyName(v string) *UsageRecordUpsertOne {
+	return u.Update(func(s *UsageRecordUpsert) {
+		s.SetProxyKeyName(v)
+	})
+}
+
+// UpdateProxyKeyName sets the "proxy_key_name" field to the value that was provided on create.
+func (u *UsageRecordUpsertOne) UpdateProxyKeyName() *UsageRecordUpsertOne {
+	return u.Update(func(s *UsageRecordUpsert) {
+		s.UpdateProxyKeyName()
+	})
+}
+
+// SetVirtualModel sets the "virtual_model" field.
+func (u *UsageRecordUpsertOne) SetVirtualModel(v string) *UsageRecordUpsertOne {
+	return u.Update(func(s *UsageRecordUpsert) {
+		s.SetVirtualModel(v)
+	})
+}
+
+// UpdateVirtualModel sets the "virtual_model" field to the value that was provided on create.
+func (u *UsageRecordUpsertOne) UpdateVirtualModel() *UsageRecordUpsertOne {
+	return u.Update(func(s *UsageRecordUpsert) {
+		s.UpdateVirtualModel()
+	})
+}
+
+// SetProviderID sets the "provider_id" field.
+func (u *UsageRecordUpsertOne) SetProviderID(v string) *UsageRecordUpsertOne {
+	return u.Update(func(s *UsageRecordUpsert) {
+		s.SetProviderID(v)
+	})
+}
+
+// UpdateProviderID sets the "provider_id" field to the value that was provided on create.
+func (u *UsageRecordUpsertOne) UpdateProviderID() *UsageRecordUpsertOne {
+	return u.Update(func(s *UsageRecordUpsert) {
+		s.UpdateProviderID()
+	})
+}
+
+// ClearProviderID clears the value of the "provider_id" field.
+func (u *UsageRecordUpsertOne) ClearProviderID() *UsageRecordUpsertOne {
+	return u.Update(func(s *UsageRecordUpsert) {
+		s.ClearProviderID()
+	})
+}
+
+// SetProviderName sets the "provider_name" field.
+func (u *UsageRecordUpsertOne) SetProviderName(v string) *UsageRecordUpsertOne {
+	return u.Update(func(s *UsageRecordUpsert) {
+		s.SetProviderName(v)
+	})
+}
+
+// UpdateProviderName sets the "provider_name" field to the value that was provided on create.
+func (u *UsageRecordUpsertOne) UpdateProviderName() *UsageRecordUpsertOne {
+	return u.Update(func(s *UsageRecordUpsert) {
+		s.UpdateProviderName()
+	})
+}
+
+// ClearProviderName clears the value of the "provider_name" field.
+func (u *UsageRecordUpsertOne) ClearProviderName() *UsageRecordUpsertOne {
+	return u.Update(func(s *UsageRecordUpsert) {
+		s.ClearProviderName()
+	})
+}
+
+// SetKeyID sets the "key_id" field.
+func (u *UsageRecordUpsertOne) SetKeyID(v string) *UsageRecordUpsertOne {
+	return u.Update(func(s *UsageRecordUpsert) {
+		s.SetKeyID(v)
+	})
+}
+
+// UpdateKeyID sets the "key_id" field to the value that was provided on create.
+func (u *UsageRecordUpsertOne) UpdateKeyID() *UsageRecordUpsertOne {
+	return u.Update(func(s *UsageRecordUpsert) {
+		s.UpdateKeyID()
+	})
+}
+
+// ClearKeyID clears the value of the "key_id" field.
+func (u *UsageRecordUpsertOne) ClearKeyID() *UsageRecordUpsertOne {
+	return u.Update(func(s *UsageRecordUpsert) {
+		s.ClearKeyID()
+	})
+}
+
+// SetKeyName sets the "key_name" field.
+func (u *UsageRecordUpsertOne) SetKeyName(v string) *UsageRecordUpsertOne {
+	return u.Update(func(s *UsageRecordUpsert) {
+		s.SetKeyName(v)
+	})
+}
+
+// UpdateKeyName sets the "key_name" field to the value that was provided on create.
+func (u *UsageRecordUpsertOne) UpdateKeyName() *UsageRecordUpsertOne {
+	return u.Update(func(s *UsageRecordUpsert) {
+		s.UpdateKeyName()
+	})
+}
+
+// ClearKeyName clears the value of the "key_name" field.
+func (u *UsageRecordUpsertOne) ClearKeyName() *UsageRecordUpsertOne {
+	return u.Update(func(s *UsageRecordUpsert) {
+		s.ClearKeyName()
+	})
+}
+
+// SetModel sets the "model" field.
+func (u *UsageRecordUpsertOne) SetModel(v string) *UsageRecordUpsertOne {
+	return u.Update(func(s *UsageRecordUpsert) {
+		s.SetModel(v)
+	})
+}
+
+// UpdateModel sets the "model" field to the value that was provided on create.
+func (u *UsageRecordUpsertOne) UpdateModel() *UsageRecordUpsertOne {
+	return u.Update(func(s *UsageRecordUpsert) {
+		s.UpdateModel()
+	})
+}
+
+// ClearModel clears the value of the "model" field.
+func (u *UsageRecordUpsertOne) ClearModel() *UsageRecordUpsertOne {
+	return u.Update(func(s *UsageRecordUpsert) {
+		s.ClearModel()
+	})
+}
+
+// SetStatus sets the "status" field.
+func (u *UsageRecordUpsertOne) SetStatus(v int) *UsageRecordUpsertOne {
+	return u.Update(func(s *UsageRecordUpsert) {
+		s.SetStatus(v)
+	})
+}
+
+// AddStatus adds v to the "status" field.
+func (u *UsageRecordUpsertOne) AddStatus(v int) *UsageRecordUpsertOne {
+	return u.Update(func(s *UsageRecordUpsert) {
+		s.AddStatus(v)
+	})
+}
+
+// UpdateStatus sets the "status" field to the value that was provided on create.
+func (u *UsageRecordUpsertOne) UpdateStatus() *UsageRecordUpsertOne {
+	return u.Update(func(s *UsageRecordUpsert) {
+		s.UpdateStatus()
+	})
+}
+
+// SetDurationMs sets the "duration_ms" field.
+func (u *UsageRecordUpsertOne) SetDurationMs(v int) *UsageRecordUpsertOne {
+	return u.Update(func(s *UsageRecordUpsert) {
+		s.SetDurationMs(v)
+	})
+}
+
+// AddDurationMs adds v to the "duration_ms" field.
+func (u *UsageRecordUpsertOne) AddDurationMs(v int) *UsageRecordUpsertOne {
+	return u.Update(func(s *UsageRecordUpsert) {
+		s.AddDurationMs(v)
+	})
+}
+
+// UpdateDurationMs sets the "duration_ms" field to the value that was provided on create.
+func (u *UsageRecordUpsertOne) UpdateDurationMs() *UsageRecordUpsertOne {
+	return u.Update(func(s *UsageRecordUpsert) {
+		s.UpdateDurationMs()
+	})
+}
+
+// SetInputTokens sets the "input_tokens" field.
+func (u *UsageRecordUpsertOne) SetInputTokens(v int) *UsageRecordUpsertOne {
+	return u.Update(func(s *UsageRecordUpsert) {
+		s.SetInputTokens(v)
+	})
+}
+
+// AddInputTokens adds v to the "input_tokens" field.
+func (u *UsageRecordUpsertOne) AddInputTokens(v int) *UsageRecordUpsertOne {
+	return u.Update(func(s *UsageRecordUpsert) {
+		s.AddInputTokens(v)
+	})
+}
+
+// UpdateInputTokens sets the "input_tokens" field to the value that was provided on create.
+func (u *UsageRecordUpsertOne) UpdateInputTokens() *UsageRecordUpsertOne {
+	return u.Update(func(s *UsageRecordUpsert) {
+		s.UpdateInputTokens()
+	})
+}
+
+// ClearInputTokens clears the value of the "input_tokens" field.
+func (u *UsageRecordUpsertOne) ClearInputTokens() *UsageRecordUpsertOne {
+	return u.Update(func(s *UsageRecordUpsert) {
+		s.ClearInputTokens()
+	})
+}
+
+// SetOutputTokens sets the "output_tokens" field.
+func (u *UsageRecordUpsertOne) SetOutputTokens(v int) *UsageRecordUpsertOne {
+	return u.Update(func(s *UsageRecordUpsert) {
+		s.SetOutputTokens(v)
+	})
+}
+
+// AddOutputTokens adds v to the "output_tokens" field.
+func (u *UsageRecordUpsertOne) AddOutputTokens(v int) *UsageRecordUpsertOne {
+	return u.Update(func(s *UsageRecordUpsert) {
+		s.AddOutputTokens(v)
+	})
+}
+
+// UpdateOutputTokens sets the "output_tokens" field to the value that was provided on create.
+func (u *UsageRecordUpsertOne) UpdateOutputTokens() *UsageRecordUpsertOne {
+	return u.Update(func(s *UsageRecordUpsert) {
+		s.UpdateOutputTokens()
+	})
+}
+
+// ClearOutputTokens clears the value of the "output_tokens" field.
+func (u *UsageRecordUpsertOne) ClearOutputTokens() *UsageRecordUpsertOne {
+	return u.Update(func(s *UsageRecordUpsert) {
+		s.ClearOutputTokens()
+	})
+}
+
+// SetCacheReadTokens sets the "cache_read_tokens" field.
+func (u *UsageRecordUpsertOne) SetCacheReadTokens(v int) *UsageRecordUpsertOne {
+	return u.Update(func(s *UsageRecordUpsert) {
+		s.SetCacheReadTokens(v)
+	})
+}
+
+// AddCacheReadTokens adds v to the "cache_read_tokens" field.
+func (u *UsageRecordUpsertOne) AddCacheReadTokens(v int) *UsageRecordUpsertOne {
+	return u.Update(func(s *UsageRecordUpsert) {
+		s.AddCacheReadTokens(v)
+	})
+}
+
+// UpdateCacheReadTokens sets the "cache_read_tokens" field to the value that was provided on create.
+func (u *UsageRecordUpsertOne) UpdateCacheReadTokens() *UsageRecordUpsertOne {
+	return u.Update(func(s *UsageRecordUpsert) {
+		s.UpdateCacheReadTokens()
+	})
+}
+
+// ClearCacheReadTokens clears the value of the "cache_read_tokens" field.
+func (u *UsageRecordUpsertOne) ClearCacheReadTokens() *UsageRecordUpsertOne {
+	return u.Update(func(s *UsageRecordUpsert) {
+		s.ClearCacheReadTokens()
+	})
+}
+
+// SetCacheCreationTokens sets the "cache_creation_tokens" field.
+func (u *UsageRecordUpsertOne) SetCacheCreationTokens(v int) *UsageRecordUpsertOne {
+	return u.Update(func(s *UsageRecordUpsert) {
+		s.SetCacheCreationTokens(v)
+	})
+}
+
+// AddCacheCreationTokens adds v to the "cache_creation_tokens" field.
+func (u *UsageRecordUpsertOne) AddCacheCreationTokens(v int) *UsageRecordUpsertOne {
+	return u.Update(func(s *UsageRecordUpsert) {
+		s.AddCacheCreationTokens(v)
+	})
+}
+
+// UpdateCacheCreationTokens sets the "cache_creation_tokens" field to the value that was provided on create.
+func (u *UsageRecordUpsertOne) UpdateCacheCreationTokens() *UsageRecordUpsertOne {
+	return u.Update(func(s *UsageRecordUpsert) {
+		s.UpdateCacheCreationTokens()
+	})
+}
+
+// ClearCacheCreationTokens clears the value of the "cache_creation_tokens" field.
+func (u *UsageRecordUpsertOne) ClearCacheCreationTokens() *UsageRecordUpsertOne {
+	return u.Update(func(s *UsageRecordUpsert) {
+		s.ClearCacheCreationTokens()
+	})
+}
+
+// SetSteps sets the "steps" field.
+func (u *UsageRecordUpsertOne) SetSteps(v int) *UsageRecordUpsertOne {
+	return u.Update(func(s *UsageRecordUpsert) {
+		s.SetSteps(v)
+	})
+}
+
+// AddSteps adds v to the "steps" field.
+func (u *UsageRecordUpsertOne) AddSteps(v int) *UsageRecordUpsertOne {
+	return u.Update(func(s *UsageRecordUpsert) {
+		s.AddSteps(v)
+	})
+}
+
+// UpdateSteps sets the "steps" field to the value that was provided on create.
+func (u *UsageRecordUpsertOne) UpdateSteps() *UsageRecordUpsertOne {
+	return u.Update(func(s *UsageRecordUpsert) {
+		s.UpdateSteps()
+	})
+}
+
+// SetAffinity sets the "affinity" field.
+func (u *UsageRecordUpsertOne) SetAffinity(v string) *UsageRecordUpsertOne {
+	return u.Update(func(s *UsageRecordUpsert) {
+		s.SetAffinity(v)
+	})
+}
+
+// UpdateAffinity sets the "affinity" field to the value that was provided on create.
+func (u *UsageRecordUpsertOne) UpdateAffinity() *UsageRecordUpsertOne {
+	return u.Update(func(s *UsageRecordUpsert) {
+		s.UpdateAffinity()
+	})
+}
+
+// ClearAffinity clears the value of the "affinity" field.
+func (u *UsageRecordUpsertOne) ClearAffinity() *UsageRecordUpsertOne {
+	return u.Update(func(s *UsageRecordUpsert) {
+		s.ClearAffinity()
+	})
+}
+
+// Exec executes the query.
+func (u *UsageRecordUpsertOne) Exec(ctx context.Context) error {
+	if len(u.create.conflict) == 0 {
+		return errors.New("ent: missing options for UsageRecordCreate.OnConflict")
+	}
+	return u.create.Exec(ctx)
+}
+
+// ExecX is like Exec, but panics if an error occurs.
+func (u *UsageRecordUpsertOne) ExecX(ctx context.Context) {
+	if err := u.create.Exec(ctx); err != nil {
+		panic(err)
+	}
+}
+
+// Exec executes the UPSERT query and returns the inserted/updated ID.
+func (u *UsageRecordUpsertOne) ID(ctx context.Context) (id uuid.UUID, err error) {
+	if u.create.driver.Dialect() == dialect.MySQL {
+		// In case of "ON CONFLICT", there is no way to get back non-numeric ID
+		// fields from the database since MySQL does not support the RETURNING clause.
+		return id, errors.New("ent: UsageRecordUpsertOne.ID is not supported by MySQL driver. Use UsageRecordUpsertOne.Exec instead")
+	}
+	node, err := u.create.Save(ctx)
+	if err != nil {
+		return id, err
+	}
+	return node.ID, nil
+}
+
+// IDX is like ID, but panics if an error occurs.
+func (u *UsageRecordUpsertOne) IDX(ctx context.Context) uuid.UUID {
+	id, err := u.ID(ctx)
+	if err != nil {
+		panic(err)
+	}
+	return id
+}
+
 // UsageRecordCreateBulk is the builder for creating many UsageRecord entities in bulk.
 type UsageRecordCreateBulk struct {
 	config
 	err      error
 	builders []*UsageRecordCreate
+	conflict []sql.ConflictOption
 }
 
 // Save creates the UsageRecord entities in the database.
@@ -433,6 +1213,7 @@ func (_c *UsageRecordCreateBulk) Save(ctx context.Context) ([]*UsageRecord, erro
 					_, err = mutators[i+1].Mutate(root, _c.builders[i+1].mutation)
 				} else {
 					spec := &sqlgraph.BatchCreateSpec{Nodes: specs}
+					spec.OnConflict = _c.conflict
 					// Invoke the actual operation on the latest mutation in the chain.
 					if err = sqlgraph.BatchCreate(ctx, _c.driver, spec); err != nil {
 						if sqlgraph.IsConstraintError(err) {
@@ -479,6 +1260,466 @@ func (_c *UsageRecordCreateBulk) Exec(ctx context.Context) error {
 // ExecX is like Exec, but panics if an error occurs.
 func (_c *UsageRecordCreateBulk) ExecX(ctx context.Context) {
 	if err := _c.Exec(ctx); err != nil {
+		panic(err)
+	}
+}
+
+// OnConflict allows configuring the `ON CONFLICT` / `ON DUPLICATE KEY` clause
+// of the `INSERT` statement. For example:
+//
+//	client.UsageRecord.CreateBulk(builders...).
+//		OnConflict(
+//			// Update the row with the new values
+//			// the was proposed for insertion.
+//			sql.ResolveWithNewValues(),
+//		).
+//		// Override some of the fields with custom
+//		// update values.
+//		Update(func(u *ent.UsageRecordUpsert) {
+//			SetCreatedAt(v+v).
+//		}).
+//		Exec(ctx)
+func (_c *UsageRecordCreateBulk) OnConflict(opts ...sql.ConflictOption) *UsageRecordUpsertBulk {
+	_c.conflict = opts
+	return &UsageRecordUpsertBulk{
+		create: _c,
+	}
+}
+
+// OnConflictColumns calls `OnConflict` and configures the columns
+// as conflict target. Using this option is equivalent to using:
+//
+//	client.UsageRecord.Create().
+//		OnConflict(sql.ConflictColumns(columns...)).
+//		Exec(ctx)
+func (_c *UsageRecordCreateBulk) OnConflictColumns(columns ...string) *UsageRecordUpsertBulk {
+	_c.conflict = append(_c.conflict, sql.ConflictColumns(columns...))
+	return &UsageRecordUpsertBulk{
+		create: _c,
+	}
+}
+
+// UsageRecordUpsertBulk is the builder for "upsert"-ing
+// a bulk of UsageRecord nodes.
+type UsageRecordUpsertBulk struct {
+	create *UsageRecordCreateBulk
+}
+
+// UpdateNewValues updates the mutable fields using the new values that
+// were set on create. Using this option is equivalent to using:
+//
+//	client.UsageRecord.Create().
+//		OnConflict(
+//			sql.ResolveWithNewValues(),
+//			sql.ResolveWith(func(u *sql.UpdateSet) {
+//				u.SetIgnore(usagerecord.FieldID)
+//			}),
+//		).
+//		Exec(ctx)
+func (u *UsageRecordUpsertBulk) UpdateNewValues() *UsageRecordUpsertBulk {
+	u.create.conflict = append(u.create.conflict, sql.ResolveWithNewValues())
+	u.create.conflict = append(u.create.conflict, sql.ResolveWith(func(s *sql.UpdateSet) {
+		for _, b := range u.create.builders {
+			if _, exists := b.mutation.ID(); exists {
+				s.SetIgnore(usagerecord.FieldID)
+			}
+			if _, exists := b.mutation.CreatedAt(); exists {
+				s.SetIgnore(usagerecord.FieldCreatedAt)
+			}
+		}
+	}))
+	return u
+}
+
+// Ignore sets each column to itself in case of conflict.
+// Using this option is equivalent to using:
+//
+//	client.UsageRecord.Create().
+//		OnConflict(sql.ResolveWithIgnore()).
+//		Exec(ctx)
+func (u *UsageRecordUpsertBulk) Ignore() *UsageRecordUpsertBulk {
+	u.create.conflict = append(u.create.conflict, sql.ResolveWithIgnore())
+	return u
+}
+
+// DoNothing configures the conflict_action to `DO NOTHING`.
+// Supported only by SQLite and PostgreSQL.
+func (u *UsageRecordUpsertBulk) DoNothing() *UsageRecordUpsertBulk {
+	u.create.conflict = append(u.create.conflict, sql.DoNothing())
+	return u
+}
+
+// Update allows overriding fields `UPDATE` values. See the UsageRecordCreateBulk.OnConflict
+// documentation for more info.
+func (u *UsageRecordUpsertBulk) Update(set func(*UsageRecordUpsert)) *UsageRecordUpsertBulk {
+	u.create.conflict = append(u.create.conflict, sql.ResolveWith(func(update *sql.UpdateSet) {
+		set(&UsageRecordUpsert{UpdateSet: update})
+	}))
+	return u
+}
+
+// SetProxyKeyID sets the "proxy_key_id" field.
+func (u *UsageRecordUpsertBulk) SetProxyKeyID(v string) *UsageRecordUpsertBulk {
+	return u.Update(func(s *UsageRecordUpsert) {
+		s.SetProxyKeyID(v)
+	})
+}
+
+// UpdateProxyKeyID sets the "proxy_key_id" field to the value that was provided on create.
+func (u *UsageRecordUpsertBulk) UpdateProxyKeyID() *UsageRecordUpsertBulk {
+	return u.Update(func(s *UsageRecordUpsert) {
+		s.UpdateProxyKeyID()
+	})
+}
+
+// SetProxyKeyName sets the "proxy_key_name" field.
+func (u *UsageRecordUpsertBulk) SetProxyKeyName(v string) *UsageRecordUpsertBulk {
+	return u.Update(func(s *UsageRecordUpsert) {
+		s.SetProxyKeyName(v)
+	})
+}
+
+// UpdateProxyKeyName sets the "proxy_key_name" field to the value that was provided on create.
+func (u *UsageRecordUpsertBulk) UpdateProxyKeyName() *UsageRecordUpsertBulk {
+	return u.Update(func(s *UsageRecordUpsert) {
+		s.UpdateProxyKeyName()
+	})
+}
+
+// SetVirtualModel sets the "virtual_model" field.
+func (u *UsageRecordUpsertBulk) SetVirtualModel(v string) *UsageRecordUpsertBulk {
+	return u.Update(func(s *UsageRecordUpsert) {
+		s.SetVirtualModel(v)
+	})
+}
+
+// UpdateVirtualModel sets the "virtual_model" field to the value that was provided on create.
+func (u *UsageRecordUpsertBulk) UpdateVirtualModel() *UsageRecordUpsertBulk {
+	return u.Update(func(s *UsageRecordUpsert) {
+		s.UpdateVirtualModel()
+	})
+}
+
+// SetProviderID sets the "provider_id" field.
+func (u *UsageRecordUpsertBulk) SetProviderID(v string) *UsageRecordUpsertBulk {
+	return u.Update(func(s *UsageRecordUpsert) {
+		s.SetProviderID(v)
+	})
+}
+
+// UpdateProviderID sets the "provider_id" field to the value that was provided on create.
+func (u *UsageRecordUpsertBulk) UpdateProviderID() *UsageRecordUpsertBulk {
+	return u.Update(func(s *UsageRecordUpsert) {
+		s.UpdateProviderID()
+	})
+}
+
+// ClearProviderID clears the value of the "provider_id" field.
+func (u *UsageRecordUpsertBulk) ClearProviderID() *UsageRecordUpsertBulk {
+	return u.Update(func(s *UsageRecordUpsert) {
+		s.ClearProviderID()
+	})
+}
+
+// SetProviderName sets the "provider_name" field.
+func (u *UsageRecordUpsertBulk) SetProviderName(v string) *UsageRecordUpsertBulk {
+	return u.Update(func(s *UsageRecordUpsert) {
+		s.SetProviderName(v)
+	})
+}
+
+// UpdateProviderName sets the "provider_name" field to the value that was provided on create.
+func (u *UsageRecordUpsertBulk) UpdateProviderName() *UsageRecordUpsertBulk {
+	return u.Update(func(s *UsageRecordUpsert) {
+		s.UpdateProviderName()
+	})
+}
+
+// ClearProviderName clears the value of the "provider_name" field.
+func (u *UsageRecordUpsertBulk) ClearProviderName() *UsageRecordUpsertBulk {
+	return u.Update(func(s *UsageRecordUpsert) {
+		s.ClearProviderName()
+	})
+}
+
+// SetKeyID sets the "key_id" field.
+func (u *UsageRecordUpsertBulk) SetKeyID(v string) *UsageRecordUpsertBulk {
+	return u.Update(func(s *UsageRecordUpsert) {
+		s.SetKeyID(v)
+	})
+}
+
+// UpdateKeyID sets the "key_id" field to the value that was provided on create.
+func (u *UsageRecordUpsertBulk) UpdateKeyID() *UsageRecordUpsertBulk {
+	return u.Update(func(s *UsageRecordUpsert) {
+		s.UpdateKeyID()
+	})
+}
+
+// ClearKeyID clears the value of the "key_id" field.
+func (u *UsageRecordUpsertBulk) ClearKeyID() *UsageRecordUpsertBulk {
+	return u.Update(func(s *UsageRecordUpsert) {
+		s.ClearKeyID()
+	})
+}
+
+// SetKeyName sets the "key_name" field.
+func (u *UsageRecordUpsertBulk) SetKeyName(v string) *UsageRecordUpsertBulk {
+	return u.Update(func(s *UsageRecordUpsert) {
+		s.SetKeyName(v)
+	})
+}
+
+// UpdateKeyName sets the "key_name" field to the value that was provided on create.
+func (u *UsageRecordUpsertBulk) UpdateKeyName() *UsageRecordUpsertBulk {
+	return u.Update(func(s *UsageRecordUpsert) {
+		s.UpdateKeyName()
+	})
+}
+
+// ClearKeyName clears the value of the "key_name" field.
+func (u *UsageRecordUpsertBulk) ClearKeyName() *UsageRecordUpsertBulk {
+	return u.Update(func(s *UsageRecordUpsert) {
+		s.ClearKeyName()
+	})
+}
+
+// SetModel sets the "model" field.
+func (u *UsageRecordUpsertBulk) SetModel(v string) *UsageRecordUpsertBulk {
+	return u.Update(func(s *UsageRecordUpsert) {
+		s.SetModel(v)
+	})
+}
+
+// UpdateModel sets the "model" field to the value that was provided on create.
+func (u *UsageRecordUpsertBulk) UpdateModel() *UsageRecordUpsertBulk {
+	return u.Update(func(s *UsageRecordUpsert) {
+		s.UpdateModel()
+	})
+}
+
+// ClearModel clears the value of the "model" field.
+func (u *UsageRecordUpsertBulk) ClearModel() *UsageRecordUpsertBulk {
+	return u.Update(func(s *UsageRecordUpsert) {
+		s.ClearModel()
+	})
+}
+
+// SetStatus sets the "status" field.
+func (u *UsageRecordUpsertBulk) SetStatus(v int) *UsageRecordUpsertBulk {
+	return u.Update(func(s *UsageRecordUpsert) {
+		s.SetStatus(v)
+	})
+}
+
+// AddStatus adds v to the "status" field.
+func (u *UsageRecordUpsertBulk) AddStatus(v int) *UsageRecordUpsertBulk {
+	return u.Update(func(s *UsageRecordUpsert) {
+		s.AddStatus(v)
+	})
+}
+
+// UpdateStatus sets the "status" field to the value that was provided on create.
+func (u *UsageRecordUpsertBulk) UpdateStatus() *UsageRecordUpsertBulk {
+	return u.Update(func(s *UsageRecordUpsert) {
+		s.UpdateStatus()
+	})
+}
+
+// SetDurationMs sets the "duration_ms" field.
+func (u *UsageRecordUpsertBulk) SetDurationMs(v int) *UsageRecordUpsertBulk {
+	return u.Update(func(s *UsageRecordUpsert) {
+		s.SetDurationMs(v)
+	})
+}
+
+// AddDurationMs adds v to the "duration_ms" field.
+func (u *UsageRecordUpsertBulk) AddDurationMs(v int) *UsageRecordUpsertBulk {
+	return u.Update(func(s *UsageRecordUpsert) {
+		s.AddDurationMs(v)
+	})
+}
+
+// UpdateDurationMs sets the "duration_ms" field to the value that was provided on create.
+func (u *UsageRecordUpsertBulk) UpdateDurationMs() *UsageRecordUpsertBulk {
+	return u.Update(func(s *UsageRecordUpsert) {
+		s.UpdateDurationMs()
+	})
+}
+
+// SetInputTokens sets the "input_tokens" field.
+func (u *UsageRecordUpsertBulk) SetInputTokens(v int) *UsageRecordUpsertBulk {
+	return u.Update(func(s *UsageRecordUpsert) {
+		s.SetInputTokens(v)
+	})
+}
+
+// AddInputTokens adds v to the "input_tokens" field.
+func (u *UsageRecordUpsertBulk) AddInputTokens(v int) *UsageRecordUpsertBulk {
+	return u.Update(func(s *UsageRecordUpsert) {
+		s.AddInputTokens(v)
+	})
+}
+
+// UpdateInputTokens sets the "input_tokens" field to the value that was provided on create.
+func (u *UsageRecordUpsertBulk) UpdateInputTokens() *UsageRecordUpsertBulk {
+	return u.Update(func(s *UsageRecordUpsert) {
+		s.UpdateInputTokens()
+	})
+}
+
+// ClearInputTokens clears the value of the "input_tokens" field.
+func (u *UsageRecordUpsertBulk) ClearInputTokens() *UsageRecordUpsertBulk {
+	return u.Update(func(s *UsageRecordUpsert) {
+		s.ClearInputTokens()
+	})
+}
+
+// SetOutputTokens sets the "output_tokens" field.
+func (u *UsageRecordUpsertBulk) SetOutputTokens(v int) *UsageRecordUpsertBulk {
+	return u.Update(func(s *UsageRecordUpsert) {
+		s.SetOutputTokens(v)
+	})
+}
+
+// AddOutputTokens adds v to the "output_tokens" field.
+func (u *UsageRecordUpsertBulk) AddOutputTokens(v int) *UsageRecordUpsertBulk {
+	return u.Update(func(s *UsageRecordUpsert) {
+		s.AddOutputTokens(v)
+	})
+}
+
+// UpdateOutputTokens sets the "output_tokens" field to the value that was provided on create.
+func (u *UsageRecordUpsertBulk) UpdateOutputTokens() *UsageRecordUpsertBulk {
+	return u.Update(func(s *UsageRecordUpsert) {
+		s.UpdateOutputTokens()
+	})
+}
+
+// ClearOutputTokens clears the value of the "output_tokens" field.
+func (u *UsageRecordUpsertBulk) ClearOutputTokens() *UsageRecordUpsertBulk {
+	return u.Update(func(s *UsageRecordUpsert) {
+		s.ClearOutputTokens()
+	})
+}
+
+// SetCacheReadTokens sets the "cache_read_tokens" field.
+func (u *UsageRecordUpsertBulk) SetCacheReadTokens(v int) *UsageRecordUpsertBulk {
+	return u.Update(func(s *UsageRecordUpsert) {
+		s.SetCacheReadTokens(v)
+	})
+}
+
+// AddCacheReadTokens adds v to the "cache_read_tokens" field.
+func (u *UsageRecordUpsertBulk) AddCacheReadTokens(v int) *UsageRecordUpsertBulk {
+	return u.Update(func(s *UsageRecordUpsert) {
+		s.AddCacheReadTokens(v)
+	})
+}
+
+// UpdateCacheReadTokens sets the "cache_read_tokens" field to the value that was provided on create.
+func (u *UsageRecordUpsertBulk) UpdateCacheReadTokens() *UsageRecordUpsertBulk {
+	return u.Update(func(s *UsageRecordUpsert) {
+		s.UpdateCacheReadTokens()
+	})
+}
+
+// ClearCacheReadTokens clears the value of the "cache_read_tokens" field.
+func (u *UsageRecordUpsertBulk) ClearCacheReadTokens() *UsageRecordUpsertBulk {
+	return u.Update(func(s *UsageRecordUpsert) {
+		s.ClearCacheReadTokens()
+	})
+}
+
+// SetCacheCreationTokens sets the "cache_creation_tokens" field.
+func (u *UsageRecordUpsertBulk) SetCacheCreationTokens(v int) *UsageRecordUpsertBulk {
+	return u.Update(func(s *UsageRecordUpsert) {
+		s.SetCacheCreationTokens(v)
+	})
+}
+
+// AddCacheCreationTokens adds v to the "cache_creation_tokens" field.
+func (u *UsageRecordUpsertBulk) AddCacheCreationTokens(v int) *UsageRecordUpsertBulk {
+	return u.Update(func(s *UsageRecordUpsert) {
+		s.AddCacheCreationTokens(v)
+	})
+}
+
+// UpdateCacheCreationTokens sets the "cache_creation_tokens" field to the value that was provided on create.
+func (u *UsageRecordUpsertBulk) UpdateCacheCreationTokens() *UsageRecordUpsertBulk {
+	return u.Update(func(s *UsageRecordUpsert) {
+		s.UpdateCacheCreationTokens()
+	})
+}
+
+// ClearCacheCreationTokens clears the value of the "cache_creation_tokens" field.
+func (u *UsageRecordUpsertBulk) ClearCacheCreationTokens() *UsageRecordUpsertBulk {
+	return u.Update(func(s *UsageRecordUpsert) {
+		s.ClearCacheCreationTokens()
+	})
+}
+
+// SetSteps sets the "steps" field.
+func (u *UsageRecordUpsertBulk) SetSteps(v int) *UsageRecordUpsertBulk {
+	return u.Update(func(s *UsageRecordUpsert) {
+		s.SetSteps(v)
+	})
+}
+
+// AddSteps adds v to the "steps" field.
+func (u *UsageRecordUpsertBulk) AddSteps(v int) *UsageRecordUpsertBulk {
+	return u.Update(func(s *UsageRecordUpsert) {
+		s.AddSteps(v)
+	})
+}
+
+// UpdateSteps sets the "steps" field to the value that was provided on create.
+func (u *UsageRecordUpsertBulk) UpdateSteps() *UsageRecordUpsertBulk {
+	return u.Update(func(s *UsageRecordUpsert) {
+		s.UpdateSteps()
+	})
+}
+
+// SetAffinity sets the "affinity" field.
+func (u *UsageRecordUpsertBulk) SetAffinity(v string) *UsageRecordUpsertBulk {
+	return u.Update(func(s *UsageRecordUpsert) {
+		s.SetAffinity(v)
+	})
+}
+
+// UpdateAffinity sets the "affinity" field to the value that was provided on create.
+func (u *UsageRecordUpsertBulk) UpdateAffinity() *UsageRecordUpsertBulk {
+	return u.Update(func(s *UsageRecordUpsert) {
+		s.UpdateAffinity()
+	})
+}
+
+// ClearAffinity clears the value of the "affinity" field.
+func (u *UsageRecordUpsertBulk) ClearAffinity() *UsageRecordUpsertBulk {
+	return u.Update(func(s *UsageRecordUpsert) {
+		s.ClearAffinity()
+	})
+}
+
+// Exec executes the query.
+func (u *UsageRecordUpsertBulk) Exec(ctx context.Context) error {
+	if u.create.err != nil {
+		return u.create.err
+	}
+	for i, b := range u.create.builders {
+		if len(b.conflict) != 0 {
+			return fmt.Errorf("ent: OnConflict was set for builder %d. Set it on the UsageRecordCreateBulk instead", i)
+		}
+	}
+	if len(u.create.conflict) == 0 {
+		return errors.New("ent: missing options for UsageRecordCreateBulk.OnConflict")
+	}
+	return u.create.Exec(ctx)
+}
+
+// ExecX is like Exec, but panics if an error occurs.
+func (u *UsageRecordUpsertBulk) ExecX(ctx context.Context) {
+	if err := u.create.Exec(ctx); err != nil {
 		panic(err)
 	}
 }

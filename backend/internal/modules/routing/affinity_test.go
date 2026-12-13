@@ -265,7 +265,8 @@ func TestHashConversationPinRefreshedOnlyWhenCacheShown(t *testing.T) {
 			w.clk.advance(500 * time.Second)
 			w.must(tc.body)
 			w.clk.advance(500 * time.Second)
-			if res := w.must(tc.body); (res.Affinity == "hit") != tc.pinned {
+			w.e.cool("ka", time.Minute) // a pin kept fresh by the second request breaks, a stale one is just new
+			if res := w.must(tc.body); (res.Affinity == "break") != tc.pinned {
 				t.Fatalf("third request %q, want refreshed=%v", res.Affinity, tc.pinned)
 			}
 		})
@@ -327,18 +328,20 @@ func TestPassthroughClientErrorsNeitherUpdateNorDrop(t *testing.T) {
 }
 
 func TestPinLifetime(t *testing.T) {
-	t.Run("expires when idle and refreshes on use", func(t *testing.T) {
+	t.Run("fresh within the window and refreshed on use, stale after", func(t *testing.T) {
 		w := twoRoundRobin(t)
 		w.must(conv(explicit))
 		w.clk.advance(500 * time.Second)
 		w.must(conv(explicit))
 		w.clk.advance(500 * time.Second)
-		if res := w.must(conv(explicit)); res.Affinity != "hit" {
+		w.e.cool("ka", time.Minute)
+		if res := w.must(conv(explicit)); res.Affinity != "break" {
 			t.Fatalf("use did not refresh the pin: %q", res.Affinity)
 		}
 		w.clk.advance(601 * time.Second)
+		w.e.cool("kb", time.Minute)
 		if res := w.must(conv(explicit)); res.Affinity != "new" {
-			t.Fatalf("idle pin still live: %q", res.Affinity)
+			t.Fatalf("idle pin still locked: %q", res.Affinity)
 		}
 	})
 	t.Run("client cache_control 1h extends it", func(t *testing.T) {
@@ -346,7 +349,8 @@ func TestPinLifetime(t *testing.T) {
 		body := conv(explicit + `"cache_control":{"type":"ephemeral","ttl":"1h"},`)
 		w.must(body)
 		w.clk.advance(3000 * time.Second)
-		if res := w.must(body); res.Affinity != "hit" {
+		w.e.cool("ka", time.Minute)
+		if res := w.must(body); res.Affinity != "break" {
 			t.Fatalf("%q", res.Affinity)
 		}
 	})
@@ -505,41 +509,36 @@ type oneByte struct{ r io.Reader }
 func (o oneByte) Read(p []byte) (int, error) { return o.r.Read(p[:min(1, len(p))]) }
 
 func TestPinStore(t *testing.T) {
-	now := time.Unix(1000, 0)
-	s := newPinStore()
-	s.set("live", pin{entryID: "a", keyID: "k", expires: now.Add(time.Minute)})
-	s.set("old", pin{entryID: "a", keyID: "k", expires: now.Add(-time.Second)})
-	s.evict(now)
-	if len(s.m) != 1 {
-		t.Fatalf("expired pin not evicted: %d", len(s.m))
-	}
+	s := newPinStore(nil, nil)
+	s.set("live", pin{entryID: "a", keyID: "k"})
 	s.drop("live", pin{entryID: "other", keyID: "k"})
-	if _, ok := s.get("live", now); !ok {
+	if _, ok := s.get("live"); !ok {
 		t.Fatal("drop removed a pin that names another target")
 	}
-	if _, ok := s.get("live", now.Add(time.Hour)); ok || len(s.m) != 0 {
-		t.Fatal("get must expire lazily")
+	s.drop("live", pin{entryID: "a", keyID: "k"})
+	if _, ok := s.get("live"); ok {
+		t.Fatal("drop kept the failed target's pin")
 	}
 }
 
-func TestPinStoreCapEvictsSoonestExpiring(t *testing.T) {
+func TestPinStoreCapEvictsLeastRecentlyUsed(t *testing.T) {
 	now := time.Unix(1000, 0)
-	s := newPinStore()
+	s := newPinStore(nil, nil)
 	for i := range maxPins {
-		s.set(fmt.Sprint("k", i), pin{expires: now.Add(time.Duration(i+10) * time.Second)})
+		s.set(fmt.Sprint("k", i), pin{lastUsed: now.Add(time.Duration(i+10) * time.Second)})
 	}
-	s.set("new", pin{expires: now.Add(time.Hour)})
+	s.set("new", pin{lastUsed: now.Add(time.Hour)})
 	if _, gone := s.m["k0"]; len(s.m) != maxPins || gone {
-		t.Fatalf("size %d, soonest evicted=%v", len(s.m), !gone)
+		t.Fatalf("size %d, oldest evicted=%v", len(s.m), !gone)
 	}
-	s.set("new", pin{expires: now.Add(2 * time.Hour)})
+	s.set("new", pin{lastUsed: now.Add(2 * time.Hour)})
 	if len(s.m) != maxPins {
 		t.Fatal("refreshing an existing pin must not evict")
 	}
 }
 
 func TestPinStoreConcurrent(t *testing.T) {
-	s, now := newPinStore(), time.Unix(1000, 0)
+	s, now := newPinStore(nil, nil), time.Unix(1000, 0)
 	var wg sync.WaitGroup
 	for g := range 8 {
 		wg.Add(1)
@@ -547,26 +546,12 @@ func TestPinStoreConcurrent(t *testing.T) {
 			defer wg.Done()
 			for i := range 500 {
 				k := fmt.Sprint(i % 20)
-				p := pin{entryID: "e", keyID: fmt.Sprint(g), expires: now.Add(time.Minute)}
+				p := pin{entryID: "e", keyID: fmt.Sprint(g), lastUsed: now}
 				s.set(k, p)
-				s.get(k, now)
+				s.get(k)
 				s.drop(k, p)
-				s.evict(now)
 			}
 		}()
 	}
 	wg.Wait()
-}
-
-func TestWatchEvictsExpiredPins(t *testing.T) {
-	w := twoRoundRobin(t)
-	w.must(conv(explicit))
-	w.clk.advance(time.Hour)
-	for range pinSweepTicks {
-		w.e.sweep()
-	}
-	w.e.pins.evict(w.clk.now())
-	if w.pins() != 0 {
-		t.Fatal("expired pin kept")
-	}
 }

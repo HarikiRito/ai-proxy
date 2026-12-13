@@ -7,6 +7,7 @@ import (
 	"errors"
 	"fmt"
 
+	"entgo.io/ent/dialect/sql"
 	"entgo.io/ent/dialect/sql/sqlgraph"
 	"entgo.io/ent/schema/field"
 	"github.com/HarikiRito/ai-proxy/backend/internal/ent/setting"
@@ -17,6 +18,7 @@ type SettingCreate struct {
 	config
 	mutation *SettingMutation
 	hooks    []Hook
+	conflict []sql.ConflictOption
 }
 
 // SetMaxBodyBytes sets the "max_body_bytes" field.
@@ -140,6 +142,7 @@ func (_c *SettingCreate) createSpec() (*Setting, *sqlgraph.CreateSpec) {
 		_node = &Setting{config: _c.config}
 		_spec = sqlgraph.NewCreateSpec(setting.Table, sqlgraph.NewFieldSpec(setting.FieldID, field.TypeInt))
 	)
+	_spec.OnConflict = _c.conflict
 	if id, ok := _c.mutation.ID(); ok {
 		_node.ID = id
 		_spec.ID.Value = id
@@ -163,11 +166,298 @@ func (_c *SettingCreate) createSpec() (*Setting, *sqlgraph.CreateSpec) {
 	return _node, _spec
 }
 
+// OnConflict allows configuring the `ON CONFLICT` / `ON DUPLICATE KEY` clause
+// of the `INSERT` statement. For example:
+//
+//	client.Setting.Create().
+//		SetMaxBodyBytes(v).
+//		OnConflict(
+//			// Update the row with the new values
+//			// the was proposed for insertion.
+//			sql.ResolveWithNewValues(),
+//		).
+//		// Override some of the fields with custom
+//		// update values.
+//		Update(func(u *ent.SettingUpsert) {
+//			SetMaxBodyBytes(v+v).
+//		}).
+//		Exec(ctx)
+func (_c *SettingCreate) OnConflict(opts ...sql.ConflictOption) *SettingUpsertOne {
+	_c.conflict = opts
+	return &SettingUpsertOne{
+		create: _c,
+	}
+}
+
+// OnConflictColumns calls `OnConflict` and configures the columns
+// as conflict target. Using this option is equivalent to using:
+//
+//	client.Setting.Create().
+//		OnConflict(sql.ConflictColumns(columns...)).
+//		Exec(ctx)
+func (_c *SettingCreate) OnConflictColumns(columns ...string) *SettingUpsertOne {
+	_c.conflict = append(_c.conflict, sql.ConflictColumns(columns...))
+	return &SettingUpsertOne{
+		create: _c,
+	}
+}
+
+type (
+	// SettingUpsertOne is the builder for "upsert"-ing
+	//  one Setting node.
+	SettingUpsertOne struct {
+		create *SettingCreate
+	}
+
+	// SettingUpsert is the "OnConflict" setter.
+	SettingUpsert struct {
+		*sql.UpdateSet
+	}
+)
+
+// SetMaxBodyBytes sets the "max_body_bytes" field.
+func (u *SettingUpsert) SetMaxBodyBytes(v int) *SettingUpsert {
+	u.Set(setting.FieldMaxBodyBytes, v)
+	return u
+}
+
+// UpdateMaxBodyBytes sets the "max_body_bytes" field to the value that was provided on create.
+func (u *SettingUpsert) UpdateMaxBodyBytes() *SettingUpsert {
+	u.SetExcluded(setting.FieldMaxBodyBytes)
+	return u
+}
+
+// AddMaxBodyBytes adds v to the "max_body_bytes" field.
+func (u *SettingUpsert) AddMaxBodyBytes(v int) *SettingUpsert {
+	u.Add(setting.FieldMaxBodyBytes, v)
+	return u
+}
+
+// SetRequestTimeoutSeconds sets the "request_timeout_seconds" field.
+func (u *SettingUpsert) SetRequestTimeoutSeconds(v int) *SettingUpsert {
+	u.Set(setting.FieldRequestTimeoutSeconds, v)
+	return u
+}
+
+// UpdateRequestTimeoutSeconds sets the "request_timeout_seconds" field to the value that was provided on create.
+func (u *SettingUpsert) UpdateRequestTimeoutSeconds() *SettingUpsert {
+	u.SetExcluded(setting.FieldRequestTimeoutSeconds)
+	return u
+}
+
+// AddRequestTimeoutSeconds adds v to the "request_timeout_seconds" field.
+func (u *SettingUpsert) AddRequestTimeoutSeconds(v int) *SettingUpsert {
+	u.Add(setting.FieldRequestTimeoutSeconds, v)
+	return u
+}
+
+// SetQueueWaitSeconds sets the "queue_wait_seconds" field.
+func (u *SettingUpsert) SetQueueWaitSeconds(v int) *SettingUpsert {
+	u.Set(setting.FieldQueueWaitSeconds, v)
+	return u
+}
+
+// UpdateQueueWaitSeconds sets the "queue_wait_seconds" field to the value that was provided on create.
+func (u *SettingUpsert) UpdateQueueWaitSeconds() *SettingUpsert {
+	u.SetExcluded(setting.FieldQueueWaitSeconds)
+	return u
+}
+
+// AddQueueWaitSeconds adds v to the "queue_wait_seconds" field.
+func (u *SettingUpsert) AddQueueWaitSeconds(v int) *SettingUpsert {
+	u.Add(setting.FieldQueueWaitSeconds, v)
+	return u
+}
+
+// SetDefaultCooldownSeconds sets the "default_cooldown_seconds" field.
+func (u *SettingUpsert) SetDefaultCooldownSeconds(v int) *SettingUpsert {
+	u.Set(setting.FieldDefaultCooldownSeconds, v)
+	return u
+}
+
+// UpdateDefaultCooldownSeconds sets the "default_cooldown_seconds" field to the value that was provided on create.
+func (u *SettingUpsert) UpdateDefaultCooldownSeconds() *SettingUpsert {
+	u.SetExcluded(setting.FieldDefaultCooldownSeconds)
+	return u
+}
+
+// AddDefaultCooldownSeconds adds v to the "default_cooldown_seconds" field.
+func (u *SettingUpsert) AddDefaultCooldownSeconds(v int) *SettingUpsert {
+	u.Add(setting.FieldDefaultCooldownSeconds, v)
+	return u
+}
+
+// UpdateNewValues updates the mutable fields using the new values that were set on create except the ID field.
+// Using this option is equivalent to using:
+//
+//	client.Setting.Create().
+//		OnConflict(
+//			sql.ResolveWithNewValues(),
+//			sql.ResolveWith(func(u *sql.UpdateSet) {
+//				u.SetIgnore(setting.FieldID)
+//			}),
+//		).
+//		Exec(ctx)
+func (u *SettingUpsertOne) UpdateNewValues() *SettingUpsertOne {
+	u.create.conflict = append(u.create.conflict, sql.ResolveWithNewValues())
+	u.create.conflict = append(u.create.conflict, sql.ResolveWith(func(s *sql.UpdateSet) {
+		if _, exists := u.create.mutation.ID(); exists {
+			s.SetIgnore(setting.FieldID)
+		}
+	}))
+	return u
+}
+
+// Ignore sets each column to itself in case of conflict.
+// Using this option is equivalent to using:
+//
+//	client.Setting.Create().
+//	    OnConflict(sql.ResolveWithIgnore()).
+//	    Exec(ctx)
+func (u *SettingUpsertOne) Ignore() *SettingUpsertOne {
+	u.create.conflict = append(u.create.conflict, sql.ResolveWithIgnore())
+	return u
+}
+
+// DoNothing configures the conflict_action to `DO NOTHING`.
+// Supported only by SQLite and PostgreSQL.
+func (u *SettingUpsertOne) DoNothing() *SettingUpsertOne {
+	u.create.conflict = append(u.create.conflict, sql.DoNothing())
+	return u
+}
+
+// Update allows overriding fields `UPDATE` values. See the SettingCreate.OnConflict
+// documentation for more info.
+func (u *SettingUpsertOne) Update(set func(*SettingUpsert)) *SettingUpsertOne {
+	u.create.conflict = append(u.create.conflict, sql.ResolveWith(func(update *sql.UpdateSet) {
+		set(&SettingUpsert{UpdateSet: update})
+	}))
+	return u
+}
+
+// SetMaxBodyBytes sets the "max_body_bytes" field.
+func (u *SettingUpsertOne) SetMaxBodyBytes(v int) *SettingUpsertOne {
+	return u.Update(func(s *SettingUpsert) {
+		s.SetMaxBodyBytes(v)
+	})
+}
+
+// AddMaxBodyBytes adds v to the "max_body_bytes" field.
+func (u *SettingUpsertOne) AddMaxBodyBytes(v int) *SettingUpsertOne {
+	return u.Update(func(s *SettingUpsert) {
+		s.AddMaxBodyBytes(v)
+	})
+}
+
+// UpdateMaxBodyBytes sets the "max_body_bytes" field to the value that was provided on create.
+func (u *SettingUpsertOne) UpdateMaxBodyBytes() *SettingUpsertOne {
+	return u.Update(func(s *SettingUpsert) {
+		s.UpdateMaxBodyBytes()
+	})
+}
+
+// SetRequestTimeoutSeconds sets the "request_timeout_seconds" field.
+func (u *SettingUpsertOne) SetRequestTimeoutSeconds(v int) *SettingUpsertOne {
+	return u.Update(func(s *SettingUpsert) {
+		s.SetRequestTimeoutSeconds(v)
+	})
+}
+
+// AddRequestTimeoutSeconds adds v to the "request_timeout_seconds" field.
+func (u *SettingUpsertOne) AddRequestTimeoutSeconds(v int) *SettingUpsertOne {
+	return u.Update(func(s *SettingUpsert) {
+		s.AddRequestTimeoutSeconds(v)
+	})
+}
+
+// UpdateRequestTimeoutSeconds sets the "request_timeout_seconds" field to the value that was provided on create.
+func (u *SettingUpsertOne) UpdateRequestTimeoutSeconds() *SettingUpsertOne {
+	return u.Update(func(s *SettingUpsert) {
+		s.UpdateRequestTimeoutSeconds()
+	})
+}
+
+// SetQueueWaitSeconds sets the "queue_wait_seconds" field.
+func (u *SettingUpsertOne) SetQueueWaitSeconds(v int) *SettingUpsertOne {
+	return u.Update(func(s *SettingUpsert) {
+		s.SetQueueWaitSeconds(v)
+	})
+}
+
+// AddQueueWaitSeconds adds v to the "queue_wait_seconds" field.
+func (u *SettingUpsertOne) AddQueueWaitSeconds(v int) *SettingUpsertOne {
+	return u.Update(func(s *SettingUpsert) {
+		s.AddQueueWaitSeconds(v)
+	})
+}
+
+// UpdateQueueWaitSeconds sets the "queue_wait_seconds" field to the value that was provided on create.
+func (u *SettingUpsertOne) UpdateQueueWaitSeconds() *SettingUpsertOne {
+	return u.Update(func(s *SettingUpsert) {
+		s.UpdateQueueWaitSeconds()
+	})
+}
+
+// SetDefaultCooldownSeconds sets the "default_cooldown_seconds" field.
+func (u *SettingUpsertOne) SetDefaultCooldownSeconds(v int) *SettingUpsertOne {
+	return u.Update(func(s *SettingUpsert) {
+		s.SetDefaultCooldownSeconds(v)
+	})
+}
+
+// AddDefaultCooldownSeconds adds v to the "default_cooldown_seconds" field.
+func (u *SettingUpsertOne) AddDefaultCooldownSeconds(v int) *SettingUpsertOne {
+	return u.Update(func(s *SettingUpsert) {
+		s.AddDefaultCooldownSeconds(v)
+	})
+}
+
+// UpdateDefaultCooldownSeconds sets the "default_cooldown_seconds" field to the value that was provided on create.
+func (u *SettingUpsertOne) UpdateDefaultCooldownSeconds() *SettingUpsertOne {
+	return u.Update(func(s *SettingUpsert) {
+		s.UpdateDefaultCooldownSeconds()
+	})
+}
+
+// Exec executes the query.
+func (u *SettingUpsertOne) Exec(ctx context.Context) error {
+	if len(u.create.conflict) == 0 {
+		return errors.New("ent: missing options for SettingCreate.OnConflict")
+	}
+	return u.create.Exec(ctx)
+}
+
+// ExecX is like Exec, but panics if an error occurs.
+func (u *SettingUpsertOne) ExecX(ctx context.Context) {
+	if err := u.create.Exec(ctx); err != nil {
+		panic(err)
+	}
+}
+
+// Exec executes the UPSERT query and returns the inserted/updated ID.
+func (u *SettingUpsertOne) ID(ctx context.Context) (id int, err error) {
+	node, err := u.create.Save(ctx)
+	if err != nil {
+		return id, err
+	}
+	return node.ID, nil
+}
+
+// IDX is like ID, but panics if an error occurs.
+func (u *SettingUpsertOne) IDX(ctx context.Context) int {
+	id, err := u.ID(ctx)
+	if err != nil {
+		panic(err)
+	}
+	return id
+}
+
 // SettingCreateBulk is the builder for creating many Setting entities in bulk.
 type SettingCreateBulk struct {
 	config
 	err      error
 	builders []*SettingCreate
+	conflict []sql.ConflictOption
 }
 
 // Save creates the Setting entities in the database.
@@ -197,6 +487,7 @@ func (_c *SettingCreateBulk) Save(ctx context.Context) ([]*Setting, error) {
 					_, err = mutators[i+1].Mutate(root, _c.builders[i+1].mutation)
 				} else {
 					spec := &sqlgraph.BatchCreateSpec{Nodes: specs}
+					spec.OnConflict = _c.conflict
 					// Invoke the actual operation on the latest mutation in the chain.
 					if err = sqlgraph.BatchCreate(ctx, _c.driver, spec); err != nil {
 						if sqlgraph.IsConstraintError(err) {
@@ -247,6 +538,204 @@ func (_c *SettingCreateBulk) Exec(ctx context.Context) error {
 // ExecX is like Exec, but panics if an error occurs.
 func (_c *SettingCreateBulk) ExecX(ctx context.Context) {
 	if err := _c.Exec(ctx); err != nil {
+		panic(err)
+	}
+}
+
+// OnConflict allows configuring the `ON CONFLICT` / `ON DUPLICATE KEY` clause
+// of the `INSERT` statement. For example:
+//
+//	client.Setting.CreateBulk(builders...).
+//		OnConflict(
+//			// Update the row with the new values
+//			// the was proposed for insertion.
+//			sql.ResolveWithNewValues(),
+//		).
+//		// Override some of the fields with custom
+//		// update values.
+//		Update(func(u *ent.SettingUpsert) {
+//			SetMaxBodyBytes(v+v).
+//		}).
+//		Exec(ctx)
+func (_c *SettingCreateBulk) OnConflict(opts ...sql.ConflictOption) *SettingUpsertBulk {
+	_c.conflict = opts
+	return &SettingUpsertBulk{
+		create: _c,
+	}
+}
+
+// OnConflictColumns calls `OnConflict` and configures the columns
+// as conflict target. Using this option is equivalent to using:
+//
+//	client.Setting.Create().
+//		OnConflict(sql.ConflictColumns(columns...)).
+//		Exec(ctx)
+func (_c *SettingCreateBulk) OnConflictColumns(columns ...string) *SettingUpsertBulk {
+	_c.conflict = append(_c.conflict, sql.ConflictColumns(columns...))
+	return &SettingUpsertBulk{
+		create: _c,
+	}
+}
+
+// SettingUpsertBulk is the builder for "upsert"-ing
+// a bulk of Setting nodes.
+type SettingUpsertBulk struct {
+	create *SettingCreateBulk
+}
+
+// UpdateNewValues updates the mutable fields using the new values that
+// were set on create. Using this option is equivalent to using:
+//
+//	client.Setting.Create().
+//		OnConflict(
+//			sql.ResolveWithNewValues(),
+//			sql.ResolveWith(func(u *sql.UpdateSet) {
+//				u.SetIgnore(setting.FieldID)
+//			}),
+//		).
+//		Exec(ctx)
+func (u *SettingUpsertBulk) UpdateNewValues() *SettingUpsertBulk {
+	u.create.conflict = append(u.create.conflict, sql.ResolveWithNewValues())
+	u.create.conflict = append(u.create.conflict, sql.ResolveWith(func(s *sql.UpdateSet) {
+		for _, b := range u.create.builders {
+			if _, exists := b.mutation.ID(); exists {
+				s.SetIgnore(setting.FieldID)
+			}
+		}
+	}))
+	return u
+}
+
+// Ignore sets each column to itself in case of conflict.
+// Using this option is equivalent to using:
+//
+//	client.Setting.Create().
+//		OnConflict(sql.ResolveWithIgnore()).
+//		Exec(ctx)
+func (u *SettingUpsertBulk) Ignore() *SettingUpsertBulk {
+	u.create.conflict = append(u.create.conflict, sql.ResolveWithIgnore())
+	return u
+}
+
+// DoNothing configures the conflict_action to `DO NOTHING`.
+// Supported only by SQLite and PostgreSQL.
+func (u *SettingUpsertBulk) DoNothing() *SettingUpsertBulk {
+	u.create.conflict = append(u.create.conflict, sql.DoNothing())
+	return u
+}
+
+// Update allows overriding fields `UPDATE` values. See the SettingCreateBulk.OnConflict
+// documentation for more info.
+func (u *SettingUpsertBulk) Update(set func(*SettingUpsert)) *SettingUpsertBulk {
+	u.create.conflict = append(u.create.conflict, sql.ResolveWith(func(update *sql.UpdateSet) {
+		set(&SettingUpsert{UpdateSet: update})
+	}))
+	return u
+}
+
+// SetMaxBodyBytes sets the "max_body_bytes" field.
+func (u *SettingUpsertBulk) SetMaxBodyBytes(v int) *SettingUpsertBulk {
+	return u.Update(func(s *SettingUpsert) {
+		s.SetMaxBodyBytes(v)
+	})
+}
+
+// AddMaxBodyBytes adds v to the "max_body_bytes" field.
+func (u *SettingUpsertBulk) AddMaxBodyBytes(v int) *SettingUpsertBulk {
+	return u.Update(func(s *SettingUpsert) {
+		s.AddMaxBodyBytes(v)
+	})
+}
+
+// UpdateMaxBodyBytes sets the "max_body_bytes" field to the value that was provided on create.
+func (u *SettingUpsertBulk) UpdateMaxBodyBytes() *SettingUpsertBulk {
+	return u.Update(func(s *SettingUpsert) {
+		s.UpdateMaxBodyBytes()
+	})
+}
+
+// SetRequestTimeoutSeconds sets the "request_timeout_seconds" field.
+func (u *SettingUpsertBulk) SetRequestTimeoutSeconds(v int) *SettingUpsertBulk {
+	return u.Update(func(s *SettingUpsert) {
+		s.SetRequestTimeoutSeconds(v)
+	})
+}
+
+// AddRequestTimeoutSeconds adds v to the "request_timeout_seconds" field.
+func (u *SettingUpsertBulk) AddRequestTimeoutSeconds(v int) *SettingUpsertBulk {
+	return u.Update(func(s *SettingUpsert) {
+		s.AddRequestTimeoutSeconds(v)
+	})
+}
+
+// UpdateRequestTimeoutSeconds sets the "request_timeout_seconds" field to the value that was provided on create.
+func (u *SettingUpsertBulk) UpdateRequestTimeoutSeconds() *SettingUpsertBulk {
+	return u.Update(func(s *SettingUpsert) {
+		s.UpdateRequestTimeoutSeconds()
+	})
+}
+
+// SetQueueWaitSeconds sets the "queue_wait_seconds" field.
+func (u *SettingUpsertBulk) SetQueueWaitSeconds(v int) *SettingUpsertBulk {
+	return u.Update(func(s *SettingUpsert) {
+		s.SetQueueWaitSeconds(v)
+	})
+}
+
+// AddQueueWaitSeconds adds v to the "queue_wait_seconds" field.
+func (u *SettingUpsertBulk) AddQueueWaitSeconds(v int) *SettingUpsertBulk {
+	return u.Update(func(s *SettingUpsert) {
+		s.AddQueueWaitSeconds(v)
+	})
+}
+
+// UpdateQueueWaitSeconds sets the "queue_wait_seconds" field to the value that was provided on create.
+func (u *SettingUpsertBulk) UpdateQueueWaitSeconds() *SettingUpsertBulk {
+	return u.Update(func(s *SettingUpsert) {
+		s.UpdateQueueWaitSeconds()
+	})
+}
+
+// SetDefaultCooldownSeconds sets the "default_cooldown_seconds" field.
+func (u *SettingUpsertBulk) SetDefaultCooldownSeconds(v int) *SettingUpsertBulk {
+	return u.Update(func(s *SettingUpsert) {
+		s.SetDefaultCooldownSeconds(v)
+	})
+}
+
+// AddDefaultCooldownSeconds adds v to the "default_cooldown_seconds" field.
+func (u *SettingUpsertBulk) AddDefaultCooldownSeconds(v int) *SettingUpsertBulk {
+	return u.Update(func(s *SettingUpsert) {
+		s.AddDefaultCooldownSeconds(v)
+	})
+}
+
+// UpdateDefaultCooldownSeconds sets the "default_cooldown_seconds" field to the value that was provided on create.
+func (u *SettingUpsertBulk) UpdateDefaultCooldownSeconds() *SettingUpsertBulk {
+	return u.Update(func(s *SettingUpsert) {
+		s.UpdateDefaultCooldownSeconds()
+	})
+}
+
+// Exec executes the query.
+func (u *SettingUpsertBulk) Exec(ctx context.Context) error {
+	if u.create.err != nil {
+		return u.create.err
+	}
+	for i, b := range u.create.builders {
+		if len(b.conflict) != 0 {
+			return fmt.Errorf("ent: OnConflict was set for builder %d. Set it on the SettingCreateBulk instead", i)
+		}
+	}
+	if len(u.create.conflict) == 0 {
+		return errors.New("ent: missing options for SettingCreateBulk.OnConflict")
+	}
+	return u.create.Exec(ctx)
+}
+
+// ExecX is like Exec, but panics if an error occurs.
+func (u *SettingUpsertBulk) ExecX(ctx context.Context) {
+	if err := u.create.Exec(ctx); err != nil {
 		panic(err)
 	}
 }

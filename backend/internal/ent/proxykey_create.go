@@ -8,6 +8,8 @@ import (
 	"fmt"
 	"time"
 
+	"entgo.io/ent/dialect"
+	"entgo.io/ent/dialect/sql"
 	"entgo.io/ent/dialect/sql/sqlgraph"
 	"entgo.io/ent/schema/field"
 	"github.com/HarikiRito/ai-proxy/backend/internal/ent/proxykey"
@@ -19,6 +21,7 @@ type ProxyKeyCreate struct {
 	config
 	mutation *ProxyKeyMutation
 	hooks    []Hook
+	conflict []sql.ConflictOption
 }
 
 // SetName sets the "name" field.
@@ -199,6 +202,7 @@ func (_c *ProxyKeyCreate) createSpec() (*ProxyKey, *sqlgraph.CreateSpec) {
 		_node = &ProxyKey{config: _c.config}
 		_spec = sqlgraph.NewCreateSpec(proxykey.Table, sqlgraph.NewFieldSpec(proxykey.FieldID, field.TypeUUID))
 	)
+	_spec.OnConflict = _c.conflict
 	if id, ok := _c.mutation.ID(); ok {
 		_node.ID = id
 		_spec.ID.Value = &id
@@ -230,11 +234,306 @@ func (_c *ProxyKeyCreate) createSpec() (*ProxyKey, *sqlgraph.CreateSpec) {
 	return _node, _spec
 }
 
+// OnConflict allows configuring the `ON CONFLICT` / `ON DUPLICATE KEY` clause
+// of the `INSERT` statement. For example:
+//
+//	client.ProxyKey.Create().
+//		SetName(v).
+//		OnConflict(
+//			// Update the row with the new values
+//			// the was proposed for insertion.
+//			sql.ResolveWithNewValues(),
+//		).
+//		// Override some of the fields with custom
+//		// update values.
+//		Update(func(u *ent.ProxyKeyUpsert) {
+//			SetName(v+v).
+//		}).
+//		Exec(ctx)
+func (_c *ProxyKeyCreate) OnConflict(opts ...sql.ConflictOption) *ProxyKeyUpsertOne {
+	_c.conflict = opts
+	return &ProxyKeyUpsertOne{
+		create: _c,
+	}
+}
+
+// OnConflictColumns calls `OnConflict` and configures the columns
+// as conflict target. Using this option is equivalent to using:
+//
+//	client.ProxyKey.Create().
+//		OnConflict(sql.ConflictColumns(columns...)).
+//		Exec(ctx)
+func (_c *ProxyKeyCreate) OnConflictColumns(columns ...string) *ProxyKeyUpsertOne {
+	_c.conflict = append(_c.conflict, sql.ConflictColumns(columns...))
+	return &ProxyKeyUpsertOne{
+		create: _c,
+	}
+}
+
+type (
+	// ProxyKeyUpsertOne is the builder for "upsert"-ing
+	//  one ProxyKey node.
+	ProxyKeyUpsertOne struct {
+		create *ProxyKeyCreate
+	}
+
+	// ProxyKeyUpsert is the "OnConflict" setter.
+	ProxyKeyUpsert struct {
+		*sql.UpdateSet
+	}
+)
+
+// SetName sets the "name" field.
+func (u *ProxyKeyUpsert) SetName(v string) *ProxyKeyUpsert {
+	u.Set(proxykey.FieldName, v)
+	return u
+}
+
+// UpdateName sets the "name" field to the value that was provided on create.
+func (u *ProxyKeyUpsert) UpdateName() *ProxyKeyUpsert {
+	u.SetExcluded(proxykey.FieldName)
+	return u
+}
+
+// SetKeyHash sets the "key_hash" field.
+func (u *ProxyKeyUpsert) SetKeyHash(v string) *ProxyKeyUpsert {
+	u.Set(proxykey.FieldKeyHash, v)
+	return u
+}
+
+// UpdateKeyHash sets the "key_hash" field to the value that was provided on create.
+func (u *ProxyKeyUpsert) UpdateKeyHash() *ProxyKeyUpsert {
+	u.SetExcluded(proxykey.FieldKeyHash)
+	return u
+}
+
+// SetAllowedModels sets the "allowed_models" field.
+func (u *ProxyKeyUpsert) SetAllowedModels(v []string) *ProxyKeyUpsert {
+	u.Set(proxykey.FieldAllowedModels, v)
+	return u
+}
+
+// UpdateAllowedModels sets the "allowed_models" field to the value that was provided on create.
+func (u *ProxyKeyUpsert) UpdateAllowedModels() *ProxyKeyUpsert {
+	u.SetExcluded(proxykey.FieldAllowedModels)
+	return u
+}
+
+// SetLastUsedAt sets the "last_used_at" field.
+func (u *ProxyKeyUpsert) SetLastUsedAt(v time.Time) *ProxyKeyUpsert {
+	u.Set(proxykey.FieldLastUsedAt, v)
+	return u
+}
+
+// UpdateLastUsedAt sets the "last_used_at" field to the value that was provided on create.
+func (u *ProxyKeyUpsert) UpdateLastUsedAt() *ProxyKeyUpsert {
+	u.SetExcluded(proxykey.FieldLastUsedAt)
+	return u
+}
+
+// ClearLastUsedAt clears the value of the "last_used_at" field.
+func (u *ProxyKeyUpsert) ClearLastUsedAt() *ProxyKeyUpsert {
+	u.SetNull(proxykey.FieldLastUsedAt)
+	return u
+}
+
+// SetRevokedAt sets the "revoked_at" field.
+func (u *ProxyKeyUpsert) SetRevokedAt(v time.Time) *ProxyKeyUpsert {
+	u.Set(proxykey.FieldRevokedAt, v)
+	return u
+}
+
+// UpdateRevokedAt sets the "revoked_at" field to the value that was provided on create.
+func (u *ProxyKeyUpsert) UpdateRevokedAt() *ProxyKeyUpsert {
+	u.SetExcluded(proxykey.FieldRevokedAt)
+	return u
+}
+
+// ClearRevokedAt clears the value of the "revoked_at" field.
+func (u *ProxyKeyUpsert) ClearRevokedAt() *ProxyKeyUpsert {
+	u.SetNull(proxykey.FieldRevokedAt)
+	return u
+}
+
+// UpdateNewValues updates the mutable fields using the new values that were set on create except the ID field.
+// Using this option is equivalent to using:
+//
+//	client.ProxyKey.Create().
+//		OnConflict(
+//			sql.ResolveWithNewValues(),
+//			sql.ResolveWith(func(u *sql.UpdateSet) {
+//				u.SetIgnore(proxykey.FieldID)
+//			}),
+//		).
+//		Exec(ctx)
+func (u *ProxyKeyUpsertOne) UpdateNewValues() *ProxyKeyUpsertOne {
+	u.create.conflict = append(u.create.conflict, sql.ResolveWithNewValues())
+	u.create.conflict = append(u.create.conflict, sql.ResolveWith(func(s *sql.UpdateSet) {
+		if _, exists := u.create.mutation.ID(); exists {
+			s.SetIgnore(proxykey.FieldID)
+		}
+		if _, exists := u.create.mutation.CreatedAt(); exists {
+			s.SetIgnore(proxykey.FieldCreatedAt)
+		}
+	}))
+	return u
+}
+
+// Ignore sets each column to itself in case of conflict.
+// Using this option is equivalent to using:
+//
+//	client.ProxyKey.Create().
+//	    OnConflict(sql.ResolveWithIgnore()).
+//	    Exec(ctx)
+func (u *ProxyKeyUpsertOne) Ignore() *ProxyKeyUpsertOne {
+	u.create.conflict = append(u.create.conflict, sql.ResolveWithIgnore())
+	return u
+}
+
+// DoNothing configures the conflict_action to `DO NOTHING`.
+// Supported only by SQLite and PostgreSQL.
+func (u *ProxyKeyUpsertOne) DoNothing() *ProxyKeyUpsertOne {
+	u.create.conflict = append(u.create.conflict, sql.DoNothing())
+	return u
+}
+
+// Update allows overriding fields `UPDATE` values. See the ProxyKeyCreate.OnConflict
+// documentation for more info.
+func (u *ProxyKeyUpsertOne) Update(set func(*ProxyKeyUpsert)) *ProxyKeyUpsertOne {
+	u.create.conflict = append(u.create.conflict, sql.ResolveWith(func(update *sql.UpdateSet) {
+		set(&ProxyKeyUpsert{UpdateSet: update})
+	}))
+	return u
+}
+
+// SetName sets the "name" field.
+func (u *ProxyKeyUpsertOne) SetName(v string) *ProxyKeyUpsertOne {
+	return u.Update(func(s *ProxyKeyUpsert) {
+		s.SetName(v)
+	})
+}
+
+// UpdateName sets the "name" field to the value that was provided on create.
+func (u *ProxyKeyUpsertOne) UpdateName() *ProxyKeyUpsertOne {
+	return u.Update(func(s *ProxyKeyUpsert) {
+		s.UpdateName()
+	})
+}
+
+// SetKeyHash sets the "key_hash" field.
+func (u *ProxyKeyUpsertOne) SetKeyHash(v string) *ProxyKeyUpsertOne {
+	return u.Update(func(s *ProxyKeyUpsert) {
+		s.SetKeyHash(v)
+	})
+}
+
+// UpdateKeyHash sets the "key_hash" field to the value that was provided on create.
+func (u *ProxyKeyUpsertOne) UpdateKeyHash() *ProxyKeyUpsertOne {
+	return u.Update(func(s *ProxyKeyUpsert) {
+		s.UpdateKeyHash()
+	})
+}
+
+// SetAllowedModels sets the "allowed_models" field.
+func (u *ProxyKeyUpsertOne) SetAllowedModels(v []string) *ProxyKeyUpsertOne {
+	return u.Update(func(s *ProxyKeyUpsert) {
+		s.SetAllowedModels(v)
+	})
+}
+
+// UpdateAllowedModels sets the "allowed_models" field to the value that was provided on create.
+func (u *ProxyKeyUpsertOne) UpdateAllowedModels() *ProxyKeyUpsertOne {
+	return u.Update(func(s *ProxyKeyUpsert) {
+		s.UpdateAllowedModels()
+	})
+}
+
+// SetLastUsedAt sets the "last_used_at" field.
+func (u *ProxyKeyUpsertOne) SetLastUsedAt(v time.Time) *ProxyKeyUpsertOne {
+	return u.Update(func(s *ProxyKeyUpsert) {
+		s.SetLastUsedAt(v)
+	})
+}
+
+// UpdateLastUsedAt sets the "last_used_at" field to the value that was provided on create.
+func (u *ProxyKeyUpsertOne) UpdateLastUsedAt() *ProxyKeyUpsertOne {
+	return u.Update(func(s *ProxyKeyUpsert) {
+		s.UpdateLastUsedAt()
+	})
+}
+
+// ClearLastUsedAt clears the value of the "last_used_at" field.
+func (u *ProxyKeyUpsertOne) ClearLastUsedAt() *ProxyKeyUpsertOne {
+	return u.Update(func(s *ProxyKeyUpsert) {
+		s.ClearLastUsedAt()
+	})
+}
+
+// SetRevokedAt sets the "revoked_at" field.
+func (u *ProxyKeyUpsertOne) SetRevokedAt(v time.Time) *ProxyKeyUpsertOne {
+	return u.Update(func(s *ProxyKeyUpsert) {
+		s.SetRevokedAt(v)
+	})
+}
+
+// UpdateRevokedAt sets the "revoked_at" field to the value that was provided on create.
+func (u *ProxyKeyUpsertOne) UpdateRevokedAt() *ProxyKeyUpsertOne {
+	return u.Update(func(s *ProxyKeyUpsert) {
+		s.UpdateRevokedAt()
+	})
+}
+
+// ClearRevokedAt clears the value of the "revoked_at" field.
+func (u *ProxyKeyUpsertOne) ClearRevokedAt() *ProxyKeyUpsertOne {
+	return u.Update(func(s *ProxyKeyUpsert) {
+		s.ClearRevokedAt()
+	})
+}
+
+// Exec executes the query.
+func (u *ProxyKeyUpsertOne) Exec(ctx context.Context) error {
+	if len(u.create.conflict) == 0 {
+		return errors.New("ent: missing options for ProxyKeyCreate.OnConflict")
+	}
+	return u.create.Exec(ctx)
+}
+
+// ExecX is like Exec, but panics if an error occurs.
+func (u *ProxyKeyUpsertOne) ExecX(ctx context.Context) {
+	if err := u.create.Exec(ctx); err != nil {
+		panic(err)
+	}
+}
+
+// Exec executes the UPSERT query and returns the inserted/updated ID.
+func (u *ProxyKeyUpsertOne) ID(ctx context.Context) (id uuid.UUID, err error) {
+	if u.create.driver.Dialect() == dialect.MySQL {
+		// In case of "ON CONFLICT", there is no way to get back non-numeric ID
+		// fields from the database since MySQL does not support the RETURNING clause.
+		return id, errors.New("ent: ProxyKeyUpsertOne.ID is not supported by MySQL driver. Use ProxyKeyUpsertOne.Exec instead")
+	}
+	node, err := u.create.Save(ctx)
+	if err != nil {
+		return id, err
+	}
+	return node.ID, nil
+}
+
+// IDX is like ID, but panics if an error occurs.
+func (u *ProxyKeyUpsertOne) IDX(ctx context.Context) uuid.UUID {
+	id, err := u.ID(ctx)
+	if err != nil {
+		panic(err)
+	}
+	return id
+}
+
 // ProxyKeyCreateBulk is the builder for creating many ProxyKey entities in bulk.
 type ProxyKeyCreateBulk struct {
 	config
 	err      error
 	builders []*ProxyKeyCreate
+	conflict []sql.ConflictOption
 }
 
 // Save creates the ProxyKey entities in the database.
@@ -264,6 +563,7 @@ func (_c *ProxyKeyCreateBulk) Save(ctx context.Context) ([]*ProxyKey, error) {
 					_, err = mutators[i+1].Mutate(root, _c.builders[i+1].mutation)
 				} else {
 					spec := &sqlgraph.BatchCreateSpec{Nodes: specs}
+					spec.OnConflict = _c.conflict
 					// Invoke the actual operation on the latest mutation in the chain.
 					if err = sqlgraph.BatchCreate(ctx, _c.driver, spec); err != nil {
 						if sqlgraph.IsConstraintError(err) {
@@ -310,6 +610,207 @@ func (_c *ProxyKeyCreateBulk) Exec(ctx context.Context) error {
 // ExecX is like Exec, but panics if an error occurs.
 func (_c *ProxyKeyCreateBulk) ExecX(ctx context.Context) {
 	if err := _c.Exec(ctx); err != nil {
+		panic(err)
+	}
+}
+
+// OnConflict allows configuring the `ON CONFLICT` / `ON DUPLICATE KEY` clause
+// of the `INSERT` statement. For example:
+//
+//	client.ProxyKey.CreateBulk(builders...).
+//		OnConflict(
+//			// Update the row with the new values
+//			// the was proposed for insertion.
+//			sql.ResolveWithNewValues(),
+//		).
+//		// Override some of the fields with custom
+//		// update values.
+//		Update(func(u *ent.ProxyKeyUpsert) {
+//			SetName(v+v).
+//		}).
+//		Exec(ctx)
+func (_c *ProxyKeyCreateBulk) OnConflict(opts ...sql.ConflictOption) *ProxyKeyUpsertBulk {
+	_c.conflict = opts
+	return &ProxyKeyUpsertBulk{
+		create: _c,
+	}
+}
+
+// OnConflictColumns calls `OnConflict` and configures the columns
+// as conflict target. Using this option is equivalent to using:
+//
+//	client.ProxyKey.Create().
+//		OnConflict(sql.ConflictColumns(columns...)).
+//		Exec(ctx)
+func (_c *ProxyKeyCreateBulk) OnConflictColumns(columns ...string) *ProxyKeyUpsertBulk {
+	_c.conflict = append(_c.conflict, sql.ConflictColumns(columns...))
+	return &ProxyKeyUpsertBulk{
+		create: _c,
+	}
+}
+
+// ProxyKeyUpsertBulk is the builder for "upsert"-ing
+// a bulk of ProxyKey nodes.
+type ProxyKeyUpsertBulk struct {
+	create *ProxyKeyCreateBulk
+}
+
+// UpdateNewValues updates the mutable fields using the new values that
+// were set on create. Using this option is equivalent to using:
+//
+//	client.ProxyKey.Create().
+//		OnConflict(
+//			sql.ResolveWithNewValues(),
+//			sql.ResolveWith(func(u *sql.UpdateSet) {
+//				u.SetIgnore(proxykey.FieldID)
+//			}),
+//		).
+//		Exec(ctx)
+func (u *ProxyKeyUpsertBulk) UpdateNewValues() *ProxyKeyUpsertBulk {
+	u.create.conflict = append(u.create.conflict, sql.ResolveWithNewValues())
+	u.create.conflict = append(u.create.conflict, sql.ResolveWith(func(s *sql.UpdateSet) {
+		for _, b := range u.create.builders {
+			if _, exists := b.mutation.ID(); exists {
+				s.SetIgnore(proxykey.FieldID)
+			}
+			if _, exists := b.mutation.CreatedAt(); exists {
+				s.SetIgnore(proxykey.FieldCreatedAt)
+			}
+		}
+	}))
+	return u
+}
+
+// Ignore sets each column to itself in case of conflict.
+// Using this option is equivalent to using:
+//
+//	client.ProxyKey.Create().
+//		OnConflict(sql.ResolveWithIgnore()).
+//		Exec(ctx)
+func (u *ProxyKeyUpsertBulk) Ignore() *ProxyKeyUpsertBulk {
+	u.create.conflict = append(u.create.conflict, sql.ResolveWithIgnore())
+	return u
+}
+
+// DoNothing configures the conflict_action to `DO NOTHING`.
+// Supported only by SQLite and PostgreSQL.
+func (u *ProxyKeyUpsertBulk) DoNothing() *ProxyKeyUpsertBulk {
+	u.create.conflict = append(u.create.conflict, sql.DoNothing())
+	return u
+}
+
+// Update allows overriding fields `UPDATE` values. See the ProxyKeyCreateBulk.OnConflict
+// documentation for more info.
+func (u *ProxyKeyUpsertBulk) Update(set func(*ProxyKeyUpsert)) *ProxyKeyUpsertBulk {
+	u.create.conflict = append(u.create.conflict, sql.ResolveWith(func(update *sql.UpdateSet) {
+		set(&ProxyKeyUpsert{UpdateSet: update})
+	}))
+	return u
+}
+
+// SetName sets the "name" field.
+func (u *ProxyKeyUpsertBulk) SetName(v string) *ProxyKeyUpsertBulk {
+	return u.Update(func(s *ProxyKeyUpsert) {
+		s.SetName(v)
+	})
+}
+
+// UpdateName sets the "name" field to the value that was provided on create.
+func (u *ProxyKeyUpsertBulk) UpdateName() *ProxyKeyUpsertBulk {
+	return u.Update(func(s *ProxyKeyUpsert) {
+		s.UpdateName()
+	})
+}
+
+// SetKeyHash sets the "key_hash" field.
+func (u *ProxyKeyUpsertBulk) SetKeyHash(v string) *ProxyKeyUpsertBulk {
+	return u.Update(func(s *ProxyKeyUpsert) {
+		s.SetKeyHash(v)
+	})
+}
+
+// UpdateKeyHash sets the "key_hash" field to the value that was provided on create.
+func (u *ProxyKeyUpsertBulk) UpdateKeyHash() *ProxyKeyUpsertBulk {
+	return u.Update(func(s *ProxyKeyUpsert) {
+		s.UpdateKeyHash()
+	})
+}
+
+// SetAllowedModels sets the "allowed_models" field.
+func (u *ProxyKeyUpsertBulk) SetAllowedModels(v []string) *ProxyKeyUpsertBulk {
+	return u.Update(func(s *ProxyKeyUpsert) {
+		s.SetAllowedModels(v)
+	})
+}
+
+// UpdateAllowedModels sets the "allowed_models" field to the value that was provided on create.
+func (u *ProxyKeyUpsertBulk) UpdateAllowedModels() *ProxyKeyUpsertBulk {
+	return u.Update(func(s *ProxyKeyUpsert) {
+		s.UpdateAllowedModels()
+	})
+}
+
+// SetLastUsedAt sets the "last_used_at" field.
+func (u *ProxyKeyUpsertBulk) SetLastUsedAt(v time.Time) *ProxyKeyUpsertBulk {
+	return u.Update(func(s *ProxyKeyUpsert) {
+		s.SetLastUsedAt(v)
+	})
+}
+
+// UpdateLastUsedAt sets the "last_used_at" field to the value that was provided on create.
+func (u *ProxyKeyUpsertBulk) UpdateLastUsedAt() *ProxyKeyUpsertBulk {
+	return u.Update(func(s *ProxyKeyUpsert) {
+		s.UpdateLastUsedAt()
+	})
+}
+
+// ClearLastUsedAt clears the value of the "last_used_at" field.
+func (u *ProxyKeyUpsertBulk) ClearLastUsedAt() *ProxyKeyUpsertBulk {
+	return u.Update(func(s *ProxyKeyUpsert) {
+		s.ClearLastUsedAt()
+	})
+}
+
+// SetRevokedAt sets the "revoked_at" field.
+func (u *ProxyKeyUpsertBulk) SetRevokedAt(v time.Time) *ProxyKeyUpsertBulk {
+	return u.Update(func(s *ProxyKeyUpsert) {
+		s.SetRevokedAt(v)
+	})
+}
+
+// UpdateRevokedAt sets the "revoked_at" field to the value that was provided on create.
+func (u *ProxyKeyUpsertBulk) UpdateRevokedAt() *ProxyKeyUpsertBulk {
+	return u.Update(func(s *ProxyKeyUpsert) {
+		s.UpdateRevokedAt()
+	})
+}
+
+// ClearRevokedAt clears the value of the "revoked_at" field.
+func (u *ProxyKeyUpsertBulk) ClearRevokedAt() *ProxyKeyUpsertBulk {
+	return u.Update(func(s *ProxyKeyUpsert) {
+		s.ClearRevokedAt()
+	})
+}
+
+// Exec executes the query.
+func (u *ProxyKeyUpsertBulk) Exec(ctx context.Context) error {
+	if u.create.err != nil {
+		return u.create.err
+	}
+	for i, b := range u.create.builders {
+		if len(b.conflict) != 0 {
+			return fmt.Errorf("ent: OnConflict was set for builder %d. Set it on the ProxyKeyCreateBulk instead", i)
+		}
+	}
+	if len(u.create.conflict) == 0 {
+		return errors.New("ent: missing options for ProxyKeyCreateBulk.OnConflict")
+	}
+	return u.create.Exec(ctx)
+}
+
+// ExecX is like Exec, but panics if an error occurs.
+func (u *ProxyKeyUpsertBulk) ExecX(ctx context.Context) {
+	if err := u.create.Exec(ctx); err != nil {
 		panic(err)
 	}
 }

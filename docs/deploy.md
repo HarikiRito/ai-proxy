@@ -42,10 +42,12 @@ Provider kind openai-compatible, base URL `https://opencode.ai/inference/go/v1`,
 
 Input prompt cache is the cost metric; the proxy never edits messages, tools or system bytes.
 
-- A conversation (client session id, else a hash of its opening messages) is pinned to one provider key for the provider's `cache_affinity_seconds` after its last 2xx. If that key is busy or cooling shorter than the queue wait, the request waits for it; otherwise it moves (usage shows `break`) and the provider cache is lost.
+- A conversation (client session id, else a hash of its opening messages) is pinned to one provider key. Pins are persisted (table `pins_pins`, written in batches off the request path, loaded at startup, capped at 50k by least recent use) and have no hard expiry: each 2xx refreshes `last_used`.
+- Fresh pin (idle shorter than the provider's `cache_affinity_seconds`, default 10 min, the window in which the provider cache is assumed alive): strict lock. If the key is busy or cooling shorter than the queue wait, the request waits for it; otherwise it moves (usage shows `break`) and the provider cache is lost.
+- Stale pin (idle at least that long): soft preference. The pinned target is used only if it has room now and no higher-priority tier has room; otherwise normal routing at once, no wait, usage shows `new`.
 - Streams get `stream_options.include_usage` so cache reads are visible; the extra usage chunk is stripped unless the client asked for it. Usage and hints are read per provider by a dialect (`routing/dialect*.go`): a new provider is one dialect plus one registry line.
 - Dashboard (Usage): per-record and total cache hit ratio (cache read / input) and affinity break count. Virtual models and providers warn when several targets or keys can split a cache.
-- OpenCode Go: cache lives per session (`x-opencode-session`, 128-token blocks) and per account, so keep a conversation on one key. Measured TTL: at least 7 min (final number TBD).
+- OpenCode Go: cache lives per session (`x-opencode-session`, 128-token blocks) and per account, so keep a conversation on one key. Measured TTL is between 7 and 59 min, not exact; set `cache_affinity_seconds` to the fresh window you want.
 
 ## WorkOS (production)
 

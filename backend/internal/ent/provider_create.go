@@ -8,6 +8,8 @@ import (
 	"fmt"
 	"time"
 
+	"entgo.io/ent/dialect"
+	"entgo.io/ent/dialect/sql"
 	"entgo.io/ent/dialect/sql/sqlgraph"
 	"entgo.io/ent/schema/field"
 	"github.com/HarikiRito/ai-proxy/backend/internal/ent/provider"
@@ -20,6 +22,7 @@ type ProviderCreate struct {
 	config
 	mutation *ProviderMutation
 	hooks    []Hook
+	conflict []sql.ConflictOption
 }
 
 // SetName sets the "name" field.
@@ -281,6 +284,7 @@ func (_c *ProviderCreate) createSpec() (*Provider, *sqlgraph.CreateSpec) {
 		_node = &Provider{config: _c.config}
 		_spec = sqlgraph.NewCreateSpec(provider.Table, sqlgraph.NewFieldSpec(provider.FieldID, field.TypeUUID))
 	)
+	_spec.OnConflict = _c.conflict
 	if id, ok := _c.mutation.ID(); ok {
 		_node.ID = id
 		_spec.ID.Value = &id
@@ -340,11 +344,410 @@ func (_c *ProviderCreate) createSpec() (*Provider, *sqlgraph.CreateSpec) {
 	return _node, _spec
 }
 
+// OnConflict allows configuring the `ON CONFLICT` / `ON DUPLICATE KEY` clause
+// of the `INSERT` statement. For example:
+//
+//	client.Provider.Create().
+//		SetName(v).
+//		OnConflict(
+//			// Update the row with the new values
+//			// the was proposed for insertion.
+//			sql.ResolveWithNewValues(),
+//		).
+//		// Override some of the fields with custom
+//		// update values.
+//		Update(func(u *ent.ProviderUpsert) {
+//			SetName(v+v).
+//		}).
+//		Exec(ctx)
+func (_c *ProviderCreate) OnConflict(opts ...sql.ConflictOption) *ProviderUpsertOne {
+	_c.conflict = opts
+	return &ProviderUpsertOne{
+		create: _c,
+	}
+}
+
+// OnConflictColumns calls `OnConflict` and configures the columns
+// as conflict target. Using this option is equivalent to using:
+//
+//	client.Provider.Create().
+//		OnConflict(sql.ConflictColumns(columns...)).
+//		Exec(ctx)
+func (_c *ProviderCreate) OnConflictColumns(columns ...string) *ProviderUpsertOne {
+	_c.conflict = append(_c.conflict, sql.ConflictColumns(columns...))
+	return &ProviderUpsertOne{
+		create: _c,
+	}
+}
+
+type (
+	// ProviderUpsertOne is the builder for "upsert"-ing
+	//  one Provider node.
+	ProviderUpsertOne struct {
+		create *ProviderCreate
+	}
+
+	// ProviderUpsert is the "OnConflict" setter.
+	ProviderUpsert struct {
+		*sql.UpdateSet
+	}
+)
+
+// SetName sets the "name" field.
+func (u *ProviderUpsert) SetName(v string) *ProviderUpsert {
+	u.Set(provider.FieldName, v)
+	return u
+}
+
+// UpdateName sets the "name" field to the value that was provided on create.
+func (u *ProviderUpsert) UpdateName() *ProviderUpsert {
+	u.SetExcluded(provider.FieldName)
+	return u
+}
+
+// SetKind sets the "kind" field.
+func (u *ProviderUpsert) SetKind(v provider.Kind) *ProviderUpsert {
+	u.Set(provider.FieldKind, v)
+	return u
+}
+
+// UpdateKind sets the "kind" field to the value that was provided on create.
+func (u *ProviderUpsert) UpdateKind() *ProviderUpsert {
+	u.SetExcluded(provider.FieldKind)
+	return u
+}
+
+// SetBaseURL sets the "base_url" field.
+func (u *ProviderUpsert) SetBaseURL(v string) *ProviderUpsert {
+	u.Set(provider.FieldBaseURL, v)
+	return u
+}
+
+// UpdateBaseURL sets the "base_url" field to the value that was provided on create.
+func (u *ProviderUpsert) UpdateBaseURL() *ProviderUpsert {
+	u.SetExcluded(provider.FieldBaseURL)
+	return u
+}
+
+// SetEnabled sets the "enabled" field.
+func (u *ProviderUpsert) SetEnabled(v bool) *ProviderUpsert {
+	u.Set(provider.FieldEnabled, v)
+	return u
+}
+
+// UpdateEnabled sets the "enabled" field to the value that was provided on create.
+func (u *ProviderUpsert) UpdateEnabled() *ProviderUpsert {
+	u.SetExcluded(provider.FieldEnabled)
+	return u
+}
+
+// SetModels sets the "models" field.
+func (u *ProviderUpsert) SetModels(v []string) *ProviderUpsert {
+	u.Set(provider.FieldModels, v)
+	return u
+}
+
+// UpdateModels sets the "models" field to the value that was provided on create.
+func (u *ProviderUpsert) UpdateModels() *ProviderUpsert {
+	u.SetExcluded(provider.FieldModels)
+	return u
+}
+
+// ClearModels clears the value of the "models" field.
+func (u *ProviderUpsert) ClearModels() *ProviderUpsert {
+	u.SetNull(provider.FieldModels)
+	return u
+}
+
+// SetCacheAffinitySeconds sets the "cache_affinity_seconds" field.
+func (u *ProviderUpsert) SetCacheAffinitySeconds(v int) *ProviderUpsert {
+	u.Set(provider.FieldCacheAffinitySeconds, v)
+	return u
+}
+
+// UpdateCacheAffinitySeconds sets the "cache_affinity_seconds" field to the value that was provided on create.
+func (u *ProviderUpsert) UpdateCacheAffinitySeconds() *ProviderUpsert {
+	u.SetExcluded(provider.FieldCacheAffinitySeconds)
+	return u
+}
+
+// AddCacheAffinitySeconds adds v to the "cache_affinity_seconds" field.
+func (u *ProviderUpsert) AddCacheAffinitySeconds(v int) *ProviderUpsert {
+	u.Add(provider.FieldCacheAffinitySeconds, v)
+	return u
+}
+
+// SetMaxInFlight sets the "max_in_flight" field.
+func (u *ProviderUpsert) SetMaxInFlight(v int) *ProviderUpsert {
+	u.Set(provider.FieldMaxInFlight, v)
+	return u
+}
+
+// UpdateMaxInFlight sets the "max_in_flight" field to the value that was provided on create.
+func (u *ProviderUpsert) UpdateMaxInFlight() *ProviderUpsert {
+	u.SetExcluded(provider.FieldMaxInFlight)
+	return u
+}
+
+// AddMaxInFlight adds v to the "max_in_flight" field.
+func (u *ProviderUpsert) AddMaxInFlight(v int) *ProviderUpsert {
+	u.Add(provider.FieldMaxInFlight, v)
+	return u
+}
+
+// ClearMaxInFlight clears the value of the "max_in_flight" field.
+func (u *ProviderUpsert) ClearMaxInFlight() *ProviderUpsert {
+	u.SetNull(provider.FieldMaxInFlight)
+	return u
+}
+
+// SetUpdatedAt sets the "updated_at" field.
+func (u *ProviderUpsert) SetUpdatedAt(v time.Time) *ProviderUpsert {
+	u.Set(provider.FieldUpdatedAt, v)
+	return u
+}
+
+// UpdateUpdatedAt sets the "updated_at" field to the value that was provided on create.
+func (u *ProviderUpsert) UpdateUpdatedAt() *ProviderUpsert {
+	u.SetExcluded(provider.FieldUpdatedAt)
+	return u
+}
+
+// UpdateNewValues updates the mutable fields using the new values that were set on create except the ID field.
+// Using this option is equivalent to using:
+//
+//	client.Provider.Create().
+//		OnConflict(
+//			sql.ResolveWithNewValues(),
+//			sql.ResolveWith(func(u *sql.UpdateSet) {
+//				u.SetIgnore(provider.FieldID)
+//			}),
+//		).
+//		Exec(ctx)
+func (u *ProviderUpsertOne) UpdateNewValues() *ProviderUpsertOne {
+	u.create.conflict = append(u.create.conflict, sql.ResolveWithNewValues())
+	u.create.conflict = append(u.create.conflict, sql.ResolveWith(func(s *sql.UpdateSet) {
+		if _, exists := u.create.mutation.ID(); exists {
+			s.SetIgnore(provider.FieldID)
+		}
+		if _, exists := u.create.mutation.CreatedAt(); exists {
+			s.SetIgnore(provider.FieldCreatedAt)
+		}
+	}))
+	return u
+}
+
+// Ignore sets each column to itself in case of conflict.
+// Using this option is equivalent to using:
+//
+//	client.Provider.Create().
+//	    OnConflict(sql.ResolveWithIgnore()).
+//	    Exec(ctx)
+func (u *ProviderUpsertOne) Ignore() *ProviderUpsertOne {
+	u.create.conflict = append(u.create.conflict, sql.ResolveWithIgnore())
+	return u
+}
+
+// DoNothing configures the conflict_action to `DO NOTHING`.
+// Supported only by SQLite and PostgreSQL.
+func (u *ProviderUpsertOne) DoNothing() *ProviderUpsertOne {
+	u.create.conflict = append(u.create.conflict, sql.DoNothing())
+	return u
+}
+
+// Update allows overriding fields `UPDATE` values. See the ProviderCreate.OnConflict
+// documentation for more info.
+func (u *ProviderUpsertOne) Update(set func(*ProviderUpsert)) *ProviderUpsertOne {
+	u.create.conflict = append(u.create.conflict, sql.ResolveWith(func(update *sql.UpdateSet) {
+		set(&ProviderUpsert{UpdateSet: update})
+	}))
+	return u
+}
+
+// SetName sets the "name" field.
+func (u *ProviderUpsertOne) SetName(v string) *ProviderUpsertOne {
+	return u.Update(func(s *ProviderUpsert) {
+		s.SetName(v)
+	})
+}
+
+// UpdateName sets the "name" field to the value that was provided on create.
+func (u *ProviderUpsertOne) UpdateName() *ProviderUpsertOne {
+	return u.Update(func(s *ProviderUpsert) {
+		s.UpdateName()
+	})
+}
+
+// SetKind sets the "kind" field.
+func (u *ProviderUpsertOne) SetKind(v provider.Kind) *ProviderUpsertOne {
+	return u.Update(func(s *ProviderUpsert) {
+		s.SetKind(v)
+	})
+}
+
+// UpdateKind sets the "kind" field to the value that was provided on create.
+func (u *ProviderUpsertOne) UpdateKind() *ProviderUpsertOne {
+	return u.Update(func(s *ProviderUpsert) {
+		s.UpdateKind()
+	})
+}
+
+// SetBaseURL sets the "base_url" field.
+func (u *ProviderUpsertOne) SetBaseURL(v string) *ProviderUpsertOne {
+	return u.Update(func(s *ProviderUpsert) {
+		s.SetBaseURL(v)
+	})
+}
+
+// UpdateBaseURL sets the "base_url" field to the value that was provided on create.
+func (u *ProviderUpsertOne) UpdateBaseURL() *ProviderUpsertOne {
+	return u.Update(func(s *ProviderUpsert) {
+		s.UpdateBaseURL()
+	})
+}
+
+// SetEnabled sets the "enabled" field.
+func (u *ProviderUpsertOne) SetEnabled(v bool) *ProviderUpsertOne {
+	return u.Update(func(s *ProviderUpsert) {
+		s.SetEnabled(v)
+	})
+}
+
+// UpdateEnabled sets the "enabled" field to the value that was provided on create.
+func (u *ProviderUpsertOne) UpdateEnabled() *ProviderUpsertOne {
+	return u.Update(func(s *ProviderUpsert) {
+		s.UpdateEnabled()
+	})
+}
+
+// SetModels sets the "models" field.
+func (u *ProviderUpsertOne) SetModels(v []string) *ProviderUpsertOne {
+	return u.Update(func(s *ProviderUpsert) {
+		s.SetModels(v)
+	})
+}
+
+// UpdateModels sets the "models" field to the value that was provided on create.
+func (u *ProviderUpsertOne) UpdateModels() *ProviderUpsertOne {
+	return u.Update(func(s *ProviderUpsert) {
+		s.UpdateModels()
+	})
+}
+
+// ClearModels clears the value of the "models" field.
+func (u *ProviderUpsertOne) ClearModels() *ProviderUpsertOne {
+	return u.Update(func(s *ProviderUpsert) {
+		s.ClearModels()
+	})
+}
+
+// SetCacheAffinitySeconds sets the "cache_affinity_seconds" field.
+func (u *ProviderUpsertOne) SetCacheAffinitySeconds(v int) *ProviderUpsertOne {
+	return u.Update(func(s *ProviderUpsert) {
+		s.SetCacheAffinitySeconds(v)
+	})
+}
+
+// AddCacheAffinitySeconds adds v to the "cache_affinity_seconds" field.
+func (u *ProviderUpsertOne) AddCacheAffinitySeconds(v int) *ProviderUpsertOne {
+	return u.Update(func(s *ProviderUpsert) {
+		s.AddCacheAffinitySeconds(v)
+	})
+}
+
+// UpdateCacheAffinitySeconds sets the "cache_affinity_seconds" field to the value that was provided on create.
+func (u *ProviderUpsertOne) UpdateCacheAffinitySeconds() *ProviderUpsertOne {
+	return u.Update(func(s *ProviderUpsert) {
+		s.UpdateCacheAffinitySeconds()
+	})
+}
+
+// SetMaxInFlight sets the "max_in_flight" field.
+func (u *ProviderUpsertOne) SetMaxInFlight(v int) *ProviderUpsertOne {
+	return u.Update(func(s *ProviderUpsert) {
+		s.SetMaxInFlight(v)
+	})
+}
+
+// AddMaxInFlight adds v to the "max_in_flight" field.
+func (u *ProviderUpsertOne) AddMaxInFlight(v int) *ProviderUpsertOne {
+	return u.Update(func(s *ProviderUpsert) {
+		s.AddMaxInFlight(v)
+	})
+}
+
+// UpdateMaxInFlight sets the "max_in_flight" field to the value that was provided on create.
+func (u *ProviderUpsertOne) UpdateMaxInFlight() *ProviderUpsertOne {
+	return u.Update(func(s *ProviderUpsert) {
+		s.UpdateMaxInFlight()
+	})
+}
+
+// ClearMaxInFlight clears the value of the "max_in_flight" field.
+func (u *ProviderUpsertOne) ClearMaxInFlight() *ProviderUpsertOne {
+	return u.Update(func(s *ProviderUpsert) {
+		s.ClearMaxInFlight()
+	})
+}
+
+// SetUpdatedAt sets the "updated_at" field.
+func (u *ProviderUpsertOne) SetUpdatedAt(v time.Time) *ProviderUpsertOne {
+	return u.Update(func(s *ProviderUpsert) {
+		s.SetUpdatedAt(v)
+	})
+}
+
+// UpdateUpdatedAt sets the "updated_at" field to the value that was provided on create.
+func (u *ProviderUpsertOne) UpdateUpdatedAt() *ProviderUpsertOne {
+	return u.Update(func(s *ProviderUpsert) {
+		s.UpdateUpdatedAt()
+	})
+}
+
+// Exec executes the query.
+func (u *ProviderUpsertOne) Exec(ctx context.Context) error {
+	if len(u.create.conflict) == 0 {
+		return errors.New("ent: missing options for ProviderCreate.OnConflict")
+	}
+	return u.create.Exec(ctx)
+}
+
+// ExecX is like Exec, but panics if an error occurs.
+func (u *ProviderUpsertOne) ExecX(ctx context.Context) {
+	if err := u.create.Exec(ctx); err != nil {
+		panic(err)
+	}
+}
+
+// Exec executes the UPSERT query and returns the inserted/updated ID.
+func (u *ProviderUpsertOne) ID(ctx context.Context) (id uuid.UUID, err error) {
+	if u.create.driver.Dialect() == dialect.MySQL {
+		// In case of "ON CONFLICT", there is no way to get back non-numeric ID
+		// fields from the database since MySQL does not support the RETURNING clause.
+		return id, errors.New("ent: ProviderUpsertOne.ID is not supported by MySQL driver. Use ProviderUpsertOne.Exec instead")
+	}
+	node, err := u.create.Save(ctx)
+	if err != nil {
+		return id, err
+	}
+	return node.ID, nil
+}
+
+// IDX is like ID, but panics if an error occurs.
+func (u *ProviderUpsertOne) IDX(ctx context.Context) uuid.UUID {
+	id, err := u.ID(ctx)
+	if err != nil {
+		panic(err)
+	}
+	return id
+}
+
 // ProviderCreateBulk is the builder for creating many Provider entities in bulk.
 type ProviderCreateBulk struct {
 	config
 	err      error
 	builders []*ProviderCreate
+	conflict []sql.ConflictOption
 }
 
 // Save creates the Provider entities in the database.
@@ -374,6 +777,7 @@ func (_c *ProviderCreateBulk) Save(ctx context.Context) ([]*Provider, error) {
 					_, err = mutators[i+1].Mutate(root, _c.builders[i+1].mutation)
 				} else {
 					spec := &sqlgraph.BatchCreateSpec{Nodes: specs}
+					spec.OnConflict = _c.conflict
 					// Invoke the actual operation on the latest mutation in the chain.
 					if err = sqlgraph.BatchCreate(ctx, _c.driver, spec); err != nil {
 						if sqlgraph.IsConstraintError(err) {
@@ -420,6 +824,263 @@ func (_c *ProviderCreateBulk) Exec(ctx context.Context) error {
 // ExecX is like Exec, but panics if an error occurs.
 func (_c *ProviderCreateBulk) ExecX(ctx context.Context) {
 	if err := _c.Exec(ctx); err != nil {
+		panic(err)
+	}
+}
+
+// OnConflict allows configuring the `ON CONFLICT` / `ON DUPLICATE KEY` clause
+// of the `INSERT` statement. For example:
+//
+//	client.Provider.CreateBulk(builders...).
+//		OnConflict(
+//			// Update the row with the new values
+//			// the was proposed for insertion.
+//			sql.ResolveWithNewValues(),
+//		).
+//		// Override some of the fields with custom
+//		// update values.
+//		Update(func(u *ent.ProviderUpsert) {
+//			SetName(v+v).
+//		}).
+//		Exec(ctx)
+func (_c *ProviderCreateBulk) OnConflict(opts ...sql.ConflictOption) *ProviderUpsertBulk {
+	_c.conflict = opts
+	return &ProviderUpsertBulk{
+		create: _c,
+	}
+}
+
+// OnConflictColumns calls `OnConflict` and configures the columns
+// as conflict target. Using this option is equivalent to using:
+//
+//	client.Provider.Create().
+//		OnConflict(sql.ConflictColumns(columns...)).
+//		Exec(ctx)
+func (_c *ProviderCreateBulk) OnConflictColumns(columns ...string) *ProviderUpsertBulk {
+	_c.conflict = append(_c.conflict, sql.ConflictColumns(columns...))
+	return &ProviderUpsertBulk{
+		create: _c,
+	}
+}
+
+// ProviderUpsertBulk is the builder for "upsert"-ing
+// a bulk of Provider nodes.
+type ProviderUpsertBulk struct {
+	create *ProviderCreateBulk
+}
+
+// UpdateNewValues updates the mutable fields using the new values that
+// were set on create. Using this option is equivalent to using:
+//
+//	client.Provider.Create().
+//		OnConflict(
+//			sql.ResolveWithNewValues(),
+//			sql.ResolveWith(func(u *sql.UpdateSet) {
+//				u.SetIgnore(provider.FieldID)
+//			}),
+//		).
+//		Exec(ctx)
+func (u *ProviderUpsertBulk) UpdateNewValues() *ProviderUpsertBulk {
+	u.create.conflict = append(u.create.conflict, sql.ResolveWithNewValues())
+	u.create.conflict = append(u.create.conflict, sql.ResolveWith(func(s *sql.UpdateSet) {
+		for _, b := range u.create.builders {
+			if _, exists := b.mutation.ID(); exists {
+				s.SetIgnore(provider.FieldID)
+			}
+			if _, exists := b.mutation.CreatedAt(); exists {
+				s.SetIgnore(provider.FieldCreatedAt)
+			}
+		}
+	}))
+	return u
+}
+
+// Ignore sets each column to itself in case of conflict.
+// Using this option is equivalent to using:
+//
+//	client.Provider.Create().
+//		OnConflict(sql.ResolveWithIgnore()).
+//		Exec(ctx)
+func (u *ProviderUpsertBulk) Ignore() *ProviderUpsertBulk {
+	u.create.conflict = append(u.create.conflict, sql.ResolveWithIgnore())
+	return u
+}
+
+// DoNothing configures the conflict_action to `DO NOTHING`.
+// Supported only by SQLite and PostgreSQL.
+func (u *ProviderUpsertBulk) DoNothing() *ProviderUpsertBulk {
+	u.create.conflict = append(u.create.conflict, sql.DoNothing())
+	return u
+}
+
+// Update allows overriding fields `UPDATE` values. See the ProviderCreateBulk.OnConflict
+// documentation for more info.
+func (u *ProviderUpsertBulk) Update(set func(*ProviderUpsert)) *ProviderUpsertBulk {
+	u.create.conflict = append(u.create.conflict, sql.ResolveWith(func(update *sql.UpdateSet) {
+		set(&ProviderUpsert{UpdateSet: update})
+	}))
+	return u
+}
+
+// SetName sets the "name" field.
+func (u *ProviderUpsertBulk) SetName(v string) *ProviderUpsertBulk {
+	return u.Update(func(s *ProviderUpsert) {
+		s.SetName(v)
+	})
+}
+
+// UpdateName sets the "name" field to the value that was provided on create.
+func (u *ProviderUpsertBulk) UpdateName() *ProviderUpsertBulk {
+	return u.Update(func(s *ProviderUpsert) {
+		s.UpdateName()
+	})
+}
+
+// SetKind sets the "kind" field.
+func (u *ProviderUpsertBulk) SetKind(v provider.Kind) *ProviderUpsertBulk {
+	return u.Update(func(s *ProviderUpsert) {
+		s.SetKind(v)
+	})
+}
+
+// UpdateKind sets the "kind" field to the value that was provided on create.
+func (u *ProviderUpsertBulk) UpdateKind() *ProviderUpsertBulk {
+	return u.Update(func(s *ProviderUpsert) {
+		s.UpdateKind()
+	})
+}
+
+// SetBaseURL sets the "base_url" field.
+func (u *ProviderUpsertBulk) SetBaseURL(v string) *ProviderUpsertBulk {
+	return u.Update(func(s *ProviderUpsert) {
+		s.SetBaseURL(v)
+	})
+}
+
+// UpdateBaseURL sets the "base_url" field to the value that was provided on create.
+func (u *ProviderUpsertBulk) UpdateBaseURL() *ProviderUpsertBulk {
+	return u.Update(func(s *ProviderUpsert) {
+		s.UpdateBaseURL()
+	})
+}
+
+// SetEnabled sets the "enabled" field.
+func (u *ProviderUpsertBulk) SetEnabled(v bool) *ProviderUpsertBulk {
+	return u.Update(func(s *ProviderUpsert) {
+		s.SetEnabled(v)
+	})
+}
+
+// UpdateEnabled sets the "enabled" field to the value that was provided on create.
+func (u *ProviderUpsertBulk) UpdateEnabled() *ProviderUpsertBulk {
+	return u.Update(func(s *ProviderUpsert) {
+		s.UpdateEnabled()
+	})
+}
+
+// SetModels sets the "models" field.
+func (u *ProviderUpsertBulk) SetModels(v []string) *ProviderUpsertBulk {
+	return u.Update(func(s *ProviderUpsert) {
+		s.SetModels(v)
+	})
+}
+
+// UpdateModels sets the "models" field to the value that was provided on create.
+func (u *ProviderUpsertBulk) UpdateModels() *ProviderUpsertBulk {
+	return u.Update(func(s *ProviderUpsert) {
+		s.UpdateModels()
+	})
+}
+
+// ClearModels clears the value of the "models" field.
+func (u *ProviderUpsertBulk) ClearModels() *ProviderUpsertBulk {
+	return u.Update(func(s *ProviderUpsert) {
+		s.ClearModels()
+	})
+}
+
+// SetCacheAffinitySeconds sets the "cache_affinity_seconds" field.
+func (u *ProviderUpsertBulk) SetCacheAffinitySeconds(v int) *ProviderUpsertBulk {
+	return u.Update(func(s *ProviderUpsert) {
+		s.SetCacheAffinitySeconds(v)
+	})
+}
+
+// AddCacheAffinitySeconds adds v to the "cache_affinity_seconds" field.
+func (u *ProviderUpsertBulk) AddCacheAffinitySeconds(v int) *ProviderUpsertBulk {
+	return u.Update(func(s *ProviderUpsert) {
+		s.AddCacheAffinitySeconds(v)
+	})
+}
+
+// UpdateCacheAffinitySeconds sets the "cache_affinity_seconds" field to the value that was provided on create.
+func (u *ProviderUpsertBulk) UpdateCacheAffinitySeconds() *ProviderUpsertBulk {
+	return u.Update(func(s *ProviderUpsert) {
+		s.UpdateCacheAffinitySeconds()
+	})
+}
+
+// SetMaxInFlight sets the "max_in_flight" field.
+func (u *ProviderUpsertBulk) SetMaxInFlight(v int) *ProviderUpsertBulk {
+	return u.Update(func(s *ProviderUpsert) {
+		s.SetMaxInFlight(v)
+	})
+}
+
+// AddMaxInFlight adds v to the "max_in_flight" field.
+func (u *ProviderUpsertBulk) AddMaxInFlight(v int) *ProviderUpsertBulk {
+	return u.Update(func(s *ProviderUpsert) {
+		s.AddMaxInFlight(v)
+	})
+}
+
+// UpdateMaxInFlight sets the "max_in_flight" field to the value that was provided on create.
+func (u *ProviderUpsertBulk) UpdateMaxInFlight() *ProviderUpsertBulk {
+	return u.Update(func(s *ProviderUpsert) {
+		s.UpdateMaxInFlight()
+	})
+}
+
+// ClearMaxInFlight clears the value of the "max_in_flight" field.
+func (u *ProviderUpsertBulk) ClearMaxInFlight() *ProviderUpsertBulk {
+	return u.Update(func(s *ProviderUpsert) {
+		s.ClearMaxInFlight()
+	})
+}
+
+// SetUpdatedAt sets the "updated_at" field.
+func (u *ProviderUpsertBulk) SetUpdatedAt(v time.Time) *ProviderUpsertBulk {
+	return u.Update(func(s *ProviderUpsert) {
+		s.SetUpdatedAt(v)
+	})
+}
+
+// UpdateUpdatedAt sets the "updated_at" field to the value that was provided on create.
+func (u *ProviderUpsertBulk) UpdateUpdatedAt() *ProviderUpsertBulk {
+	return u.Update(func(s *ProviderUpsert) {
+		s.UpdateUpdatedAt()
+	})
+}
+
+// Exec executes the query.
+func (u *ProviderUpsertBulk) Exec(ctx context.Context) error {
+	if u.create.err != nil {
+		return u.create.err
+	}
+	for i, b := range u.create.builders {
+		if len(b.conflict) != 0 {
+			return fmt.Errorf("ent: OnConflict was set for builder %d. Set it on the ProviderCreateBulk instead", i)
+		}
+	}
+	if len(u.create.conflict) == 0 {
+		return errors.New("ent: missing options for ProviderCreateBulk.OnConflict")
+	}
+	return u.create.Exec(ctx)
+}
+
+// ExecX is like Exec, but panics if an error occurs.
+func (u *ProviderUpsertBulk) ExecX(ctx context.Context) {
+	if err := u.create.Exec(ctx); err != nil {
 		panic(err)
 	}
 }

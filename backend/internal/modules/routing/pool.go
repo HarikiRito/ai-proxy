@@ -8,8 +8,6 @@ import (
 	"github.com/HarikiRito/ai-proxy/backend/internal/modules/virtualmodels"
 )
 
-const pinSweepTicks = 30
-
 type lease struct {
 	providerID string
 	keyID      string
@@ -114,15 +112,12 @@ func (e *Engine) cool(keyID string, d time.Duration) {
 func (e *Engine) Watch(ctx context.Context) {
 	t := time.NewTicker(sweepEvery)
 	defer t.Stop()
-	for tick := 1; ; tick++ {
+	for {
 		select {
 		case <-ctx.Done():
 			return
 		case <-t.C:
 			e.sweep()
-			if tick%pinSweepTicks == 0 {
-				e.pins.evict(e.now())
-			}
 		}
 	}
 }
@@ -147,8 +142,11 @@ func (r *request) pick() (attempt, outlook, bool) {
 		if len(cands) == 0 {
 			continue
 		}
-		c := cands[e.choose(r.model.Strategy, t, cands)]
-		k := e.chooseKey(c.keys)
+		c, k, ok := r.preferStale(cands)
+		if !ok {
+			c = cands[e.choose(r.model.Strategy, t, cands)]
+			k = e.chooseKey(c.keys)
+		}
 		return attempt{lease: e.take(c.t.provider.ID, k.ID, r.ttl), key: k, t: c.t}, out, true
 	}
 	return attempt{}, out, false
