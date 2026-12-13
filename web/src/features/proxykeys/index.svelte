@@ -5,9 +5,12 @@
 	import * as Dialog from '#src/components/ui/dialog/index.js';
 	import { Input } from '#src/components/ui/input/index.js';
 	import { Label } from '#src/components/ui/label/index.js';
+	import * as Card from '#src/components/ui/card/index.js';
 	import * as Table from '#src/components/ui/table/index.js';
 	import { Textarea } from '#src/components/ui/textarea/index.js';
 	import { AUTH_FETCH_KEY } from '#src/features/auth/auth.svelte.js';
+	import { baseUrls, curlExample } from './connect';
+	import CopyField from './copy-field.svelte';
 	import {
 		createProxyKeysStore,
 		parseModels,
@@ -55,11 +58,25 @@
 		}
 	}
 
+	const origin = window.location.origin;
+	const urls = baseUrls(origin);
+
 	const formatTime = (iso: string | null) => (iso ? new Date(iso).toLocaleString() : 'never');
 </script>
 
 <div class="flex flex-col gap-6">
 	<h1 class="text-2xl font-bold tracking-tight">Proxy keys</h1>
+
+	<Card.Root>
+		<Card.Header>
+			<Card.Title>Connect</Card.Title>
+		</Card.Header>
+		<Card.Content class="flex flex-col gap-3">
+			<CopyField label="OpenAI base URL" value={urls.openai} />
+			<CopyField label="Anthropic base URL" value={urls.anthropic} />
+			<CopyField label="curl" value={curlExample(origin)} />
+		</Card.Content>
+	</Card.Root>
 
 	<form class="flex flex-col gap-4" onsubmit={create}>
 		<div class="flex flex-col gap-2">
@@ -140,6 +157,10 @@
 		<code class="rounded bg-muted p-2 text-sm break-all" data-testid="proxykey-secret">
 			{store.revealed?.secret}
 		</code>
+		{#if store.revealed}
+			<CopyField label="OpenAI base URL" value={urls.openai} />
+			<CopyField label="curl" value={curlExample(origin, store.revealed.secret)} />
+		{/if}
 		{#if store.error}
 			<p class="text-sm text-destructive">{store.error}</p>
 		{/if}

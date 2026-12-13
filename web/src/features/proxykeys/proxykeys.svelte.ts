@@ -1,3 +1,5 @@
+import { browserClipboard, type Clipboard, copyText } from './connect';
+
 export interface ProxyKey {
 	id: string;
 	name: string;
@@ -14,9 +16,6 @@ export interface Revealed {
 }
 
 export type AuthFetch = (input: RequestInfo | URL, init?: RequestInit) => Promise<Response>;
-export interface Clipboard {
-	writeText: (text: string) => Promise<void>;
-}
 
 interface GraphQLBody {
 	data?: Record<string, unknown>;
@@ -46,7 +45,7 @@ export const parseModels = (text: string): string[] =>
 
 export function createProxyKeysStore(
 	authFetch: AuthFetch = (input, init) => fetch(input, init),
-	clipboard: Clipboard = { writeText: (text) => navigator.clipboard.writeText(text) }
+	clipboard: Clipboard = browserClipboard
 ) {
 	let keys = $state<ProxyKey[]>([]);
 	let error = $state('');
@@ -107,11 +106,7 @@ export function createProxyKeysStore(
 
 	async function copy(): Promise<boolean> {
 		if (!revealed) return false;
-		const secret = revealed.secret;
-		copied = await Promise.resolve()
-			.then(() => clipboard.writeText(secret))
-			.then(() => true)
-			.catch(() => false);
+		copied = await copyText(clipboard, revealed.secret);
 		error = copied ? '' : COPY_FAILED;
 		return copied;
 	}
