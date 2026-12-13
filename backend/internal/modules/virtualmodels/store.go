@@ -152,7 +152,7 @@ func createTiers(ctx context.Context, tx *ent.Tx, modelID uuid.UUID, tiers []Tie
 				return errNotFound
 			}
 			if err := tx.VirtualModelEntry.Create().
-				SetTierID(row.ID).SetProviderID(providerID).SetModel(e.Model).SetWeight(e.Weight).
+				SetTierID(row.ID).SetProviderID(providerID).SetModel(e.Model).SetWeight(e.Weight).SetDropParams(e.DropParams).
 				Exec(ctx); err != nil {
 				return err
 			}
@@ -178,7 +178,7 @@ func toModel(row *ent.VirtualModel) Model {
 	for i, t := range row.Edges.Tiers {
 		tier := Tier{Priority: t.Priority, Entries: make([]Entry, len(t.Edges.Entries))}
 		for j, e := range t.Edges.Entries {
-			tier.Entries[j] = Entry{ID: e.ID.String(), ProviderID: e.ProviderID.String(), Model: e.Model, Weight: e.Weight}
+			tier.Entries[j] = Entry{ID: e.ID.String(), ProviderID: e.ProviderID.String(), Model: e.Model, Weight: e.Weight, DropParams: append([]string{}, e.DropParams...)}
 		}
 		m.Tiers[i] = tier
 	}

@@ -190,6 +190,7 @@ var (
 		{Name: "provider_id", Type: field.TypeUUID},
 		{Name: "model", Type: field.TypeString},
 		{Name: "weight", Type: field.TypeInt, Default: 1},
+		{Name: "drop_params", Type: field.TypeJSON, Nullable: true},
 		{Name: "virtual_model_tier_entries", Type: field.TypeUUID},
 	}
 	// VirtualmodelsEntriesTable holds the schema information for the "virtualmodels_entries" table.
@@ -200,7 +201,7 @@ var (
 		ForeignKeys: []*schema.ForeignKey{
 			{
 				Symbol:     "virtualmodels_entries_virtualmodels_tiers_entries",
-				Columns:    []*schema.Column{VirtualmodelsEntriesColumns[4]},
+				Columns:    []*schema.Column{VirtualmodelsEntriesColumns[5]},
 				RefColumns: []*schema.Column{VirtualmodelsTiersColumns[0]},
 				OnDelete:   schema.Cascade,
 			},
@@ -214,7 +215,7 @@ var (
 			{
 				Name:    "virtualmodelentry_provider_id_model_virtual_model_tier_entries",
 				Unique:  true,
-				Columns: []*schema.Column{VirtualmodelsEntriesColumns[1], VirtualmodelsEntriesColumns[2], VirtualmodelsEntriesColumns[4]},
+				Columns: []*schema.Column{VirtualmodelsEntriesColumns[1], VirtualmodelsEntriesColumns[2], VirtualmodelsEntriesColumns[5]},
 			},
 		},
 	}

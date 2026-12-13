@@ -43,6 +43,7 @@ type ProviderInfo struct {
 	Name    string
 	Kind    string
 	Enabled bool
+	Models  []string // the provider's known models; empty = unknown, not checked
 }
 
 // ProviderDirectory is implemented by the composition root; unknown ids are absent from the result.
@@ -78,6 +79,7 @@ type Entry struct {
 	ProviderName string
 	Model        string
 	Weight       int
+	DropParams   []string // top-level request body fields removed before sending to this entry
 	Status       Status
 }
 
@@ -85,6 +87,7 @@ type EntryInput struct {
 	ProviderID string
 	Model      string
 	Weight     int
+	DropParams []string
 }
 
 type TierInput struct {
@@ -221,6 +224,11 @@ func normalizeEntries(tierNo int, in []EntryInput) ([]EntryInput, error) {
 	seen := map[[2]string]bool{}
 	for i, e := range in {
 		e.ProviderID, e.Model = strings.TrimSpace(e.ProviderID), strings.TrimSpace(e.Model)
+		drop, err := normalizeDropParams(e.DropParams)
+		if err != nil {
+			return nil, userError(fmt.Sprintf("tier %d: %v", tierNo, err))
+		}
+		e.DropParams = drop
 		switch {
 		case e.ProviderID == "":
 			return nil, userError(fmt.Sprintf("tier %d: provider is required", tierNo))
@@ -237,7 +245,38 @@ func normalizeEntries(tierNo int, in []EntryInput) ([]EntryInput, error) {
 	return out, nil
 }
 
-// checkProviders requires every entry's provider to exist, be enabled and fit the kind.
+const (
+	maxDropParams   = 20
+	maxDropParamLen = 64
+)
+
+// reservedParams are the body fields the proxy itself needs.
+var reservedParams = []string{"model", "messages", "input", "prompt", "stream"}
+
+// normalizeDropParams trims and dedupes names; it never returns nil.
+func normalizeDropParams(in []string) ([]string, error) {
+	out := make([]string, 0, len(in))
+	for _, n := range in {
+		n = strings.TrimSpace(n)
+		switch {
+		case n == "":
+			return nil, errors.New("dropped param names must not be blank")
+		case len(n) > maxDropParamLen:
+			return nil, fmt.Errorf("dropped param %q is longer than %d characters", n, maxDropParamLen)
+		case slices.Contains(reservedParams, n):
+			return nil, fmt.Errorf("param %q cannot be dropped", n)
+		case slices.Contains(out, n):
+			continue
+		}
+		out = append(out, n)
+	}
+	if len(out) > maxDropParams {
+		return nil, fmt.Errorf("at most %d dropped params per entry", maxDropParams)
+	}
+	return out, nil
+}
+
+// checkProviders requires every entry's provider to exist, be enabled, fit the kind and list the entry's model.
 func (s *Service) checkProviders(ctx context.Context, kind Kind, tiers []TierInput) error {
 	var ids []string
 	for _, t := range tiers {
@@ -249,10 +288,15 @@ func (s *Service) checkProviders(ctx context.Context, kind Kind, tiers []TierInp
 	if err != nil {
 		return err
 	}
-	for _, id := range ids {
-		info, found := infos[id]
-		if msg := saveProblem(statusOf(kind, info, found), info); msg != "" {
-			return userError(msg)
+	for _, t := range tiers {
+		for _, e := range t.Entries {
+			info, found := infos[e.ProviderID]
+			if msg := saveProblem(statusOf(kind, info, found), info); msg != "" {
+				return userError(msg)
+			}
+			if len(info.Models) > 0 && !slices.Contains(info.Models, e.Model) {
+				return userError(fmt.Sprintf("model %q is not in provider %q models", e.Model, info.Name))
+			}
 		}
 	}
 	return nil

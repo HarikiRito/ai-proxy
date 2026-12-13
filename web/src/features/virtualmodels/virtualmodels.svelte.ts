@@ -33,6 +33,7 @@ export interface ModelEntry {
 	providerName: string;
 	model: string;
 	weight: number;
+	dropParams: string[];
 	status: EntryStatus;
 }
 
@@ -60,6 +61,7 @@ export interface DraftEntry {
 	providerId: string;
 	model: string;
 	weight: number;
+	dropParams: string; // comma separated, parsed on submit so typing is not reformatted
 }
 export interface DraftTier {
 	entries: DraftEntry[];
@@ -84,7 +86,7 @@ const HTTP_ERRORS: Record<number, string> = { 401: 'Signed out', 403: 'Access de
 const TRANSCRIPTION_PROVIDER_KIND = 'openai_compatible';
 
 const LIST_QUERY = `{ virtualModels { id name kind strategy cacheAffinity createdAt updatedAt
-  tiers { priority entries { id providerId providerName model weight status } } }
+  tiers { priority entries { id providerId providerName model weight dropParams status } } }
   providers { id name kind models enabled cacheAffinitySeconds } }`;
 
 const MUTATIONS = {
@@ -95,7 +97,7 @@ const MUTATIONS = {
 	deleteVirtualModel: 'mutation($id: ID!) { deleteVirtualModel(id: $id) }'
 } as const;
 
-const blankEntry = (): DraftEntry => ({ providerId: '', model: '', weight: 1 });
+const blankEntry = (): DraftEntry => ({ providerId: '', model: '', weight: 1, dropParams: '' });
 const blankTier = (): DraftTier => ({ entries: [blankEntry()] });
 
 const emptyDraft = (): Draft => ({
@@ -138,6 +140,14 @@ export const updateEntry = (
 		entries: t.entries.map((e, i) => (i === entryIndex ? { ...e, ...patch } : e))
 	}));
 
+export const parseDropParams = (text: string): string[] =>
+	text
+		.split(',')
+		.map((s) => s.trim())
+		.filter((s, i, all) => s && all.indexOf(s) === i);
+
+export const formatDropParams = (names: string[]): string => names.join(', ');
+
 export const modelSuggestions = (providers: ProviderOption[], providerId: string): string[] =>
 	providers.find((p) => p.id === providerId)?.models ?? [];
 
@@ -168,13 +178,24 @@ export const draftFromModel = (m: VirtualModel): Draft => ({
 	strategy: m.strategy,
 	cacheAffinity: m.cacheAffinity,
 	tiers: m.tiers.map((t) => ({
-		entries: t.entries.map((e) => ({ providerId: e.providerId, model: e.model, weight: e.weight }))
+		entries: t.entries.map((e) => ({
+			providerId: e.providerId,
+			model: e.model,
+			weight: e.weight,
+			dropParams: formatDropParams(e.dropParams)
+		}))
 	}))
 });
 
 // Names are immutable, so the update input never carries one.
 export function toInput(draft: Draft, editing: boolean) {
-	const { name, ...settings } = draft;
+	const { name, ...rest } = draft;
+	const settings = {
+		...rest,
+		tiers: rest.tiers.map((t) => ({
+			entries: t.entries.map((e) => ({ ...e, dropParams: parseDropParams(e.dropParams) }))
+		}))
+	};
 	return editing ? settings : { name, ...settings };
 }
 

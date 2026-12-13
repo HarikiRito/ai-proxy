@@ -83,6 +83,7 @@ func (VirtualModelEntry) Fields() []ent.Field {
 		field.UUID("provider_id", uuid.UUID{}),
 		field.String("model").NotEmpty(),
 		field.Int("weight").Default(1).Positive(),
+		field.JSON("drop_params", []string{}).Optional(),
 	}
 }
 

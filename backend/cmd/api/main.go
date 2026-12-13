@@ -141,7 +141,7 @@ func (d providerDirectory) ProviderInfo(ctx context.Context, ids []string) (map[
 	}
 	out := make(map[string]virtualmodels.ProviderInfo, len(found))
 	for id, p := range found {
-		out[id] = virtualmodels.ProviderInfo{Name: p.Name, Kind: string(p.Kind), Enabled: p.Enabled}
+		out[id] = virtualmodels.ProviderInfo{Name: p.Name, Kind: string(p.Kind), Enabled: p.Enabled, Models: p.Models}
 	}
 	return out, nil
 }

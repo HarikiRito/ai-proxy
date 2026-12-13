@@ -9,6 +9,7 @@ import (
 
 	"entgo.io/ent/dialect/sql"
 	"entgo.io/ent/dialect/sql/sqlgraph"
+	"entgo.io/ent/dialect/sql/sqljson"
 	"entgo.io/ent/schema/field"
 	"github.com/HarikiRito/ai-proxy/backend/internal/ent/predicate"
 	"github.com/HarikiRito/ai-proxy/backend/internal/ent/virtualmodelentry"
@@ -76,6 +77,24 @@ func (_u *VirtualModelEntryUpdate) SetNillableWeight(v *int) *VirtualModelEntryU
 // AddWeight adds value to the "weight" field.
 func (_u *VirtualModelEntryUpdate) AddWeight(v int) *VirtualModelEntryUpdate {
 	_u.mutation.AddWeight(v)
+	return _u
+}
+
+// SetDropParams sets the "drop_params" field.
+func (_u *VirtualModelEntryUpdate) SetDropParams(v []string) *VirtualModelEntryUpdate {
+	_u.mutation.SetDropParams(v)
+	return _u
+}
+
+// AppendDropParams appends value to the "drop_params" field.
+func (_u *VirtualModelEntryUpdate) AppendDropParams(v []string) *VirtualModelEntryUpdate {
+	_u.mutation.AppendDropParams(v)
+	return _u
+}
+
+// ClearDropParams clears the value of the "drop_params" field.
+func (_u *VirtualModelEntryUpdate) ClearDropParams() *VirtualModelEntryUpdate {
+	_u.mutation.ClearDropParams()
 	return _u
 }
 
@@ -176,6 +195,17 @@ func (_u *VirtualModelEntryUpdate) sqlSave(ctx context.Context) (_node int, err 
 	if value, ok := _u.mutation.AddedWeight(); ok {
 		_spec.AddField(virtualmodelentry.FieldWeight, field.TypeInt, value)
 	}
+	if value, ok := _u.mutation.DropParams(); ok {
+		_spec.SetField(virtualmodelentry.FieldDropParams, field.TypeJSON, value)
+	}
+	if value, ok := _u.mutation.AppendedDropParams(); ok {
+		_spec.AddModifier(func(u *sql.UpdateBuilder) {
+			sqljson.Append(u, virtualmodelentry.FieldDropParams, value)
+		})
+	}
+	if _u.mutation.DropParamsCleared() {
+		_spec.ClearField(virtualmodelentry.FieldDropParams, field.TypeJSON)
+	}
 	if _u.mutation.TierCleared() {
 		edge := &sqlgraph.EdgeSpec{
 			Rel:     sqlgraph.M2O,
@@ -273,6 +303,24 @@ func (_u *VirtualModelEntryUpdateOne) SetNillableWeight(v *int) *VirtualModelEnt
 // AddWeight adds value to the "weight" field.
 func (_u *VirtualModelEntryUpdateOne) AddWeight(v int) *VirtualModelEntryUpdateOne {
 	_u.mutation.AddWeight(v)
+	return _u
+}
+
+// SetDropParams sets the "drop_params" field.
+func (_u *VirtualModelEntryUpdateOne) SetDropParams(v []string) *VirtualModelEntryUpdateOne {
+	_u.mutation.SetDropParams(v)
+	return _u
+}
+
+// AppendDropParams appends value to the "drop_params" field.
+func (_u *VirtualModelEntryUpdateOne) AppendDropParams(v []string) *VirtualModelEntryUpdateOne {
+	_u.mutation.AppendDropParams(v)
+	return _u
+}
+
+// ClearDropParams clears the value of the "drop_params" field.
+func (_u *VirtualModelEntryUpdateOne) ClearDropParams() *VirtualModelEntryUpdateOne {
+	_u.mutation.ClearDropParams()
 	return _u
 }
 
@@ -402,6 +450,17 @@ func (_u *VirtualModelEntryUpdateOne) sqlSave(ctx context.Context) (_node *Virtu
 	}
 	if value, ok := _u.mutation.AddedWeight(); ok {
 		_spec.AddField(virtualmodelentry.FieldWeight, field.TypeInt, value)
+	}
+	if value, ok := _u.mutation.DropParams(); ok {
+		_spec.SetField(virtualmodelentry.FieldDropParams, field.TypeJSON, value)
+	}
+	if value, ok := _u.mutation.AppendedDropParams(); ok {
+		_spec.AddModifier(func(u *sql.UpdateBuilder) {
+			sqljson.Append(u, virtualmodelentry.FieldDropParams, value)
+		})
+	}
+	if _u.mutation.DropParamsCleared() {
+		_spec.ClearField(virtualmodelentry.FieldDropParams, field.TypeJSON)
 	}
 	if _u.mutation.TierCleared() {
 		edge := &sqlgraph.EdgeSpec{

@@ -78,6 +78,11 @@
 								<span class="font-medium">{entry.providerName || 'Unknown provider'}</span>
 								<code class="break-all text-muted-foreground">{entry.model}</code>
 								<span>weight {entry.weight}</span>
+								{#if entry.dropParams.length}
+									<Badge variant="outline" class="h-auto break-all whitespace-normal">
+										drops {entry.dropParams.join(', ')}
+									</Badge>
+								{/if}
 								{#if entry.status !== 'ok'}
 									<Badge variant="destructive" title={STATUS_REASONS[entry.status]}>
 										{STATUS_REASONS[entry.status]}

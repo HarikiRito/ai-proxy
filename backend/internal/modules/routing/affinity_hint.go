@@ -50,7 +50,8 @@ func (r *request) body(a attempt) ([]byte, string) {
 	f, v, hinted := r.hint(a)
 	hinted = hinted && f.body != ""
 	inject := r.injectUsage(a)
-	if !hinted && !inject {
+	drop := r.dropParams(a)
+	if !hinted && !inject && len(drop) == 0 {
 		return r.pl.build(a.t.entry.Model, a.t.provider.Kind)
 	}
 	b := maps.Clone(r.pl.body)
@@ -60,5 +61,16 @@ func (r *request) body(a attempt) ([]byte, string) {
 	if inject {
 		b["stream_options"] = withIncludeUsage(b["stream_options"])
 	}
+	for _, k := range drop {
+		delete(b, k)
+	}
 	return withModel(b, a.t.entry.Model), "application/json"
+}
+
+// dropParams is the entry's field list, only for bodies re-emitted as is (not translated, not multipart).
+func (r *request) dropParams(a attempt) []string {
+	if r.pl.body == nil || r.pl.chat != nil && claudeShaped(a.t.provider.Kind) {
+		return nil
+	}
+	return a.t.entry.DropParams
 }
