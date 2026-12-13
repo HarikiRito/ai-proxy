@@ -11,33 +11,25 @@
 | `OWNER_EMAIL` | yes | only email allowed into the admin UI, verified in WorkOS |
 | `MASTER_KEY` | yes | base64 of 32 bytes: `openssl rand -base64 32`. Encrypts provider keys at rest |
 | `WORKOS_DEV_MODE` | no | `true` or `false` (anything else fails startup), default `false`. `true` stores the refresh token in localStorage; needed unless a same-site custom auth domain exists |
-| `IMAGE_TAG` | yes | git sha printed by `scripts/build-push.sh`; compose pulls `ai-proxy:<sha>` from the zot registry, never builds |
-| `REGISTRY` | no | default `container.harikidev.win` (anonymous pull off: deploy host needs `docker login`) |
+| `IMAGE_TAG` | no | image tag, default `local`; compose builds `ai-proxy:<tag>` from the repo on the deploy host |
 | `PORT` | no | listen port, default `8080`; compose sets `8080` |
 | `CORS_ORIGINS` | no | comma separated allowed origins; compose does not pass it, so the SPA is same-origin only |
 | `DEBUG` | no | `true` for debug logging, default `false`; compose does not pass it |
 
 The api exits at startup if a required var is missing.
 
-## Dokploy
+## Dokploy (h-wsl)
 
-1. Create a Compose app from this repository, branch `main`, compose path `docker-compose.yml`.
-2. Autodeploy off. Images are not built by Dokploy; a push does not produce a new image.
+1. Create a Compose app from this repository, branch `main`, compose path `docker-compose.yml`, server `h-wsl`.
+2. Autodeploy on: a push to `main` builds and deploys `api` from the repo.
 3. Set the env vars above in the app's Environment tab.
-4. Domain: service `api`, port `8080`, HTTPS on.
+4. Domain: service `api`, port `8080`, host `ai-proxy-hpc.harikidev.win`, HTTPS off (TLS ends at Cloudflare), see `my-dokploy`.
 
-## Images (zot registry)
+## Images
 
-Never build on the deploy host. Images are built on `h-wsl` (linux/amd64) and pushed to `container.harikidev.win` (zot, R2-backed, anonymous pull off).
+Built by the deploy host from the repo (`docker compose up --build`). No registry.
 
-1. `scripts/build-push.sh staging [git-sha]` (default HEAD). Pushes `ai-proxy:<sha>` and `staging-latest` tags. Prints `IMAGE_TAG=<sha> DEPLOY_ENV=staging`.
-2. Dokploy Environment: set `IMAGE_TAG=<sha>`.
-3. Deploy.
-4. Retention: only the latest build per repo is kept; tags older than 24h are auto-deleted (kept: `*-latest`, `production`, `staging`, `latest`). Redeploying an older sha tag fails: rebuild. No rollback by design.
-
-Creds: 1Password item `nlsnuiubtnqzjneo3n7afapqcq` (`Zot registry (public) push/pull`, vault Dev). Deploy host: `docker login container.harikidev.win` with the pull creds.
-
-Local build (no registry): `IMAGE_TAG=local docker compose -f docker-compose.yml -f docker-compose.build.yml up -d --build --wait`.
+Local build: `docker compose up -d --build --wait`.
 
 ## OpenCode Go
 

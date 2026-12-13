@@ -17,7 +17,8 @@ services:
         condition: service_completed_successfully
 
   api:
-    image: ${REGISTRY:-container.harikidev.win}/ai-proxy:${IMAGE_TAG:?set IMAGE_TAG}
+    build: .
+    image: ai-proxy:${IMAGE_TAG:-local}
     restart: unless-stopped
     environment:
       PORT: "8080"
