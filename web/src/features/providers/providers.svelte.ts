@@ -1,3 +1,4 @@
+import { SvelteURL } from 'svelte/reactivity';
 import { type ModelsDevPreset, presetModelIds } from '#src/features/modelsdev/modelsdev.svelte.js';
 import {
 	ANTHROPIC_CACHE_AFFINITY_SECONDS,
@@ -83,6 +84,15 @@ export const parseModels = (text: string): string[] =>
 		.split('\n')
 		.map((line) => line.trim())
 		.filter((line, i, all) => line && all.indexOf(line) === i);
+
+// OpenCode caches per session and per account, so a second key on one provider splits the cache.
+export const opencodeKeysNote = (baseUrl: string, keyCount: number): string | null => {
+	const host = URL.canParse(baseUrl) ? new SvelteURL(baseUrl).hostname.toLowerCase() : '';
+	const opencode = host === 'opencode.ai' || host.endsWith('.opencode.ai');
+	return opencode && keyCount > 1
+		? 'OpenCode caches per session and per account: a conversation that moves to another key starts with a cold cache.'
+		: null;
+};
 
 export const capacityOf = (keys: Pick<ProviderKey, 'enabled' | 'maxInFlight'>[]): number =>
 	keys.filter((k) => k.enabled).reduce((sum, k) => sum + k.maxInFlight, 0);

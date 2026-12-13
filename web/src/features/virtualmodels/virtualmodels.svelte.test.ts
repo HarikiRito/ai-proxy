@@ -2,6 +2,7 @@ import { describe, expect, it, vi } from 'vitest';
 import {
 	addEntry,
 	addTier,
+	affinityWarning,
 	createVirtualModelsStore,
 	type DraftTier,
 	draftFromModel,
@@ -27,21 +28,24 @@ const providers: ProviderOption[] = [
 		name: 'openai',
 		kind: 'openai_compatible',
 		models: ['m1'],
-		enabled: true
+		enabled: true,
+		cacheAffinitySeconds: 0
 	},
 	{
 		id: 'p2',
 		name: 'claude',
 		kind: 'anthropic',
 		models: ['m1'],
-		enabled: true
+		enabled: true,
+		cacheAffinitySeconds: 0
 	},
 	{
 		id: 'p4',
 		name: 'sleepy',
 		kind: 'openai_compatible',
 		models: ['m1'],
-		enabled: false
+		enabled: false,
+		cacheAffinitySeconds: 0
 	}
 ];
 
@@ -289,5 +293,19 @@ describe('modelSuggestions', () => {
 
 	it('suggests nothing for an unknown provider', () => {
 		expect(modelSuggestions(providers, 'nope')).toEqual([]);
+	});
+});
+
+describe('affinityWarning', () => {
+	const provs = [
+		{ ...providers[0], cacheAffinitySeconds: 600 },
+		{ ...providers[1], cacheAffinitySeconds: 0 }
+	];
+	it('warns only with affinity on, several targets and a lock lifetime', () => {
+		expect(affinityWarning(true, ['p1', 'p1'], provs)).toContain('2 targets');
+		expect(affinityWarning(true, ['p1', 'p1'], provs)).toContain('600s');
+		expect(affinityWarning(false, ['p1', 'p1'], provs)).toBeNull();
+		expect(affinityWarning(true, ['p1', ''], provs)).toBeNull();
+		expect(affinityWarning(true, ['p2', 'p2'], provs)).toBeNull();
 	});
 });
