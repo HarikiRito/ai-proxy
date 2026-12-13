@@ -51,6 +51,7 @@ type UsageTotal {
   cacheReadTokens: Int!
   cacheCreationTokens: Int!
   errors: Int!
+  affinityBreaks: Int!
 }
 
 extend type Query {
