@@ -9,6 +9,6 @@
 	});
 </script>
 
-<p class="text-sm text-muted-foreground">
+<p class="p-6 text-sm text-muted-foreground">
 	{auth.status === 'error' ? 'Sign-in failed. Try again.' : 'Signing you in...'}
 </p>

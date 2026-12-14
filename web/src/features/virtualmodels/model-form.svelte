@@ -44,7 +44,7 @@
 <Dialog.Root bind:open onOpenChange={(o) => !o && store.resetDraft()}>
 	<Dialog.Content class="max-h-[90vh] overflow-y-auto sm:max-w-2xl">
 		<Dialog.Header>
-			<Dialog.Title>{store.editingId ? 'Edit virtual model' : 'Add virtual model'}</Dialog.Title>
+			<Dialog.Title>{store.editingId ? 'Edit virtual model' : 'New virtual model'}</Dialog.Title>
 			<Dialog.Description>
 				Tiers are tried in order; entries inside a tier share load by the chosen strategy.
 			</Dialog.Description>
@@ -106,20 +106,28 @@
 			{/if}
 
 			{#each store.draft.tiers as tier, ti (ti)}
-				<div class="flex flex-col gap-2 rounded-md border p-3">
+				<div class="flex flex-col gap-2 rounded-lg border p-3">
 					<div class="flex flex-wrap items-center gap-2">
-						<span class="text-sm font-medium">Tier {ti + 1}</span>
+						<span class="text-sm font-semibold">Tier {ti + 1}</span>
+						<Switch
+							checked={tier.enabled}
+							aria-label="Tier {ti + 1} enabled"
+							onCheckedChange={(enabled) => store.setDraftTierEnabled(ti, enabled)}
+						/>
+						{#if !tier.enabled}
+							<Badge variant="secondary">Disabled</Badge>
+						{/if}
 						<span class="ml-auto"></span>
 						<Button
 							type="button"
-							variant="outline"
+							variant="ghost"
 							size="sm"
 							disabled={ti === 0}
 							onclick={() => store.moveTier(ti, 'up')}>Up</Button
 						>
 						<Button
 							type="button"
-							variant="outline"
+							variant="ghost"
 							size="sm"
 							disabled={ti === store.draft.tiers.length - 1}
 							onclick={() => store.moveTier(ti, 'down')}>Down</Button

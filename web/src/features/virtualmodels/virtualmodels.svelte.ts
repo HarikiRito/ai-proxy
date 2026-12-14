@@ -43,7 +43,7 @@ export interface VirtualModel {
 	kind: Kind;
 	strategy: Strategy;
 	cacheAffinity: boolean;
-	tiers: { priority: number; entries: ModelEntry[] }[];
+	tiers: { priority: number; enabled: boolean; entries: ModelEntry[] }[];
 	createdAt: string;
 	updatedAt: string;
 }
@@ -64,6 +64,7 @@ export interface DraftEntry {
 	dropParams: string; // comma separated, parsed on submit so typing is not reformatted
 }
 export interface DraftTier {
+	enabled: boolean;
 	entries: DraftEntry[];
 }
 export interface Draft {
@@ -86,7 +87,7 @@ const HTTP_ERRORS: Record<number, string> = { 401: 'Signed out', 403: 'Access de
 const TRANSCRIPTION_PROVIDER_KIND = 'openai_compatible';
 
 const LIST_QUERY = `{ virtualModels { id name kind strategy cacheAffinity createdAt updatedAt
-  tiers { priority entries { id providerId providerName model weight dropParams status } } }
+  tiers { priority enabled entries { id providerId providerName model weight dropParams status } } }
   providers { id name kind models enabled cacheAffinitySeconds } }`;
 
 const MUTATIONS = {
@@ -94,11 +95,13 @@ const MUTATIONS = {
 		'mutation($input: CreateVirtualModelInput!) { createVirtualModel(input: $input) { id } }',
 	updateVirtualModel:
 		'mutation($id: ID!, $input: UpdateVirtualModelInput!) { updateVirtualModel(id: $id, input: $input) { id } }',
-	deleteVirtualModel: 'mutation($id: ID!) { deleteVirtualModel(id: $id) }'
+	deleteVirtualModel: 'mutation($id: ID!) { deleteVirtualModel(id: $id) }',
+	setVirtualModelTierEnabled:
+		'mutation($id: ID!, $priority: Int!, $enabled: Boolean!) { setVirtualModelTierEnabled(id: $id, priority: $priority, enabled: $enabled) { id } }'
 } as const;
 
 const blankEntry = (): DraftEntry => ({ providerId: '', model: '', weight: 1, dropParams: '' });
-const blankTier = (): DraftTier => ({ entries: [blankEntry()] });
+const blankTier = (): DraftTier => ({ enabled: true, entries: [blankEntry()] });
 
 const emptyDraft = (): Draft => ({
 	name: '',
@@ -125,10 +128,13 @@ export function moveTier(tiers: DraftTier[], index: number, direction: 'up' | 'd
 }
 
 export const addEntry = (tiers: DraftTier[], tierIndex: number): DraftTier[] =>
-	mapTier(tiers, tierIndex, (t) => ({ entries: [...t.entries, blankEntry()] }));
+	mapTier(tiers, tierIndex, (t) => ({ ...t, entries: [...t.entries, blankEntry()] }));
 
 export const removeEntry = (tiers: DraftTier[], tierIndex: number, entryIndex: number) =>
-	mapTier(tiers, tierIndex, (t) => ({ entries: t.entries.filter((_, i) => i !== entryIndex) }));
+	mapTier(tiers, tierIndex, (t) => ({
+		...t,
+		entries: t.entries.filter((_, i) => i !== entryIndex)
+	}));
 
 export const updateEntry = (
 	tiers: DraftTier[],
@@ -137,8 +143,12 @@ export const updateEntry = (
 	patch: Partial<DraftEntry>
 ) =>
 	mapTier(tiers, tierIndex, (t) => ({
+		...t,
 		entries: t.entries.map((e, i) => (i === entryIndex ? { ...e, ...patch } : e))
 	}));
+
+export const setTierEnabled = (tiers: DraftTier[], index: number, enabled: boolean): DraftTier[] =>
+	mapTier(tiers, index, (t) => ({ ...t, enabled }));
 
 export const parseDropParams = (text: string): string[] =>
 	text
@@ -178,6 +188,7 @@ export const draftFromModel = (m: VirtualModel): Draft => ({
 	strategy: m.strategy,
 	cacheAffinity: m.cacheAffinity,
 	tiers: m.tiers.map((t) => ({
+		enabled: t.enabled,
 		entries: t.entries.map((e) => ({
 			providerId: e.providerId,
 			model: e.model,
@@ -193,6 +204,7 @@ export function toInput(draft: Draft, editing: boolean) {
 	const settings = {
 		...rest,
 		tiers: rest.tiers.map((t) => ({
+			enabled: t.enabled,
 			entries: t.entries.map((e) => ({ ...e, dropParams: parseDropParams(e.dropParams) }))
 		}))
 	};
@@ -292,8 +304,31 @@ export function createVirtualModelsStore(
 	function clearIncompatibleProviders(): void {
 		const allowed = providerOptionsFor(draft.kind, providers).map((p) => p.id);
 		draft.tiers = draft.tiers.map((t) => ({
+			...t,
 			entries: t.entries.map((e) => (allowed.includes(e.providerId) ? e : { ...e, providerId: '' }))
 		}));
+	}
+
+	// Optimistic: flips the list at once, restores it if the server refuses.
+	async function setListTierEnabled(
+		id: string,
+		priority: number,
+		enabled: boolean
+	): Promise<boolean> {
+		const before = models;
+		const patch = (value: boolean) =>
+			models.map((m) =>
+				m.id === id
+					? {
+							...m,
+							tiers: m.tiers.map((t) => (t.priority === priority ? { ...t, enabled: value } : t))
+						}
+					: m
+			);
+		models = patch(enabled);
+		const ok = await mutate('setVirtualModelTierEnabled', { id, priority, enabled });
+		if (!ok) models = before;
+		return ok;
 	}
 
 	async function submit(): Promise<boolean> {
@@ -355,6 +390,10 @@ export function createVirtualModelsStore(
 		updateEntry: (tierIndex: number, entryIndex: number, patch: Partial<DraftEntry>) => {
 			draft.tiers = updateEntry(draft.tiers, tierIndex, entryIndex, patch);
 		},
+		setDraftTierEnabled: (index: number, enabled: boolean) => {
+			draft.tiers = setTierEnabled(draft.tiers, index, enabled);
+		},
+		setTierEnabled: setListTierEnabled,
 		remove: (id: string) => mutate('deleteVirtualModel', { id })
 	};
 }

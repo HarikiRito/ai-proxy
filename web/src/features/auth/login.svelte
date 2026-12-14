@@ -9,7 +9,7 @@
 	});
 </script>
 
-<p class="text-sm text-muted-foreground">
+<p class="p-6 text-sm text-muted-foreground">
 	{auth.status === 'error'
 		? 'Sign-in is unavailable. Try again later.'
 		: 'Redirecting to sign in...'}

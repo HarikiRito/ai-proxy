@@ -20,6 +20,7 @@ import {
 } from './virtualmodels.svelte';
 
 const tier = (...models: string[]): DraftTier => ({
+	enabled: true,
 	entries: models.map((model) => ({ providerId: 'p1', model, weight: 1, dropParams: '' }))
 });
 const names = (tiers: DraftTier[]) => tiers.map((t) => t.entries.map((e) => e.model).join(','));
@@ -60,6 +61,7 @@ const model = (over: Partial<VirtualModel> = {}): VirtualModel => ({
 	tiers: [
 		{
 			priority: 0,
+			enabled: true,
 			entries: [
 				{
 					id: 'e1',
@@ -126,7 +128,12 @@ describe('draft mapping', () => {
 			kind: 'chat',
 			strategy: 'weighted_round_robin',
 			cacheAffinity: false,
-			tiers: [{ entries: [{ providerId: 'p1', model: 'gpt-5', weight: 3, dropParams: [] }] }]
+			tiers: [
+				{
+					enabled: true,
+					entries: [{ providerId: 'p1', model: 'gpt-5', weight: 3, dropParams: [] }]
+				}
+			]
 		});
 		expect(toInput(draft, true)).not.toHaveProperty('name');
 	});
@@ -137,9 +144,10 @@ function setup(over?: (op: string) => Response | undefined) {
 	const authFetch = vi.fn((_input: RequestInfo | URL, init?: RequestInit) => {
 		const { query, variables } = JSON.parse(init?.body as string);
 		calls.push({ query, variables });
-		const op = /\b(createVirtualModel|updateVirtualModel|deleteVirtualModel|virtualModels)\b/.exec(
-			query
-		)?.[1];
+		const op =
+			/\b(createVirtualModel|updateVirtualModel|deleteVirtualModel|setVirtualModelTierEnabled|virtualModels)\b/.exec(
+				query
+			)?.[1];
 		return Promise.resolve(
 			over?.(op ?? '') ??
 				Response.json({
@@ -171,7 +179,12 @@ describe('store', () => {
 				kind: 'chat',
 				strategy: 'priority_overflow',
 				cacheAffinity: false,
-				tiers: [{ entries: [{ providerId: 'p1', model: 'gpt-5', weight: 2, dropParams: [] }] }]
+				tiers: [
+					{
+						enabled: true,
+						entries: [{ providerId: 'p1', model: 'gpt-5', weight: 2, dropParams: [] }]
+					}
+				]
 			}
 		});
 		expect(calls[0].query).toContain('createVirtualModel');
@@ -211,6 +224,7 @@ describe('store', () => {
 				tiers: [
 					{
 						priority: 0,
+						enabled: true,
 						entries: [
 							{
 								id: 'e1',
@@ -267,6 +281,46 @@ describe('store', () => {
 		expect(await store.remove('m1')).toBe(true);
 		expect(calls[0].variables).toEqual({ id: 'm1' });
 		expect(calls[1].query).toContain('virtualModels');
+	});
+
+	it('setTierEnabled flips the tier at once, sends the mutation and reloads', async () => {
+		const { store, calls } = setup();
+		await store.load();
+		const pending = store.setTierEnabled('m1', 0, false);
+		expect(store.models[0].tiers[0].enabled).toBe(false);
+		expect(await pending).toBe(true);
+		expect(calls[1].query).toContain('setVirtualModelTierEnabled');
+		expect(calls[1].variables).toEqual({ id: 'm1', priority: 0, enabled: false });
+		expect(calls[2].query).toContain('virtualModels');
+	});
+
+	it('setTierEnabled restores the tier and reports the error when refused', async () => {
+		const { store } = setup((op) =>
+			op === 'setVirtualModelTierEnabled'
+				? Response.json({ errors: [{ message: 'tier not found' }] })
+				: undefined
+		);
+		await store.load();
+		expect(await store.setTierEnabled('m1', 0, false)).toBe(false);
+		expect(store.models[0].tiers[0].enabled).toBe(true);
+		expect(store.error).toBe('tier not found');
+	});
+
+	it('saving the form keeps a disabled tier disabled', async () => {
+		const { store, calls } = setup();
+		store.startEdit(
+			model({
+				tiers: [
+					{ ...model().tiers[0], enabled: false },
+					{ ...model().tiers[0], priority: 1 }
+				]
+			})
+		);
+		store.setDraftTierEnabled(1, false);
+		store.updateEntry(0, 0, { weight: 5 });
+		await store.submit();
+		const input = calls[0].variables.input as { tiers: { enabled: boolean }[] };
+		expect(input.tiers.map((t) => t.enabled)).toEqual([false, false]);
 	});
 
 	it('maps 401, 403 and the first GraphQL error without rejecting', async () => {
