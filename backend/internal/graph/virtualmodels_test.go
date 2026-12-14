@@ -114,7 +114,7 @@ func TestSetVirtualModelTierEnabledMutation(t *testing.T) {
 	h := virtualModelsHandler(t, directory{pid: {Name: "openai", Kind: "openai_compatible", Enabled: true}})
 	tier := map[string]any{"entries": []any{map[string]any{"providerId": pid, "model": "m", "weight": 1}}}
 	out := gql(t, h, `mutation($i: CreateVirtualModelInput!) { createVirtualModel(input: $i) { id tiers { enabled } } }`, map[string]any{"i": map[string]any{
-		"name": "t", "kind": "chat", "strategy": "round_robin", "cacheAffinity": true, "tiers": []any{tier},
+		"name": "t", "kind": "chat", "strategy": "round_robin", "cacheAffinity": true, "tiers": []any{tier, tier},
 	}})
 	var created struct {
 		Data struct{ CreateVirtualModel struct{ ID string } }
@@ -123,7 +123,7 @@ func TestSetVirtualModelTierEnabledMutation(t *testing.T) {
 		t.Fatalf("tier should default enabled: %s", out)
 	}
 	out = gql(t, h, `mutation($id: ID!) { setVirtualModelTierEnabled(id: $id, priority: 0, enabled: false) { tiers { priority enabled } } }`, map[string]any{"id": created.Data.CreateVirtualModel.ID})
-	if !strings.Contains(out, `"enabled":false`) {
-		t.Fatalf("not toggled: %s", out)
+	if !strings.Contains(out, `"tiers":[{"priority":0,"enabled":false},{"priority":1,"enabled":true}]`) {
+		t.Fatalf("only tier 0 should flip: %s", out)
 	}
 }

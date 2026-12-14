@@ -422,3 +422,18 @@ func TestSetTierEnabledFlipsOnlyThatTier(t *testing.T) {
 	_, err = s.SetTierEnabled(context.Background(), m.ID, 9, false)
 	wantUserError(t, err, "not found")
 }
+
+func TestUpdatePersistsTierEnabled(t *testing.T) {
+	s, dir := newService(t)
+	a, b := dir.add("a", "openai_compatible", true), dir.add("b", "openai_compatible", true)
+	m := mustCreate(t, s, chatInput("persist", tier(entry(a, "one", 1)), tier(entry(b, "two", 1))))
+	in := updateOf(chatInput("persist", tier(entry(a, "one", 1)), tier(entry(b, "two", 1))))
+	in.Tiers[1].Enabled = false
+	got, err := s.Update(context.Background(), m.ID, in)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !got.Tiers[0].Enabled || got.Tiers[1].Enabled {
+		t.Fatalf("%+v", got.Tiers)
+	}
+}

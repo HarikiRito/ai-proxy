@@ -161,6 +161,7 @@ func createTiers(ctx context.Context, tx *ent.Tx, modelID uuid.UUID, tiers []Tie
 	return nil
 }
 
+// setTierEnabled addresses by priority: a stale view after a concurrent reorder can flip a different tier.
 func (st *store) setTierEnabled(ctx context.Context, id string, priority int, enabled bool) (Model, error) {
 	uid, err := parseID(id)
 	if err != nil {
