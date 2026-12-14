@@ -14,7 +14,7 @@
 	<span class="text-xs font-medium text-muted-foreground">{label}</span>
 	<div class="flex items-start gap-2">
 		<code
-			class="min-w-0 flex-1 overflow-x-auto rounded-md border bg-muted px-3 py-2 text-[13px] break-all whitespace-pre-wrap"
+			class="min-w-0 flex-1 overflow-x-auto rounded-md border bg-muted px-3 py-2 text-[13px] whitespace-pre"
 		>
 			{value}
 		</code>

@@ -14,6 +14,7 @@
 		type AuthFetch
 	} from '#src/features/usage/usage.svelte.js';
 	import { createHealthStore } from './health.svelte';
+	import { formatTime } from '#src/utils.js';
 
 	const health = createHealthStore();
 	const usage = createUsageStore(getContext<AuthFetch>(AUTH_FETCH_KEY));
@@ -33,7 +34,6 @@
 		healthy: 'default',
 		unhealthy: 'destructive'
 	} as const;
-	const formatTime = (iso: string) => new Date(iso).toLocaleString();
 </script>
 
 <div class="flex flex-col gap-6">
@@ -71,10 +71,10 @@
 					<Table.Row>
 						<Table.Head>Time</Table.Head>
 						<Table.Head>Model</Table.Head>
-						<Table.Head>Key</Table.Head>
+						<Table.Head class="hidden md:table-cell">Key</Table.Head>
 						<Table.Head>Status</Table.Head>
-						<Table.Head class="text-right">Latency</Table.Head>
-						<Table.Head class="text-right">Tokens</Table.Head>
+						<Table.Head class="hidden text-right md:table-cell">Latency</Table.Head>
+						<Table.Head class="hidden text-right md:table-cell">Tokens</Table.Head>
 					</Table.Row>
 				</Table.Header>
 				<Table.Body>
@@ -82,10 +82,10 @@
 						<Table.Row>
 							<Table.Cell>{formatTime(r.createdAt)}</Table.Cell>
 							<Table.Cell><code class="text-xs">{r.virtualModel}</code></Table.Cell>
-							<Table.Cell>{r.proxyKeyName}</Table.Cell>
+							<Table.Cell class="hidden md:table-cell">{r.proxyKeyName}</Table.Cell>
 							<Table.Cell><Badge variant={statusVariant(r.status)}>{r.status}</Badge></Table.Cell>
-							<Table.Cell class="text-right">{r.durationMs} ms</Table.Cell>
-							<Table.Cell class="text-right"
+							<Table.Cell class="hidden text-right md:table-cell">{r.durationMs} ms</Table.Cell>
+							<Table.Cell class="hidden text-right md:table-cell"
 								>{(r.inputTokens ?? 0) + (r.outputTokens ?? 0)}</Table.Cell
 							>
 						</Table.Row>

@@ -9,6 +9,7 @@
 	import PageHeader from '#src/components/PageHeader.svelte';
 	import * as Table from '#src/components/ui/table/index.js';
 	import { Textarea } from '#src/components/ui/textarea/index.js';
+	import { formatTime as formatDate } from '#src/utils.js';
 	import { AUTH_FETCH_KEY } from '#src/features/auth/auth.svelte.js';
 	import { baseUrls, curlExample } from './connect';
 	import CopyField from './copy-field.svelte';
@@ -64,7 +65,7 @@
 	const origin = window.location.origin;
 	const urls = baseUrls(origin);
 
-	const formatTime = (iso: string | null) => (iso ? new Date(iso).toLocaleString() : 'never');
+	const formatTime = (iso: string | null) => (iso ? formatDate(iso) : 'never');
 </script>
 
 <div class="flex flex-col gap-6">
@@ -90,9 +91,9 @@
 			<Table.Header>
 				<Table.Row>
 					<Table.Head>Name</Table.Head>
-					<Table.Head>Allowed models</Table.Head>
-					<Table.Head>Created</Table.Head>
-					<Table.Head>Last used</Table.Head>
+					<Table.Head class="hidden md:table-cell">Allowed models</Table.Head>
+					<Table.Head class="hidden md:table-cell">Created</Table.Head>
+					<Table.Head class="hidden md:table-cell">Last used</Table.Head>
 					<Table.Head>Status</Table.Head>
 					<Table.Head></Table.Head>
 				</Table.Row>
@@ -101,24 +102,31 @@
 				{#each store.keys as key (key.id)}
 					<Table.Row>
 						<Table.Cell class="font-semibold">{key.name}</Table.Cell>
-						<Table.Cell class="max-w-56 truncate">
+						<Table.Cell class="hidden max-w-56 truncate md:table-cell">
 							{#if key.allowedModels.length}
 								<code class="text-xs">{key.allowedModels.join(', ')}</code>
 							{:else}
 								<span class="text-muted-foreground">all models</span>
 							{/if}
 						</Table.Cell>
-						<Table.Cell class="text-muted-foreground">{formatTime(key.createdAt)}</Table.Cell>
-						<Table.Cell class="text-muted-foreground">{formatTime(key.lastUsedAt)}</Table.Cell>
+						<Table.Cell class="hidden text-muted-foreground md:table-cell"
+							>{formatTime(key.createdAt)}</Table.Cell
+						>
+						<Table.Cell class="hidden text-muted-foreground md:table-cell"
+							>{formatTime(key.lastUsedAt)}</Table.Cell
+						>
 						<Table.Cell>
 							<Badge variant={key.status === 'active' ? 'default' : 'secondary'}>{key.status}</Badge
 							>
 						</Table.Cell>
-						<Table.Cell class="text-right">
-							<Button variant="ghost" size="sm" onclick={() => openEdit(key)}>Edit models</Button>
-							{#if key.status === 'active'}
-								<Button variant="destructive" size="sm" onclick={() => revoke(key)}>Revoke</Button>
-							{/if}
+						<Table.Cell class="text-right whitespace-normal">
+							<div class="flex flex-wrap justify-end">
+								<Button variant="ghost" size="sm" onclick={() => openEdit(key)}>Edit models</Button>
+								{#if key.status === 'active'}
+									<Button variant="destructive" size="sm" onclick={() => revoke(key)}>Revoke</Button
+									>
+								{/if}
+							</div>
 						</Table.Cell>
 					</Table.Row>
 				{/each}

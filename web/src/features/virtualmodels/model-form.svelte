@@ -102,7 +102,7 @@
 				<Label>Cache affinity</Label>
 			</div>
 			{#if warning}
-				<Badge variant="destructive" class="h-auto whitespace-normal">{warning}</Badge>
+				<p class="rounded-md border bg-muted px-3 py-2 text-xs text-muted-foreground">{warning}</p>
 			{/if}
 
 			{#each store.draft.tiers as tier, ti (ti)}

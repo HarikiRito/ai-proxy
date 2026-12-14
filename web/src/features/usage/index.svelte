@@ -4,7 +4,7 @@
 	import { Button } from '#src/components/ui/button/index.js';
 	import PageHeader from '#src/components/PageHeader.svelte';
 	import StatTile from '#src/components/StatTile.svelte';
-	import { cn } from '#src/utils.js';
+	import { cn, formatTime } from '#src/utils.js';
 	import * as Select from '#src/components/ui/select/index.js';
 	import * as Table from '#src/components/ui/table/index.js';
 	import { AUTH_FETCH_KEY } from '#src/features/auth/auth.svelte.js';
@@ -39,7 +39,6 @@
 	const from = $derived(store.page * PAGE_SIZE + 1);
 	const to = $derived(Math.min((store.page + 1) * PAGE_SIZE, store.total));
 	const affinityVariant = { hit: 'default', break: 'destructive', new: 'secondary' } as const;
-	const formatTime = (iso: string) => new Date(iso).toLocaleString();
 </script>
 
 <div class="flex flex-col gap-6">

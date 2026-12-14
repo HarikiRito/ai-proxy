@@ -83,7 +83,9 @@
 						store.providers
 					)}
 					{#if warning}
-						<Badge variant="destructive" class="h-auto whitespace-normal">{warning}</Badge>
+						<p class="rounded-md border bg-muted px-3 py-2 text-xs text-muted-foreground">
+							{warning}
+						</p>
 					{/if}
 					{#each model.tiers as tier (tier.priority)}
 						<div class="flex items-start gap-3 rounded-md border p-3">

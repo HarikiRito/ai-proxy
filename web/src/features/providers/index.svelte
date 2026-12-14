@@ -68,9 +68,9 @@
 			<Table.Header>
 				<Table.Row>
 					<Table.Head>Name</Table.Head>
-					<Table.Head>Type</Table.Head>
-					<Table.Head>Base URL</Table.Head>
-					<Table.Head class="text-right">Models</Table.Head>
+					<Table.Head class="hidden md:table-cell">Type</Table.Head>
+					<Table.Head class="hidden md:table-cell">Base URL</Table.Head>
+					<Table.Head class="hidden text-right md:table-cell">Models</Table.Head>
 					<Table.Head>Status</Table.Head>
 					<Table.Head></Table.Head>
 				</Table.Row>
@@ -79,33 +79,36 @@
 				{#each store.providers as provider (provider.id)}
 					<Table.Row class="border-b-0">
 						<Table.Cell class="font-semibold">{provider.name}</Table.Cell>
-						<Table.Cell>{provider.kind}</Table.Cell>
-						<Table.Cell class="max-w-64 truncate">
+						<Table.Cell class="hidden md:table-cell">{provider.kind}</Table.Cell>
+						<Table.Cell class="hidden max-w-64 truncate md:table-cell">
 							<code class="text-xs text-muted-foreground" title={provider.baseUrl}
 								>{provider.baseUrl}</code
 							>
 						</Table.Cell>
-						<Table.Cell class="text-right">{provider.models.length}</Table.Cell>
+						<Table.Cell class="hidden text-right md:table-cell">{provider.models.length}</Table.Cell
+						>
 						<Table.Cell>
 							<Badge variant={provider.enabled ? 'default' : 'secondary'}>
 								{provider.enabled ? 'active' : 'disabled'}
 							</Badge>
 						</Table.Cell>
-						<Table.Cell class="text-right">
-							<Button variant="ghost" size="sm" onclick={() => openKeyForm(provider, null)}>
-								Add key
-							</Button>
-							<Button variant="ghost" size="sm" onclick={() => openEdit(provider)}>Edit</Button>
-							<Button
-								variant="destructive"
-								size="sm"
-								onclick={() =>
-									remove(`Delete provider ${provider.name} and its keys?`, () =>
-										store.deleteProvider(provider.id)
-									)}
-							>
-								Delete
-							</Button>
+						<Table.Cell class="text-right whitespace-normal">
+							<div class="flex flex-wrap justify-end">
+								<Button variant="ghost" size="sm" onclick={() => openKeyForm(provider, null)}>
+									Add key
+								</Button>
+								<Button variant="ghost" size="sm" onclick={() => openEdit(provider)}>Edit</Button>
+								<Button
+									variant="destructive"
+									size="sm"
+									onclick={() =>
+										remove(`Delete provider ${provider.name} and its keys?`, () =>
+											store.deleteProvider(provider.id)
+										)}
+								>
+									Delete
+								</Button>
+							</div>
 						</Table.Cell>
 					</Table.Row>
 					<Table.Row class="hover:bg-transparent">
