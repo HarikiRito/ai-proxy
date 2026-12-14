@@ -75,4 +75,4 @@ make -C backend check                 # lint, fmt, generate, test -race, govulnc
 cd web && pnpm lint && pnpm type:check && pnpm test && pnpm format:check
 ```
 
-Use Go 1.27.4 or newer (`GOTOOLCHAIN=go1.27.4`). More: [backend/README.md](backend/README.md), [backend/ARCHITECTURE.md](backend/ARCHITECTURE.md).
+Use Go 1.27.5 or newer (`GOTOOLCHAIN=go1.27.5`). More: [backend/README.md](backend/README.md), [backend/ARCHITECTURE.md](backend/ARCHITECTURE.md).
