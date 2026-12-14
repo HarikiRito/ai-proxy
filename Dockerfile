@@ -6,7 +6,7 @@ RUN pnpm install --frozen-lockfile
 COPY web/ ./
 RUN pnpm build
 
-FROM golang:1.27.4-alpine AS builder
+FROM golang:1.27.5-alpine AS builder
 WORKDIR /src
 COPY backend/go.mod backend/go.sum backend/
 COPY web/go.mod web/

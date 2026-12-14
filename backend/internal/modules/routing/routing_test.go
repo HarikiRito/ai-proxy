@@ -79,7 +79,7 @@ func ent(id, providerID string, weight int) virtualmodels.Entry {
 func model(s virtualmodels.Strategy, tiers ...[]virtualmodels.Entry) virtualmodels.Model {
 	m := virtualmodels.Model{Name: "m", Kind: virtualmodels.KindChat, Strategy: s}
 	for i, entries := range tiers {
-		m.Tiers = append(m.Tiers, virtualmodels.Tier{Priority: i, Entries: entries})
+		m.Tiers = append(m.Tiers, virtualmodels.Tier{Priority: i, Enabled: true, Entries: entries})
 	}
 	return m
 }
@@ -347,5 +347,25 @@ func TestCooldownHeader(t *testing.T) {
 		if got := r.cooldownFor(header); got != want {
 			t.Errorf("Retry-After %q: got %v want %v", header, got, want)
 		}
+	}
+}
+
+func TestDisabledTierIsSkippedAndNextTierServes(t *testing.T) {
+	m := model(virtualmodels.StrategyPriorityOverflow, []virtualmodels.Entry{ent("a", "pa", 1)}, []virtualmodels.Entry{ent("b", "pb", 1)})
+	m.Tiers[0].Enabled = false
+	_, r, _ := setup(t, m, prov("pa", key("k", 0, 1)), prov("pb", key("k", 0, 1)))
+	if len(r.chain) != 1 || r.chain[0].targets[0].entry.ID != "b" {
+		t.Fatalf("chain: %+v", r.chain)
+	}
+}
+
+func TestAllTiersDisabledMeansNoUsableProvider(t *testing.T) {
+	m := model(virtualmodels.StrategyPriorityOverflow, []virtualmodels.Entry{ent("a", "pa", 1)})
+	m.Tiers[0].Enabled = false
+	_, r, _ := setup(t, m, prov("pa", key("k", 0, 1)))
+	_, err := r.run()
+	var re *Error
+	if !errors.As(err, &re) || re.Code != "no_available_provider" {
+		t.Fatalf("err: %v", err)
 	}
 }

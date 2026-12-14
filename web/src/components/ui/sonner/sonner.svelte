@@ -16,7 +16,7 @@
 	style="--normal-bg: var(--color-popover); --normal-text: var(--color-popover-foreground); --normal-border: var(--color-border);"
 	toastOptions={{
 		classes: {
-			toast: 'cn-toast'
+			toast: 'rounded-lg! border! text-sm! shadow-none!'
 		}
 	}}
 	{...restProps}

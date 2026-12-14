@@ -369,7 +369,7 @@ func TestAffinityOffSpreadsAndHintsNothing(t *testing.T) {
 	w := twoRoundRobin(t)
 	w.e.models = fakeModels(virtualmodels.Model{
 		Name: "m", Kind: virtualmodels.KindChat, Strategy: virtualmodels.StrategyRoundRobin, CacheAffinity: false,
-		Tiers: []virtualmodels.Tier{{Entries: []virtualmodels.Entry{ent("a", "pa", 1), ent("b", "pb", 1)}}},
+		Tiers: []virtualmodels.Tier{{Enabled: true, Entries: []virtualmodels.Entry{ent("a", "pa", 1), ent("b", "pb", 1)}}},
 	})
 	w.must(conv(explicit))
 	res := w.must(conv(explicit))
@@ -475,7 +475,7 @@ func TestHintNeverTouchesClientValues(t *testing.T) {
 
 func TestNoHintWhenAffinityOff(t *testing.T) {
 	w := hostWorld(t, "https://api.openai.com/v1", providers.KindOpenAICompatible)
-	w.e.models = fakeModels(virtualmodels.Model{Name: "m", Kind: virtualmodels.KindChat, Tiers: []virtualmodels.Tier{{Entries: []virtualmodels.Entry{ent("a", "pa", 1)}}}})
+	w.e.models = fakeModels(virtualmodels.Model{Name: "m", Kind: virtualmodels.KindChat, Tiers: []virtualmodels.Tier{{Enabled: true, Entries: []virtualmodels.Entry{ent("a", "pa", 1)}}}})
 	w.must(conv(""))
 	if strings.Contains(w.bodies["pa"], "prompt_cache_key") {
 		t.Fatalf("%s", w.bodies["pa"])

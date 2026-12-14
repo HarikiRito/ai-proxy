@@ -31,6 +31,20 @@ func (_c *VirtualModelTierCreate) SetPriority(v int) *VirtualModelTierCreate {
 	return _c
 }
 
+// SetEnabled sets the "enabled" field.
+func (_c *VirtualModelTierCreate) SetEnabled(v bool) *VirtualModelTierCreate {
+	_c.mutation.SetEnabled(v)
+	return _c
+}
+
+// SetNillableEnabled sets the "enabled" field if the given value is not nil.
+func (_c *VirtualModelTierCreate) SetNillableEnabled(v *bool) *VirtualModelTierCreate {
+	if v != nil {
+		_c.SetEnabled(*v)
+	}
+	return _c
+}
+
 // SetID sets the "id" field.
 func (_c *VirtualModelTierCreate) SetID(v uuid.UUID) *VirtualModelTierCreate {
 	_c.mutation.SetID(v)
@@ -106,6 +120,10 @@ func (_c *VirtualModelTierCreate) ExecX(ctx context.Context) {
 
 // defaults sets the default values of the builder before save.
 func (_c *VirtualModelTierCreate) defaults() {
+	if _, ok := _c.mutation.Enabled(); !ok {
+		v := virtualmodeltier.DefaultEnabled
+		_c.mutation.SetEnabled(v)
+	}
 	if _, ok := _c.mutation.ID(); !ok {
 		v := virtualmodeltier.DefaultID()
 		_c.mutation.SetID(v)
@@ -121,6 +139,9 @@ func (_c *VirtualModelTierCreate) check() error {
 		if err := virtualmodeltier.PriorityValidator(v); err != nil {
 			return &ValidationError{Name: "priority", err: fmt.Errorf(`ent: validator failed for field "VirtualModelTier.priority": %w`, err)}
 		}
+	}
+	if _, ok := _c.mutation.Enabled(); !ok {
+		return &ValidationError{Name: "enabled", err: errors.New(`ent: missing required field "VirtualModelTier.enabled"`)}
 	}
 	if len(_c.mutation.ModelIDs()) == 0 {
 		return &ValidationError{Name: "model", err: errors.New(`ent: missing required edge "VirtualModelTier.model"`)}
@@ -164,6 +185,10 @@ func (_c *VirtualModelTierCreate) createSpec() (*VirtualModelTier, *sqlgraph.Cre
 	if value, ok := _c.mutation.Priority(); ok {
 		_spec.SetField(virtualmodeltier.FieldPriority, field.TypeInt, value)
 		_node.Priority = value
+	}
+	if value, ok := _c.mutation.Enabled(); ok {
+		_spec.SetField(virtualmodeltier.FieldEnabled, field.TypeBool, value)
+		_node.Enabled = value
 	}
 	if nodes := _c.mutation.ModelIDs(); len(nodes) > 0 {
 		edge := &sqlgraph.EdgeSpec{
@@ -268,6 +293,18 @@ func (u *VirtualModelTierUpsert) AddPriority(v int) *VirtualModelTierUpsert {
 	return u
 }
 
+// SetEnabled sets the "enabled" field.
+func (u *VirtualModelTierUpsert) SetEnabled(v bool) *VirtualModelTierUpsert {
+	u.Set(virtualmodeltier.FieldEnabled, v)
+	return u
+}
+
+// UpdateEnabled sets the "enabled" field to the value that was provided on create.
+func (u *VirtualModelTierUpsert) UpdateEnabled() *VirtualModelTierUpsert {
+	u.SetExcluded(virtualmodeltier.FieldEnabled)
+	return u
+}
+
 // UpdateNewValues updates the mutable fields using the new values that were set on create except the ID field.
 // Using this option is equivalent to using:
 //
@@ -334,6 +371,20 @@ func (u *VirtualModelTierUpsertOne) AddPriority(v int) *VirtualModelTierUpsertOn
 func (u *VirtualModelTierUpsertOne) UpdatePriority() *VirtualModelTierUpsertOne {
 	return u.Update(func(s *VirtualModelTierUpsert) {
 		s.UpdatePriority()
+	})
+}
+
+// SetEnabled sets the "enabled" field.
+func (u *VirtualModelTierUpsertOne) SetEnabled(v bool) *VirtualModelTierUpsertOne {
+	return u.Update(func(s *VirtualModelTierUpsert) {
+		s.SetEnabled(v)
+	})
+}
+
+// UpdateEnabled sets the "enabled" field to the value that was provided on create.
+func (u *VirtualModelTierUpsertOne) UpdateEnabled() *VirtualModelTierUpsertOne {
+	return u.Update(func(s *VirtualModelTierUpsert) {
+		s.UpdateEnabled()
 	})
 }
 
@@ -570,6 +621,20 @@ func (u *VirtualModelTierUpsertBulk) AddPriority(v int) *VirtualModelTierUpsertB
 func (u *VirtualModelTierUpsertBulk) UpdatePriority() *VirtualModelTierUpsertBulk {
 	return u.Update(func(s *VirtualModelTierUpsert) {
 		s.UpdatePriority()
+	})
+}
+
+// SetEnabled sets the "enabled" field.
+func (u *VirtualModelTierUpsertBulk) SetEnabled(v bool) *VirtualModelTierUpsertBulk {
+	return u.Update(func(s *VirtualModelTierUpsert) {
+		s.SetEnabled(v)
+	})
+}
+
+// UpdateEnabled sets the "enabled" field to the value that was provided on create.
+func (u *VirtualModelTierUpsertBulk) UpdateEnabled() *VirtualModelTierUpsertBulk {
+	return u.Update(func(s *VirtualModelTierUpsert) {
+		s.UpdateEnabled()
 	})
 }
 

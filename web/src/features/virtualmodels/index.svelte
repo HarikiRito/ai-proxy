@@ -2,6 +2,11 @@
 	import { getContext, onMount } from 'svelte';
 	import { Badge } from '#src/components/ui/badge/index.js';
 	import { Button } from '#src/components/ui/button/index.js';
+	import EmptyState from '#src/components/EmptyState.svelte';
+	import PageHeader from '#src/components/PageHeader.svelte';
+	import { Switch } from '#src/components/ui/switch/index.js';
+	import { toast } from 'svelte-sonner';
+	import { cn } from '#src/utils.js';
 	import * as Card from '#src/components/ui/card/index.js';
 	import { AUTH_FETCH_KEY } from '#src/features/auth/auth.svelte.js';
 	import ModelForm from './model-form.svelte';
@@ -33,76 +38,106 @@
 		formOpen = true;
 	}
 
+	async function toggleTier(model: VirtualModel, priority: number, enabled: boolean) {
+		if (store.isTierPending(model.id, priority)) return;
+		const failure = await store.setTierEnabled(model.id, priority, enabled);
+		if (failure) toast.error(failure);
+	}
+
 	function remove(model: VirtualModel) {
 		if (confirm(`Delete virtual model ${model.name}?`)) void store.remove(model.id);
 	}
 </script>
 
 <div class="flex flex-col gap-6">
-	<div class="flex flex-wrap items-center justify-between gap-2">
-		<h1 class="text-2xl font-bold tracking-tight">Virtual models</h1>
-		<Button onclick={openCreate}>Add virtual model</Button>
-	</div>
+	<PageHeader title="Virtual models" description="Map one name to one or more provider models.">
+		{#snippet actions()}
+			<Button onclick={openCreate}>New virtual model</Button>
+		{/snippet}
+	</PageHeader>
 
 	{#if store.error && !formOpen}
 		<p class="text-sm text-destructive" data-testid="virtualmodels-error">{store.error}</p>
 	{/if}
 
-	{#each store.models as model (model.id)}
-		<Card.Root>
-			<Card.Header>
-				<Card.Title class="flex items-center gap-2">
-					{model.name}
-					<Badge variant="secondary">{KIND_LABELS[model.kind]}</Badge>
-				</Card.Title>
-				<Card.Description>
-					{STRATEGY_LABELS[model.strategy]} · cache affinity {model.cacheAffinity ? 'on' : 'off'}
-				</Card.Description>
-			</Card.Header>
-			<Card.Content class="flex flex-col gap-3">
-				{@const warning = affinityWarning(
-					model.cacheAffinity,
-					model.tiers.flatMap((t) => t.entries.map((e) => e.providerId)),
-					store.providers
-				)}
-				{#if warning}
-					<Badge variant="destructive" class="h-auto whitespace-normal">{warning}</Badge>
-				{/if}
-				{#each model.tiers as tier (tier.priority)}
-					<div class="flex flex-col gap-1">
-						<span class="text-xs font-medium text-muted-foreground uppercase">
-							Tier {tier.priority + 1}
+	<div class="flex flex-col gap-3">
+		{#each store.models as model (model.id)}
+			<Card.Root>
+				<Card.Header>
+					<Card.Title class="flex flex-wrap items-center gap-2">
+						<code class="font-semibold">{model.name}</code>
+						<Badge variant="outline">{KIND_LABELS[model.kind]}</Badge>
+						<span class="ml-auto flex gap-1">
+							<Button variant="ghost" size="sm" onclick={() => openEdit(model)}>Edit</Button>
+							<Button variant="destructive" size="sm" onclick={() => remove(model)}>Delete</Button>
 						</span>
-						{#each tier.entries as entry (entry.id)}
-							<div class="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm">
-								<span class="font-medium">{entry.providerName || 'Unknown provider'}</span>
-								<code class="break-all text-muted-foreground">{entry.model}</code>
-								<span>weight {entry.weight}</span>
-								{#if entry.dropParams.length}
-									<Badge variant="outline" class="h-auto break-all whitespace-normal">
-										drops {entry.dropParams.join(', ')}
-									</Badge>
-								{/if}
-								{#if entry.status !== 'ok'}
-									<Badge variant="destructive" title={STATUS_REASONS[entry.status]}>
-										{STATUS_REASONS[entry.status]}
-									</Badge>
-								{/if}
+					</Card.Title>
+					<Card.Description>
+						{STRATEGY_LABELS[model.strategy]} | cache affinity {model.cacheAffinity ? 'on' : 'off'}
+					</Card.Description>
+				</Card.Header>
+				<Card.Content>
+					{@const warning = affinityWarning(
+						model.cacheAffinity,
+						model.tiers.flatMap((t) => t.entries.map((e) => e.providerId)),
+						store.providers
+					)}
+					{#if warning}
+						<p class="rounded-md border bg-muted px-3 py-2 text-xs text-muted-foreground">
+							{warning}
+						</p>
+					{/if}
+					{#each model.tiers as tier (tier.priority)}
+						<div class="flex items-start gap-3 rounded-md border p-3">
+							<div class="flex min-w-0 flex-1 flex-col gap-2">
+								<span class="flex items-center gap-2 text-xs font-medium text-muted-foreground">
+									Tier {tier.priority + 1}
+									{#if !tier.enabled}
+										<Badge variant="outline">Disabled</Badge>
+									{/if}
+								</span>
+								{#each tier.entries as entry (entry.id)}
+									<div
+										class={cn(
+											'flex flex-wrap items-center gap-x-2 gap-y-1',
+											!tier.enabled && 'opacity-50'
+										)}
+									>
+										<Badge variant="outline" class="h-auto font-mono break-all whitespace-normal">
+											{entry.providerName || 'Unknown provider'}/{entry.model}
+										</Badge>
+										<span class="text-xs text-muted-foreground">weight {entry.weight}</span>
+										{#if entry.dropParams.length}
+											<Badge variant="secondary" class="h-auto break-all whitespace-normal">
+												drops {entry.dropParams.join(', ')}
+											</Badge>
+										{/if}
+										{#if entry.status !== 'ok'}
+											<Badge variant="destructive" title={STATUS_REASONS[entry.status]}>
+												{STATUS_REASONS[entry.status]}
+											</Badge>
+										{/if}
+									</div>
+								{/each}
 							</div>
-						{/each}
-					</div>
-				{/each}
-			</Card.Content>
-			<Card.Footer class="gap-2">
-				<Button variant="outline" size="sm" onclick={() => openEdit(model)}>Edit</Button>
-				<Button variant="destructive" size="sm" onclick={() => remove(model)}>Delete</Button>
-			</Card.Footer>
-		</Card.Root>
-	{:else}
-		{#if !store.loading}
-			<p class="text-sm text-muted-foreground">No virtual models yet.</p>
-		{/if}
-	{/each}
+							<Switch
+								checked={tier.enabled}
+								disabled={store.isTierPending(model.id, tier.priority)}
+								aria-label="Tier {tier.priority + 1} enabled"
+								onCheckedChange={(enabled) => void toggleTier(model, tier.priority, enabled)}
+							/>
+						</div>
+					{/each}
+				</Card.Content>
+			</Card.Root>
+		{:else}
+			{#if !store.loading}
+				<EmptyState message="No virtual models. Map one name to one or more provider models.">
+					<Button onclick={openCreate}>New virtual model</Button>
+				</EmptyState>
+			{/if}
+		{/each}
+	</div>
 </div>
 
 <ModelForm {store} bind:open={formOpen} />

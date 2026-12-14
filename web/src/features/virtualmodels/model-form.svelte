@@ -44,7 +44,7 @@
 <Dialog.Root bind:open onOpenChange={(o) => !o && store.resetDraft()}>
 	<Dialog.Content class="max-h-[90vh] overflow-y-auto sm:max-w-2xl">
 		<Dialog.Header>
-			<Dialog.Title>{store.editingId ? 'Edit virtual model' : 'Add virtual model'}</Dialog.Title>
+			<Dialog.Title>{store.editingId ? 'Edit virtual model' : 'New virtual model'}</Dialog.Title>
 			<Dialog.Description>
 				Tiers are tried in order; entries inside a tier share load by the chosen strategy.
 			</Dialog.Description>
@@ -102,38 +102,47 @@
 				<Label>Cache affinity</Label>
 			</div>
 			{#if warning}
-				<Badge variant="destructive" class="h-auto whitespace-normal">{warning}</Badge>
+				<p class="rounded-md border bg-muted px-3 py-2 text-xs text-muted-foreground">{warning}</p>
 			{/if}
 
 			{#each store.draft.tiers as tier, ti (ti)}
-				<div class="flex flex-col gap-2 rounded-md border p-3">
-					<div class="flex flex-wrap items-center gap-2">
-						<span class="text-sm font-medium">Tier {ti + 1}</span>
-						<span class="ml-auto"></span>
-						<Button
-							type="button"
-							variant="outline"
-							size="sm"
-							disabled={ti === 0}
-							onclick={() => store.moveTier(ti, 'up')}>Up</Button
-						>
-						<Button
-							type="button"
-							variant="outline"
-							size="sm"
-							disabled={ti === store.draft.tiers.length - 1}
-							onclick={() => store.moveTier(ti, 'down')}>Down</Button
-						>
-						<Button
-							type="button"
-							variant="destructive"
-							size="sm"
-							disabled={store.draft.tiers.length === 1}
-							onclick={() => store.removeTier(ti)}>Remove</Button
-						>
+				<div class="flex flex-col gap-3 rounded-lg border p-3">
+					<div class="flex flex-wrap items-center gap-x-2 gap-y-2">
+						<span class="text-sm font-semibold">Tier {ti + 1}</span>
+						<Switch
+							checked={tier.enabled}
+							aria-label="Tier {ti + 1} enabled"
+							onCheckedChange={(enabled) => store.setDraftTierEnabled(ti, enabled)}
+						/>
+						{#if !tier.enabled}
+							<Badge variant="outline">Disabled</Badge>
+						{/if}
+						<div class="flex w-full justify-end gap-1 sm:ml-auto sm:w-auto">
+							<Button
+								type="button"
+								variant="ghost"
+								size="sm"
+								disabled={ti === 0}
+								onclick={() => store.moveTier(ti, 'up')}>Up</Button
+							>
+							<Button
+								type="button"
+								variant="ghost"
+								size="sm"
+								disabled={ti === store.draft.tiers.length - 1}
+								onclick={() => store.moveTier(ti, 'down')}>Down</Button
+							>
+							<Button
+								type="button"
+								variant="destructive"
+								size="sm"
+								disabled={store.draft.tiers.length === 1}
+								onclick={() => store.removeTier(ti)}>Remove</Button
+							>
+						</div>
 					</div>
 					{#each tier.entries as entry, ei (ei)}
-						<div class="flex flex-wrap items-center gap-2">
+						<div class="flex flex-wrap items-center gap-2 rounded-md border bg-muted/40 p-2 sm:p-3">
 							<Select.Root
 								type="single"
 								value={entry.providerId}

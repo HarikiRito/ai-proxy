@@ -48,6 +48,8 @@
 		"vitest": "^5.0.5"
 	},
 	"dependencies": {
+		"@fontsource-variable/geist-mono": "^5.3.1",
+		"@fontsource-variable/plus-jakarta-sans": "^5.3.1",
 		"@lucide/svelte": "^1.71.0",
 		"@workos-inc/authkit-js": "^0.20.5",
 		"bits-ui": "^2.20.0",

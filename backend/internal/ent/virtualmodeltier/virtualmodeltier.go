@@ -15,6 +15,8 @@ const (
 	FieldID = "id"
 	// FieldPriority holds the string denoting the priority field in the database.
 	FieldPriority = "priority"
+	// FieldEnabled holds the string denoting the enabled field in the database.
+	FieldEnabled = "enabled"
 	// EdgeModel holds the string denoting the model edge name in mutations.
 	EdgeModel = "model"
 	// EdgeEntries holds the string denoting the entries edge name in mutations.
@@ -41,6 +43,7 @@ const (
 var Columns = []string{
 	FieldID,
 	FieldPriority,
+	FieldEnabled,
 }
 
 // ForeignKeys holds the SQL foreign-keys that are owned by the "virtualmodels_tiers"
@@ -67,6 +70,8 @@ func ValidColumn(column string) bool {
 var (
 	// PriorityValidator is a validator for the "priority" field. It is called by the builders before save.
 	PriorityValidator func(int) error
+	// DefaultEnabled holds the default value on creation for the "enabled" field.
+	DefaultEnabled bool
 	// DefaultID holds the default value on creation for the "id" field.
 	DefaultID func() uuid.UUID
 )
@@ -82,6 +87,11 @@ func ByID(opts ...sql.OrderTermOption) OrderOption {
 // ByPriority orders the results by the priority field.
 func ByPriority(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldPriority, opts...).ToFunc()
+}
+
+// ByEnabled orders the results by the enabled field.
+func ByEnabled(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldEnabled, opts...).ToFunc()
 }
 
 // ByModelField orders the results by model field.

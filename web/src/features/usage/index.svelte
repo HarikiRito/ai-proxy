@@ -2,7 +2,9 @@
 	import { getContext, onMount } from 'svelte';
 	import { Badge } from '#src/components/ui/badge/index.js';
 	import { Button } from '#src/components/ui/button/index.js';
-	import { Label } from '#src/components/ui/label/index.js';
+	import PageHeader from '#src/components/PageHeader.svelte';
+	import StatTile from '#src/components/StatTile.svelte';
+	import { cn, formatTime } from '#src/utils.js';
 	import * as Select from '#src/components/ui/select/index.js';
 	import * as Table from '#src/components/ui/table/index.js';
 	import { AUTH_FETCH_KEY } from '#src/features/auth/auth.svelte.js';
@@ -29,47 +31,95 @@
 
 	const ALL = 'all';
 	const proxyKeyLabel = $derived(
-		store.proxyKeys.keys.find((k) => k.id === store.filter.proxyKeyId)?.name ?? 'All'
+		store.proxyKeys.keys.find((k) => k.id === store.filter.proxyKeyId)?.name ?? 'All keys'
 	);
 	const summary = $derived(overall(store.totals));
+	const sum = (pick: (t: (typeof store.totals)[number]) => number) =>
+		store.totals.reduce((n, t) => n + pick(t), 0);
 	const from = $derived(store.page * PAGE_SIZE + 1);
 	const to = $derived(Math.min((store.page + 1) * PAGE_SIZE, store.total));
 	const affinityVariant = { hit: 'default', break: 'destructive', new: 'secondary' } as const;
-	const formatTime = (iso: string) => new Date(iso).toLocaleString();
 </script>
 
-<div class="flex flex-col gap-8">
-	<h1 class="text-2xl font-bold tracking-tight">Usage</h1>
+<div class="flex flex-col gap-6">
+	<PageHeader title="Usage" description="Traffic, cache behaviour and live provider key status.">
+		{#snippet actions()}
+			<div class="flex flex-wrap items-center gap-2">
+				<Select.Root
+					type="single"
+					value={store.filter.proxyKeyId || ALL}
+					onValueChange={(v) => void store.setFilter({ proxyKeyId: v === ALL ? '' : v })}
+				>
+					<Select.Trigger class="w-40" aria-label="Proxy key">{proxyKeyLabel}</Select.Trigger>
+					<Select.Content>
+						<Select.Item value={ALL} label="All keys">All keys</Select.Item>
+						{#each store.proxyKeys.keys as key (key.id)}
+							<Select.Item value={key.id} label={key.name}>{key.name}</Select.Item>
+						{/each}
+					</Select.Content>
+				</Select.Root>
+				<Select.Root
+					type="single"
+					value={store.filter.virtualModel || ALL}
+					onValueChange={(v) => void store.setFilter({ virtualModel: v === ALL ? '' : v })}
+				>
+					<Select.Trigger class="w-44" aria-label="Virtual model"
+						>{store.filter.virtualModel || 'All models'}</Select.Trigger
+					>
+					<Select.Content>
+						<Select.Item value={ALL} label="All models">All models</Select.Item>
+						{#each store.virtualModels.models as model (model.id)}
+							<Select.Item value={model.name} label={model.name}>{model.name}</Select.Item>
+						{/each}
+					</Select.Content>
+				</Select.Root>
+			</div>
+		{/snippet}
+	</PageHeader>
+
+	<div class="grid grid-cols-2 gap-4 lg:grid-cols-5">
+		<StatTile label="Requests" value={sum((t) => t.requests)} />
+		<StatTile label="Tokens in" value={sum((t) => t.inputTokens)} />
+		<StatTile label="Tokens out" value={sum((t) => t.outputTokens)} />
+		<StatTile label="Errors" value={sum((t) => t.errors)} />
+		<StatTile label="Cache hit ratio" value={summary.ratio} />
+	</div>
 
 	<section class="flex flex-col gap-3" data-testid="usage-live">
-		<h2 class="text-lg font-semibold">Live status</h2>
+		<h2>Live status</h2>
 		{#if store.errors.live}
 			<p class="text-sm text-destructive">{store.errors.live}</p>
 		{/if}
 		<Table.Root>
 			<Table.Header>
 				<Table.Row>
-					<Table.Head>Provider</Table.Head>
-					<Table.Head>Key</Table.Head>
-					<Table.Head>State</Table.Head>
-					<Table.Head>In flight / max</Table.Head>
-					<Table.Head>Free slots</Table.Head>
+					<Table.Head class="px-2 sm:px-4">Provider</Table.Head>
+					<Table.Head class="px-2 sm:px-4">Key</Table.Head>
+					<Table.Head class="px-2 sm:px-4">State</Table.Head>
+					<Table.Head class="px-2 text-right whitespace-normal sm:px-4 sm:whitespace-nowrap"
+						>In flight / max</Table.Head
+					>
+					<Table.Head class="hidden text-right sm:table-cell">Free slots</Table.Head>
 				</Table.Row>
 			</Table.Header>
 			<Table.Body>
 				{#each store.live as key (key.keyId)}
 					{@const state = keyState(key)}
 					<Table.Row>
-						<Table.Cell class="font-medium">{key.providerName}</Table.Cell>
-						<Table.Cell>{key.keyName}</Table.Cell>
-						<Table.Cell><Badge variant={state.variant}>{state.label}</Badge></Table.Cell>
-						<Table.Cell>{key.inFlight} / {key.maxInFlight}</Table.Cell>
-						<Table.Cell>{key.free}</Table.Cell>
+						<Table.Cell class="px-2 font-semibold sm:px-4">{key.providerName}</Table.Cell>
+						<Table.Cell class="px-2 sm:px-4">{key.keyName}</Table.Cell>
+						<Table.Cell class="px-2 sm:px-4"
+							><Badge variant={state.variant}>{state.label}</Badge></Table.Cell
+						>
+						<Table.Cell class="px-2 text-right sm:px-4"
+							>{key.inFlight} / {key.maxInFlight}</Table.Cell
+						>
+						<Table.Cell class="hidden text-right sm:table-cell">{key.free}</Table.Cell>
 					</Table.Row>
 				{:else}
 					{#if !store.loading.live}
 						<Table.Row>
-							<Table.Cell colspan={5} class="text-muted-foreground"
+							<Table.Cell colspan={5} class="py-12 text-center text-muted-foreground"
 								>No provider keys yet.</Table.Cell
 							>
 						</Table.Row>
@@ -79,50 +129,21 @@
 		</Table.Root>
 	</section>
 
-	<div class="flex flex-wrap items-end gap-4">
-		<div class="flex w-full flex-col gap-2 sm:w-auto">
-			<Label>Proxy key</Label>
-			<Select.Root
-				type="single"
-				value={store.filter.proxyKeyId || ALL}
-				onValueChange={(v) => void store.setFilter({ proxyKeyId: v === ALL ? '' : v })}
-			>
-				<Select.Trigger class="w-full sm:w-48">{proxyKeyLabel}</Select.Trigger>
-				<Select.Content>
-					<Select.Item value={ALL} label="All">All</Select.Item>
-					{#each store.proxyKeys.keys as key (key.id)}
-						<Select.Item value={key.id} label={key.name}>{key.name}</Select.Item>
-					{/each}
-				</Select.Content>
-			</Select.Root>
-		</div>
-		<div class="flex w-full flex-col gap-2 sm:w-auto">
-			<Label>Virtual model</Label>
-			<Select.Root
-				type="single"
-				value={store.filter.virtualModel || ALL}
-				onValueChange={(v) => void store.setFilter({ virtualModel: v === ALL ? '' : v })}
-			>
-				<Select.Trigger class="w-full sm:w-48">{store.filter.virtualModel || 'All'}</Select.Trigger>
-				<Select.Content>
-					<Select.Item value={ALL} label="All">All</Select.Item>
-					{#each store.virtualModels.models as model (model.id)}
-						<Select.Item value={model.name} label={model.name}>{model.name}</Select.Item>
-					{/each}
-				</Select.Content>
-			</Select.Root>
-		</div>
-	</div>
-
 	<section class="flex flex-col gap-3" data-testid="usage-totals">
 		<div class="flex flex-wrap items-center gap-x-4 gap-y-2">
-			<h2 class="text-lg font-semibold">Totals</h2>
-			<div class="flex gap-2">
+			<h2>Totals</h2>
+			<div class="flex overflow-hidden rounded-md border">
 				{#each GROUPS as group (group)}
-					<Button
-						variant={store.groupBy === group ? 'default' : 'outline'}
-						size="sm"
-						onclick={() => void store.setGroupBy(group)}>{GROUP_LABELS[group]}</Button
+					<button
+						type="button"
+						class={cn(
+							'h-8 px-3 text-sm font-medium transition-colors',
+							store.groupBy === group
+								? 'bg-muted text-foreground'
+								: 'text-muted-foreground hover:text-foreground'
+						)}
+						aria-pressed={store.groupBy === group}
+						onclick={() => void store.setGroupBy(group)}>{GROUP_LABELS[group]}</button
 					>
 				{/each}
 			</div>
@@ -138,33 +159,37 @@
 			<Table.Header>
 				<Table.Row>
 					<Table.Head>{GROUP_LABELS[store.groupBy]}</Table.Head>
-					<Table.Head>Requests</Table.Head>
-					<Table.Head>Errors</Table.Head>
-					<Table.Head>Input tokens</Table.Head>
-					<Table.Head>Output tokens</Table.Head>
-					<Table.Head>Cache read</Table.Head>
-					<Table.Head>Cache creation</Table.Head>
-					<Table.Head>Hit ratio</Table.Head>
-					<Table.Head>Breaks</Table.Head>
+					<Table.Head class="text-right">Requests</Table.Head>
+					<Table.Head class="text-right">Errors</Table.Head>
+					<Table.Head class="text-right">Input tokens</Table.Head>
+					<Table.Head class="text-right">Output tokens</Table.Head>
+					<Table.Head class="text-right">Cache read</Table.Head>
+					<Table.Head class="text-right">Cache creation</Table.Head>
+					<Table.Head class="text-right">Hit ratio</Table.Head>
+					<Table.Head class="text-right">Breaks</Table.Head>
 				</Table.Row>
 			</Table.Header>
 			<Table.Body>
 				{#each store.totals as row (row.label)}
 					<Table.Row>
-						<Table.Cell class="font-medium">{row.label}</Table.Cell>
-						<Table.Cell>{row.requests}</Table.Cell>
-						<Table.Cell>{row.errors}</Table.Cell>
-						<Table.Cell>{row.inputTokens}</Table.Cell>
-						<Table.Cell>{row.outputTokens}</Table.Cell>
-						<Table.Cell>{row.cacheReadTokens}</Table.Cell>
-						<Table.Cell>{row.cacheCreationTokens}</Table.Cell>
-						<Table.Cell>{hitRatio(row.cacheReadTokens, row.inputTokens)}</Table.Cell>
-						<Table.Cell>{row.affinityBreaks}</Table.Cell>
+						<Table.Cell class="font-semibold">{row.label}</Table.Cell>
+						<Table.Cell class="text-right">{row.requests}</Table.Cell>
+						<Table.Cell class="text-right">{row.errors}</Table.Cell>
+						<Table.Cell class="text-right">{row.inputTokens}</Table.Cell>
+						<Table.Cell class="text-right">{row.outputTokens}</Table.Cell>
+						<Table.Cell class="text-right">{row.cacheReadTokens}</Table.Cell>
+						<Table.Cell class="text-right">{row.cacheCreationTokens}</Table.Cell>
+						<Table.Cell class="text-right"
+							>{hitRatio(row.cacheReadTokens, row.inputTokens)}</Table.Cell
+						>
+						<Table.Cell class="text-right">{row.affinityBreaks}</Table.Cell>
 					</Table.Row>
 				{:else}
 					{#if !store.loading.totals}
 						<Table.Row>
-							<Table.Cell colspan={9} class="text-muted-foreground">No usage yet.</Table.Cell>
+							<Table.Cell colspan={9} class="py-12 text-center text-muted-foreground"
+								>No usage yet.</Table.Cell
+							>
 						</Table.Row>
 					{/if}
 				{/each}
@@ -173,7 +198,7 @@
 	</section>
 
 	<section class="flex flex-col gap-3" data-testid="usage-records">
-		<h2 class="text-lg font-semibold">Records</h2>
+		<h2>Records</h2>
 		{#if store.errors.records}
 			<p class="text-sm text-destructive" data-testid="usage-error">{store.errors.records}</p>
 		{/if}
@@ -186,13 +211,13 @@
 					<Table.Head>Provider / key</Table.Head>
 					<Table.Head>Model</Table.Head>
 					<Table.Head>Status</Table.Head>
-					<Table.Head>Duration</Table.Head>
-					<Table.Head>In</Table.Head>
-					<Table.Head>Out</Table.Head>
-					<Table.Head>Cache read</Table.Head>
-					<Table.Head>Cache create</Table.Head>
-					<Table.Head>Hit</Table.Head>
-					<Table.Head>Steps</Table.Head>
+					<Table.Head class="text-right">Duration</Table.Head>
+					<Table.Head class="text-right">In</Table.Head>
+					<Table.Head class="text-right">Out</Table.Head>
+					<Table.Head class="text-right">Cache read</Table.Head>
+					<Table.Head class="text-right">Cache create</Table.Head>
+					<Table.Head class="text-right">Hit</Table.Head>
+					<Table.Head class="text-right">Steps</Table.Head>
 					<Table.Head>Affinity</Table.Head>
 				</Table.Row>
 			</Table.Header>
@@ -207,13 +232,13 @@
 						>
 						<Table.Cell>{r.model ?? '-'}</Table.Cell>
 						<Table.Cell><Badge variant={statusVariant(r.status)}>{r.status}</Badge></Table.Cell>
-						<Table.Cell>{r.durationMs} ms</Table.Cell>
-						<Table.Cell>{tokenText(r.inputTokens)}</Table.Cell>
-						<Table.Cell>{tokenText(r.outputTokens)}</Table.Cell>
-						<Table.Cell>{tokenText(r.cacheReadTokens)}</Table.Cell>
-						<Table.Cell>{tokenText(r.cacheCreationTokens)}</Table.Cell>
-						<Table.Cell>{hitRatio(r.cacheReadTokens, r.inputTokens)}</Table.Cell>
-						<Table.Cell class={r.steps > 1 ? 'font-bold text-destructive' : ''}
+						<Table.Cell class="text-right">{r.durationMs} ms</Table.Cell>
+						<Table.Cell class="text-right">{tokenText(r.inputTokens)}</Table.Cell>
+						<Table.Cell class="text-right">{tokenText(r.outputTokens)}</Table.Cell>
+						<Table.Cell class="text-right">{tokenText(r.cacheReadTokens)}</Table.Cell>
+						<Table.Cell class="text-right">{tokenText(r.cacheCreationTokens)}</Table.Cell>
+						<Table.Cell class="text-right">{hitRatio(r.cacheReadTokens, r.inputTokens)}</Table.Cell>
+						<Table.Cell class={cn('text-right', r.steps > 1 && 'font-bold text-destructive')}
 							>{r.steps}</Table.Cell
 						>
 						<Table.Cell>
@@ -230,7 +255,9 @@
 				{:else}
 					{#if !store.loading.records}
 						<Table.Row>
-							<Table.Cell colspan={14} class="text-muted-foreground">No usage records.</Table.Cell>
+							<Table.Cell colspan={14} class="py-12 text-center text-muted-foreground"
+								>No usage records.</Table.Cell
+							>
 						</Table.Row>
 					{/if}
 				{/each}

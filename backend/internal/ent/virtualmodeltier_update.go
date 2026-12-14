@@ -52,6 +52,20 @@ func (_u *VirtualModelTierUpdate) AddPriority(v int) *VirtualModelTierUpdate {
 	return _u
 }
 
+// SetEnabled sets the "enabled" field.
+func (_u *VirtualModelTierUpdate) SetEnabled(v bool) *VirtualModelTierUpdate {
+	_u.mutation.SetEnabled(v)
+	return _u
+}
+
+// SetNillableEnabled sets the "enabled" field if the given value is not nil.
+func (_u *VirtualModelTierUpdate) SetNillableEnabled(v *bool) *VirtualModelTierUpdate {
+	if v != nil {
+		_u.SetEnabled(*v)
+	}
+	return _u
+}
+
 // SetModelID sets the "model" edge to the VirtualModel entity by ID.
 func (_u *VirtualModelTierUpdate) SetModelID(id uuid.UUID) *VirtualModelTierUpdate {
 	_u.mutation.SetModelID(id)
@@ -174,6 +188,9 @@ func (_u *VirtualModelTierUpdate) sqlSave(ctx context.Context) (_node int, err e
 	if value, ok := _u.mutation.AddedPriority(); ok {
 		_spec.AddField(virtualmodeltier.FieldPriority, field.TypeInt, value)
 	}
+	if value, ok := _u.mutation.Enabled(); ok {
+		_spec.SetField(virtualmodeltier.FieldEnabled, field.TypeBool, value)
+	}
 	if _u.mutation.ModelCleared() {
 		edge := &sqlgraph.EdgeSpec{
 			Rel:     sqlgraph.M2O,
@@ -288,6 +305,20 @@ func (_u *VirtualModelTierUpdateOne) SetNillablePriority(v *int) *VirtualModelTi
 // AddPriority adds value to the "priority" field.
 func (_u *VirtualModelTierUpdateOne) AddPriority(v int) *VirtualModelTierUpdateOne {
 	_u.mutation.AddPriority(v)
+	return _u
+}
+
+// SetEnabled sets the "enabled" field.
+func (_u *VirtualModelTierUpdateOne) SetEnabled(v bool) *VirtualModelTierUpdateOne {
+	_u.mutation.SetEnabled(v)
+	return _u
+}
+
+// SetNillableEnabled sets the "enabled" field if the given value is not nil.
+func (_u *VirtualModelTierUpdateOne) SetNillableEnabled(v *bool) *VirtualModelTierUpdateOne {
+	if v != nil {
+		_u.SetEnabled(*v)
+	}
 	return _u
 }
 
@@ -442,6 +473,9 @@ func (_u *VirtualModelTierUpdateOne) sqlSave(ctx context.Context) (_node *Virtua
 	}
 	if value, ok := _u.mutation.AddedPriority(); ok {
 		_spec.AddField(virtualmodeltier.FieldPriority, field.TypeInt, value)
+	}
+	if value, ok := _u.mutation.Enabled(); ok {
+		_spec.SetField(virtualmodeltier.FieldEnabled, field.TypeBool, value)
 	}
 	if _u.mutation.ModelCleared() {
 		edge := &sqlgraph.EdgeSpec{

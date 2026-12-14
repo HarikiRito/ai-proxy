@@ -48,6 +48,9 @@ func (e *Engine) chain(ctx context.Context, m virtualmodels.Model, pl payload) (
 	}
 	var chain []tier
 	for _, t := range m.Tiers {
+		if !t.Enabled {
+			continue
+		}
 		cur := tier{key: fmt.Sprintf("%s#%d", m.Name, t.Priority)}
 		for _, en := range t.Entries {
 			p, ok := provs[en.ProviderID]

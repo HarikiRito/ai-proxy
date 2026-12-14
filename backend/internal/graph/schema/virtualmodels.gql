@@ -32,6 +32,8 @@ type VirtualModel {
 "Priority is contiguous from 0; lower is tried first."
 type VirtualModelTier {
   priority: Int!
+  "A disabled tier is skipped when routing."
+  enabled: Boolean!
   entries: [VirtualModelEntry!]!
 }
 
@@ -64,6 +66,7 @@ input UpdateVirtualModelInput {
 }
 
 input TierInput {
+  enabled: Boolean! = true
   entries: [EntryInput!]!
 }
 
@@ -81,5 +84,7 @@ extend type Query {
 extend type Mutation {
   createVirtualModel(input: CreateVirtualModelInput!): VirtualModel!
   updateVirtualModel(id: ID!, input: UpdateVirtualModelInput!): VirtualModel!
+  "Flips one tier by priority without rewriting the tree."
+  setVirtualModelTierEnabled(id: ID!, priority: Int!, enabled: Boolean!): VirtualModel!
   deleteVirtualModel(id: ID!): Boolean!
 }

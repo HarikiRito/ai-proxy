@@ -8,3 +8,6 @@ export type {
 	WithoutChildrenOrChild
 } from 'bits-ui';
 export { cn } from 'cn';
+
+export const formatTime = (iso: string) =>
+	new Date(iso).toLocaleString(undefined, { dateStyle: 'short', timeStyle: 'short' });

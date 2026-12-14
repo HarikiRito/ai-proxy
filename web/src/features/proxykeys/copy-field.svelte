@@ -11,9 +11,11 @@
 </script>
 
 <div class="flex flex-col gap-1">
-	<span class="text-sm text-muted-foreground">{label}</span>
+	<span class="text-xs font-medium text-muted-foreground">{label}</span>
 	<div class="flex items-start gap-2">
-		<code class="min-w-0 flex-1 overflow-x-auto rounded bg-muted p-2 text-sm break-all">
+		<code
+			class="min-w-0 flex-1 overflow-x-auto rounded-md border bg-muted px-3 py-2 text-[13px] whitespace-pre"
+		>
 			{value}
 		</code>
 		<Button variant="outline" size="sm" onclick={() => void copy()}>

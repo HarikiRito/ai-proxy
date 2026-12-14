@@ -45,7 +45,7 @@ func newService(t *testing.T) (*Service, fakeDirectory) {
 	return New(Deps{DB: client, Providers: dir}), dir
 }
 
-func tier(entries ...EntryInput) TierInput { return TierInput{Entries: entries} }
+func tier(entries ...EntryInput) TierInput { return TierInput{Enabled: true, Entries: entries} }
 
 func entry(provider, model string, weight int) EntryInput {
 	return EntryInput{ProviderID: provider, Model: model, Weight: weight}
@@ -399,4 +399,41 @@ func TestEntryModelMustBeInProviderModels(t *testing.T) {
 	info.Models = nil
 	dir[p] = info
 	mustCreate(t, s, chatInput("y", tier(entry(p, "anything", 1))))
+}
+
+func TestSetTierEnabledFlipsOnlyThatTier(t *testing.T) {
+	s, dir := newService(t)
+	a, b := dir.add("a", "openai_compatible", true), dir.add("b", "openai_compatible", true)
+	m := mustCreate(t, s, chatInput("flip", tier(entry(a, "one", 1)), tier(entry(b, "two", 1))))
+	if !m.Tiers[0].Enabled || !m.Tiers[1].Enabled {
+		t.Fatalf("tiers should default to enabled: %+v", m.Tiers)
+	}
+	got, err := s.SetTierEnabled(context.Background(), m.ID, 0, false)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got.Tiers[0].Enabled || !got.Tiers[1].Enabled || shape(got) != shape(m) {
+		t.Fatalf("%+v", got.Tiers)
+	}
+	got, err = s.SetTierEnabled(context.Background(), m.ID, 0, true)
+	if err != nil || !got.Tiers[0].Enabled {
+		t.Fatalf("%v %+v", err, got.Tiers)
+	}
+	_, err = s.SetTierEnabled(context.Background(), m.ID, 9, false)
+	wantUserError(t, err, "not found")
+}
+
+func TestUpdatePersistsTierEnabled(t *testing.T) {
+	s, dir := newService(t)
+	a, b := dir.add("a", "openai_compatible", true), dir.add("b", "openai_compatible", true)
+	m := mustCreate(t, s, chatInput("persist", tier(entry(a, "one", 1)), tier(entry(b, "two", 1))))
+	in := updateOf(chatInput("persist", tier(entry(a, "one", 1)), tier(entry(b, "two", 1))))
+	in.Tiers[1].Enabled = false
+	got, err := s.Update(context.Background(), m.ID, in)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !got.Tiers[0].Enabled || got.Tiers[1].Enabled {
+		t.Fatalf("%+v", got.Tiers)
+	}
 }

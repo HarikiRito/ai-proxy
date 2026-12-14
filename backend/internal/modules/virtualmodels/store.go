@@ -142,7 +142,7 @@ func (st *store) update(ctx context.Context, id string, in UpdateInput) (Model, 
 // createTiers writes tiers in array order as priorities 0..n-1.
 func createTiers(ctx context.Context, tx *ent.Tx, modelID uuid.UUID, tiers []TierInput) error {
 	for priority, t := range tiers {
-		row, err := tx.VirtualModelTier.Create().SetModelID(modelID).SetPriority(priority).Save(ctx)
+		row, err := tx.VirtualModelTier.Create().SetModelID(modelID).SetPriority(priority).SetEnabled(t.Enabled).Save(ctx)
 		if err != nil {
 			return err
 		}
@@ -161,6 +161,24 @@ func createTiers(ctx context.Context, tx *ent.Tx, modelID uuid.UUID, tiers []Tie
 	return nil
 }
 
+// setTierEnabled addresses by priority: a stale view after a concurrent reorder can flip a different tier.
+func (st *store) setTierEnabled(ctx context.Context, id string, priority int, enabled bool) (Model, error) {
+	uid, err := parseID(id)
+	if err != nil {
+		return Model{}, err
+	}
+	n, err := st.db.VirtualModelTier.Update().
+		Where(enttier.HasModelWith(entmodel.ID(uid)), enttier.Priority(priority)).
+		SetEnabled(enabled).Save(ctx)
+	if err != nil {
+		return Model{}, err
+	}
+	if n == 0 {
+		return Model{}, errNotFound
+	}
+	return st.get(ctx, uid)
+}
+
 func (st *store) delete(ctx context.Context, id string) error {
 	uid, err := parseID(id)
 	if err != nil {
@@ -176,7 +194,7 @@ func toModel(row *ent.VirtualModel) Model {
 		Tiers: make([]Tier, len(row.Edges.Tiers)),
 	}
 	for i, t := range row.Edges.Tiers {
-		tier := Tier{Priority: t.Priority, Entries: make([]Entry, len(t.Edges.Entries))}
+		tier := Tier{Priority: t.Priority, Enabled: t.Enabled, Entries: make([]Entry, len(t.Edges.Entries))}
 		for j, e := range t.Edges.Entries {
 			tier.Entries[j] = Entry{ID: e.ID.String(), ProviderID: e.ProviderID.String(), Model: e.Model, Weight: e.Weight, DropParams: append([]string{}, e.DropParams...)}
 		}

@@ -2,7 +2,9 @@
 	import { getContext, onMount } from 'svelte';
 	import { Badge } from '#src/components/ui/badge/index.js';
 	import { Button } from '#src/components/ui/button/index.js';
-	import * as Card from '#src/components/ui/card/index.js';
+	import * as Table from '#src/components/ui/table/index.js';
+	import EmptyState from '#src/components/EmptyState.svelte';
+	import PageHeader from '#src/components/PageHeader.svelte';
 	import { AUTH_FETCH_KEY } from '#src/features/auth/auth.svelte.js';
 	import {
 		MODELS_DEV_KEY,
@@ -51,91 +53,125 @@
 </script>
 
 <div class="flex flex-col gap-6">
-	<div class="flex flex-wrap items-center justify-between gap-2">
-		<h1 class="text-2xl font-bold tracking-tight">Providers</h1>
-		<Button onclick={openCreate}>Add provider</Button>
-	</div>
+	<PageHeader title="Providers" description="Upstream APIs and the keys used to call them.">
+		{#snippet actions()}
+			<Button onclick={openCreate}>Add provider</Button>
+		{/snippet}
+	</PageHeader>
 
 	{#if store.error && !formOpen && !keyTarget}
-		<p class="text-sm text-destructive" data-testid="providers-error">{store.error}</p>
+		<p class="text-sm text-destructive-foreground" data-testid="providers-error">{store.error}</p>
 	{/if}
 
-	{#each store.providers as provider (provider.id)}
-		<Card.Root>
-			<Card.Header>
-				<Card.Title class="flex items-center gap-2">
-					{provider.name}
-					<Badge variant={provider.enabled ? 'default' : 'secondary'}>
-						{provider.enabled ? 'on' : 'off'}
-					</Badge>
-				</Card.Title>
-				<Card.Description class="break-words">
-					{provider.kind} · {provider.baseUrl} · affinity {provider.cacheAffinitySeconds}s ·
-					capacity {provider.capacity}{provider.maxInFlight ? ` (cap ${provider.maxInFlight})` : ''}
-					· {provider.models.length} models
-				</Card.Description>
-			</Card.Header>
-			<Card.Content class="flex flex-col gap-2">
-				{@const note = opencodeKeysNote(provider.baseUrl, provider.keys.length)}
-				{#if note}
-					<Badge variant="outline" class="h-auto whitespace-normal" data-testid="opencode-keys-note"
-						>{note}</Badge
-					>
-				{/if}
-				{#each provider.keys as key (key.id)}
-					<div class="flex flex-wrap items-center gap-3 text-sm">
-						<span class="font-medium">{key.name}</span>
-						<code class="break-all text-muted-foreground">{key.maskedKey}</code>
-						<span>max {key.maxInFlight}</span>
-						<span>weight {key.weight}</span>
-						<Badge variant={key.enabled ? 'default' : 'secondary'}>
-							{key.enabled ? 'on' : 'off'}
-						</Badge>
-						<span class="ml-auto"></span>
-						<Button variant="outline" size="sm" onclick={() => openKeyForm(provider, key)}>
-							Edit
-						</Button>
-						<Button
-							variant="outline"
-							size="sm"
-							onclick={() => void store.updateKey(key.id, { enabled: !key.enabled })}
+	{#if store.providers.length}
+		<Table.Root>
+			<Table.Header>
+				<Table.Row>
+					<Table.Head>Name</Table.Head>
+					<Table.Head class="hidden md:table-cell">Type</Table.Head>
+					<Table.Head class="hidden md:table-cell">Base URL</Table.Head>
+					<Table.Head class="hidden text-right md:table-cell">Models</Table.Head>
+					<Table.Head>Status</Table.Head>
+					<Table.Head></Table.Head>
+				</Table.Row>
+			</Table.Header>
+			<Table.Body>
+				{#each store.providers as provider (provider.id)}
+					<Table.Row class="border-b-0">
+						<Table.Cell class="font-semibold">{provider.name}</Table.Cell>
+						<Table.Cell class="hidden md:table-cell">{provider.kind}</Table.Cell>
+						<Table.Cell class="hidden max-w-64 truncate md:table-cell">
+							<code class="text-xs text-muted-foreground" title={provider.baseUrl}
+								>{provider.baseUrl}</code
+							>
+						</Table.Cell>
+						<Table.Cell class="hidden text-right md:table-cell">{provider.models.length}</Table.Cell
 						>
-							{key.enabled ? 'Disable' : 'Enable'}
-						</Button>
-						<Button
-							variant="destructive"
-							size="sm"
-							onclick={() => remove(`Delete key ${key.name}?`, () => store.deleteKey(key.id))}
-						>
-							Delete
-						</Button>
-					</div>
-				{:else}
-					<p class="text-sm text-muted-foreground">No keys yet.</p>
+						<Table.Cell>
+							<Badge variant={provider.enabled ? 'default' : 'secondary'}>
+								{provider.enabled ? 'active' : 'disabled'}
+							</Badge>
+						</Table.Cell>
+						<Table.Cell class="text-right whitespace-normal">
+							<div class="flex flex-wrap justify-end">
+								<Button variant="ghost" size="sm" onclick={() => openKeyForm(provider, null)}>
+									Add key
+								</Button>
+								<Button variant="ghost" size="sm" onclick={() => openEdit(provider)}>Edit</Button>
+								<Button
+									variant="destructive"
+									size="sm"
+									onclick={() =>
+										remove(`Delete provider ${provider.name} and its keys?`, () =>
+											store.deleteProvider(provider.id)
+										)}
+								>
+									Delete
+								</Button>
+							</div>
+						</Table.Cell>
+					</Table.Row>
+					<Table.Row class="hover:bg-transparent">
+						<Table.Cell colspan={6} class="h-auto pt-0 pb-3 whitespace-normal">
+							<div class="flex flex-col gap-2 text-xs text-muted-foreground">
+								<span>
+									affinity {provider.cacheAffinitySeconds}s · capacity {provider.capacity}{provider.maxInFlight
+										? ` (cap ${provider.maxInFlight})`
+										: ''}
+								</span>
+								{#if opencodeKeysNote(provider.baseUrl, provider.keys.length)}
+									<Badge
+										variant="outline"
+										class="h-auto whitespace-normal"
+										data-testid="opencode-keys-note"
+										>{opencodeKeysNote(provider.baseUrl, provider.keys.length)}</Badge
+									>
+								{/if}
+								{#each provider.keys as key (key.id)}
+									<div
+										class="flex flex-wrap items-center gap-x-3 gap-y-1 rounded-md border bg-muted px-3 py-2 text-sm text-foreground"
+									>
+										<span class="font-medium">{key.name}</span>
+										<code class="text-xs break-all text-muted-foreground">{key.maskedKey}</code>
+										<span class="text-muted-foreground">max {key.maxInFlight}</span>
+										<span class="text-muted-foreground">weight {key.weight}</span>
+										<Badge variant={key.enabled ? 'default' : 'secondary'}>
+											{key.enabled ? 'active' : 'disabled'}
+										</Badge>
+										<span class="ml-auto"></span>
+										<Button variant="ghost" size="xs" onclick={() => openKeyForm(provider, key)}>
+											Edit
+										</Button>
+										<Button
+											variant="ghost"
+											size="xs"
+											onclick={() => void store.updateKey(key.id, { enabled: !key.enabled })}
+										>
+											{key.enabled ? 'Disable' : 'Enable'}
+										</Button>
+										<Button
+											variant="destructive"
+											size="xs"
+											onclick={() =>
+												remove(`Delete key ${key.name}?`, () => store.deleteKey(key.id))}
+										>
+											Delete
+										</Button>
+									</div>
+								{:else}
+									<span>No keys yet.</span>
+								{/each}
+							</div>
+						</Table.Cell>
+					</Table.Row>
 				{/each}
-			</Card.Content>
-			<Card.Footer class="flex-wrap gap-2">
-				<Button variant="outline" size="sm" onclick={() => openKeyForm(provider, null)}>
-					Add key
-				</Button>
-				<Button variant="outline" size="sm" onclick={() => openEdit(provider)}>Edit</Button>
-				<Button
-					variant="destructive"
-					size="sm"
-					onclick={() =>
-						remove(`Delete provider ${provider.name} and its keys?`, () =>
-							store.deleteProvider(provider.id)
-						)}
-				>
-					Delete
-				</Button>
-			</Card.Footer>
-		</Card.Root>
-	{:else}
-		{#if !store.loading}
-			<p class="text-sm text-muted-foreground">No providers yet.</p>
-		{/if}
-	{/each}
+			</Table.Body>
+		</Table.Root>
+	{:else if !store.loading}
+		<EmptyState message="No providers. Add one to route requests.">
+			<Button onclick={openCreate}>Add provider</Button>
+		</EmptyState>
+	{/if}
 </div>
 
 <ProviderForm {store} {modelsDev} bind:open={formOpen} />

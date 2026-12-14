@@ -6669,6 +6669,7 @@ type VirtualModelTierMutation struct {
 	id             *uuid.UUID
 	priority       *int
 	addpriority    *int
+	enabled        *bool
 	clearedFields  map[string]struct{}
 	model          *uuid.UUID
 	clearedmodel   bool
@@ -6840,6 +6841,42 @@ func (m *VirtualModelTierMutation) ResetPriority() {
 	m.addpriority = nil
 }
 
+// SetEnabled sets the "enabled" field.
+func (m *VirtualModelTierMutation) SetEnabled(b bool) {
+	m.enabled = &b
+}
+
+// Enabled returns the value of the "enabled" field in the mutation.
+func (m *VirtualModelTierMutation) Enabled() (r bool, exists bool) {
+	v := m.enabled
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldEnabled returns the old "enabled" field's value of the VirtualModelTier entity.
+// If the VirtualModelTier object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *VirtualModelTierMutation) OldEnabled(ctx context.Context) (v bool, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldEnabled is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldEnabled requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldEnabled: %w", err)
+	}
+	return oldValue.Enabled, nil
+}
+
+// ResetEnabled resets all changes to the "enabled" field.
+func (m *VirtualModelTierMutation) ResetEnabled() {
+	m.enabled = nil
+}
+
 // SetModelID sets the "model" edge to the VirtualModel entity by id.
 func (m *VirtualModelTierMutation) SetModelID(id uuid.UUID) {
 	m.model = &id
@@ -6967,9 +7004,12 @@ func (m *VirtualModelTierMutation) Type() string {
 // order to get all numeric fields that were incremented/decremented, call
 // AddedFields().
 func (m *VirtualModelTierMutation) Fields() []string {
-	fields := make([]string, 0, 1)
+	fields := make([]string, 0, 2)
 	if m.priority != nil {
 		fields = append(fields, virtualmodeltier.FieldPriority)
+	}
+	if m.enabled != nil {
+		fields = append(fields, virtualmodeltier.FieldEnabled)
 	}
 	return fields
 }
@@ -6981,6 +7021,8 @@ func (m *VirtualModelTierMutation) Field(name string) (ent.Value, bool) {
 	switch name {
 	case virtualmodeltier.FieldPriority:
 		return m.Priority()
+	case virtualmodeltier.FieldEnabled:
+		return m.Enabled()
 	}
 	return nil, false
 }
@@ -6992,6 +7034,8 @@ func (m *VirtualModelTierMutation) OldField(ctx context.Context, name string) (e
 	switch name {
 	case virtualmodeltier.FieldPriority:
 		return m.OldPriority(ctx)
+	case virtualmodeltier.FieldEnabled:
+		return m.OldEnabled(ctx)
 	}
 	return nil, fmt.Errorf("unknown VirtualModelTier field %s", name)
 }
@@ -7007,6 +7051,13 @@ func (m *VirtualModelTierMutation) SetField(name string, value ent.Value) error 
 			return fmt.Errorf("unexpected type %T for field %s", value, name)
 		}
 		m.SetPriority(v)
+		return nil
+	case virtualmodeltier.FieldEnabled:
+		v, ok := value.(bool)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetEnabled(v)
 		return nil
 	}
 	return fmt.Errorf("unknown VirtualModelTier field %s", name)
@@ -7074,6 +7125,9 @@ func (m *VirtualModelTierMutation) ResetField(name string) error {
 	switch name {
 	case virtualmodeltier.FieldPriority:
 		m.ResetPriority()
+		return nil
+	case virtualmodeltier.FieldEnabled:
+		m.ResetEnabled()
 		return nil
 	}
 	return fmt.Errorf("unknown VirtualModelTier field %s", name)
