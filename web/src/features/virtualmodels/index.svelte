@@ -93,7 +93,7 @@
 								<span class="flex items-center gap-2 text-xs font-medium text-muted-foreground">
 									Tier {tier.priority + 1}
 									{#if !tier.enabled}
-										<Badge variant="secondary">Disabled</Badge>
+										<Badge variant="outline">Disabled</Badge>
 									{/if}
 								</span>
 								{#each tier.entries as entry (entry.id)}

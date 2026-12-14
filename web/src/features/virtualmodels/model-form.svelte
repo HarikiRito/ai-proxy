@@ -115,7 +115,7 @@
 							onCheckedChange={(enabled) => store.setDraftTierEnabled(ti, enabled)}
 						/>
 						{#if !tier.enabled}
-							<Badge variant="secondary">Disabled</Badge>
+							<Badge variant="outline">Disabled</Badge>
 						{/if}
 						<div class="flex w-full justify-end gap-1 sm:ml-auto sm:w-auto">
 							<Button

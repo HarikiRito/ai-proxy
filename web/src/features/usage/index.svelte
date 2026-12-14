@@ -97,7 +97,7 @@
 					<Table.Head>Key</Table.Head>
 					<Table.Head>State</Table.Head>
 					<Table.Head class="text-right">In flight / max</Table.Head>
-					<Table.Head class="text-right">Free slots</Table.Head>
+					<Table.Head class="hidden text-right sm:table-cell">Free slots</Table.Head>
 				</Table.Row>
 			</Table.Header>
 			<Table.Body>
@@ -108,7 +108,7 @@
 						<Table.Cell>{key.keyName}</Table.Cell>
 						<Table.Cell><Badge variant={state.variant}>{state.label}</Badge></Table.Cell>
 						<Table.Cell class="text-right">{key.inFlight} / {key.maxInFlight}</Table.Cell>
-						<Table.Cell class="text-right">{key.free}</Table.Cell>
+						<Table.Cell class="hidden text-right sm:table-cell">{key.free}</Table.Cell>
 					</Table.Row>
 				{:else}
 					{#if !store.loading.live}
