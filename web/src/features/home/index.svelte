@@ -81,7 +81,9 @@
 					{#each recent as r (r.id)}
 						<Table.Row>
 							<Table.Cell>{formatTime(r.createdAt)}</Table.Cell>
-							<Table.Cell><code class="text-xs">{r.virtualModel}</code></Table.Cell>
+							<Table.Cell class="max-w-32 truncate md:max-w-none"
+								><code class="text-xs">{r.virtualModel}</code></Table.Cell
+							>
 							<Table.Cell class="hidden md:table-cell">{r.proxyKeyName}</Table.Cell>
 							<Table.Cell><Badge variant={statusVariant(r.status)}>{r.status}</Badge></Table.Cell>
 							<Table.Cell class="hidden text-right md:table-cell">{r.durationMs} ms</Table.Cell>

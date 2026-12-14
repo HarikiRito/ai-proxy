@@ -14,7 +14,7 @@
 	bind:this={ref}
 	data-slot="table-cell"
 	class={cn(
-		'h-11 px-4 py-3 align-middle whitespace-nowrap [&:has([role=checkbox])]:pr-0',
+		'h-11 px-2 py-3 align-middle whitespace-nowrap md:px-4 [&:has([role=checkbox])]:pr-0',
 		className
 	)}
 	{...restProps}
