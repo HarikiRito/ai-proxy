@@ -54,6 +54,7 @@ func (VirtualModelTier) Fields() []ent.Field {
 	return []ent.Field{
 		field.UUID("id", uuid.UUID{}).Default(uuid.New),
 		field.Int("priority").NonNegative(),
+		field.Bool("enabled").Default(true),
 	}
 }
 

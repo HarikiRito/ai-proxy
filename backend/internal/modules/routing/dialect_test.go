@@ -93,7 +93,7 @@ func TestOpencodeSessionStableWhenModelAffinityOff(t *testing.T) {
 	w := goWorld(t, providers.KindOpenAICompatible, 600)
 	w.e.models = fakeModels(virtualmodels.Model{
 		Name: "m", Kind: virtualmodels.KindChat, Strategy: virtualmodels.StrategyRoundRobin,
-		Tiers: []virtualmodels.Tier{{Entries: []virtualmodels.Entry{ent("a", "pa", 1)}}},
+		Tiers: []virtualmodels.Tier{{Enabled: true, Entries: []virtualmodels.Entry{ent("a", "pa", 1)}}},
 	})
 	w.must(conv(explicit))
 	_, first := sent(w)

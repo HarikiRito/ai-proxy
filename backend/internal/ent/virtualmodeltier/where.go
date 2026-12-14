@@ -59,6 +59,11 @@ func Priority(v int) predicate.VirtualModelTier {
 	return predicate.VirtualModelTier(sql.FieldEQ(FieldPriority, v))
 }
 
+// Enabled applies equality check predicate on the "enabled" field. It's identical to EnabledEQ.
+func Enabled(v bool) predicate.VirtualModelTier {
+	return predicate.VirtualModelTier(sql.FieldEQ(FieldEnabled, v))
+}
+
 // PriorityEQ applies the EQ predicate on the "priority" field.
 func PriorityEQ(v int) predicate.VirtualModelTier {
 	return predicate.VirtualModelTier(sql.FieldEQ(FieldPriority, v))
@@ -97,6 +102,16 @@ func PriorityLT(v int) predicate.VirtualModelTier {
 // PriorityLTE applies the LTE predicate on the "priority" field.
 func PriorityLTE(v int) predicate.VirtualModelTier {
 	return predicate.VirtualModelTier(sql.FieldLTE(FieldPriority, v))
+}
+
+// EnabledEQ applies the EQ predicate on the "enabled" field.
+func EnabledEQ(v bool) predicate.VirtualModelTier {
+	return predicate.VirtualModelTier(sql.FieldEQ(FieldEnabled, v))
+}
+
+// EnabledNEQ applies the NEQ predicate on the "enabled" field.
+func EnabledNEQ(v bool) predicate.VirtualModelTier {
+	return predicate.VirtualModelTier(sql.FieldNEQ(FieldEnabled, v))
 }
 
 // HasModel applies the HasEdge predicate on the "model" edge.

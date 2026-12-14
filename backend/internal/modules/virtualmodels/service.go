@@ -70,6 +70,7 @@ type Model struct {
 // Tier priorities are contiguous from 0; lower is tried first.
 type Tier struct {
 	Priority int
+	Enabled  bool
 	Entries  []Entry
 }
 
@@ -91,6 +92,7 @@ type EntryInput struct {
 }
 
 type TierInput struct {
+	Enabled bool
 	Entries []EntryInput
 }
 
@@ -182,6 +184,15 @@ func (s *Service) Update(ctx context.Context, id string, in UpdateInput) (Model,
 	return s.presentOne(ctx, m)
 }
 
+// SetTierEnabled flips one tier's flag in place; tier ids are not stable across Update, so it is addressed by priority.
+func (s *Service) SetTierEnabled(ctx context.Context, id string, priority int, enabled bool) (Model, error) {
+	m, err := s.store.setTierEnabled(ctx, id, priority, enabled)
+	if err != nil {
+		return Model{}, err
+	}
+	return s.presentOne(ctx, m)
+}
+
 func (s *Service) Delete(ctx context.Context, id string) error {
 	return s.store.delete(ctx, id)
 }
@@ -211,7 +222,7 @@ func normalizeTiers(tiers []TierInput) ([]TierInput, error) {
 		if err != nil {
 			return nil, err
 		}
-		out[i] = TierInput{Entries: entries}
+		out[i] = TierInput{Enabled: t.Enabled, Entries: entries}
 	}
 	return out, nil
 }

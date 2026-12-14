@@ -108,3 +108,22 @@ func TestUpdateVirtualModelInputHasNoName(t *testing.T) {
 		t.Error("CreateVirtualModelInput.name must exist")
 	}
 }
+
+func TestSetVirtualModelTierEnabledMutation(t *testing.T) {
+	pid := uuid.NewString()
+	h := virtualModelsHandler(t, directory{pid: {Name: "openai", Kind: "openai_compatible", Enabled: true}})
+	tier := map[string]any{"entries": []any{map[string]any{"providerId": pid, "model": "m", "weight": 1}}}
+	out := gql(t, h, `mutation($i: CreateVirtualModelInput!) { createVirtualModel(input: $i) { id tiers { enabled } } }`, map[string]any{"i": map[string]any{
+		"name": "t", "kind": "chat", "strategy": "round_robin", "cacheAffinity": true, "tiers": []any{tier},
+	}})
+	var created struct {
+		Data struct{ CreateVirtualModel struct{ ID string } }
+	}
+	if err := json.Unmarshal([]byte(out), &created); err != nil || !strings.Contains(out, `"enabled":true`) {
+		t.Fatalf("tier should default enabled: %s", out)
+	}
+	out = gql(t, h, `mutation($id: ID!) { setVirtualModelTierEnabled(id: $id, priority: 0, enabled: false) { tiers { priority enabled } } }`, map[string]any{"id": created.Data.CreateVirtualModel.ID})
+	if !strings.Contains(out, `"enabled":false`) {
+		t.Fatalf("not toggled: %s", out)
+	}
+}

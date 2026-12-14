@@ -29,6 +29,15 @@ func (r *mutationResolver) UpdateVirtualModel(ctx context.Context, id string, in
 	return &m, nil
 }
 
+// SetVirtualModelTierEnabled is the resolver for the setVirtualModelTierEnabled field.
+func (r *mutationResolver) SetVirtualModelTierEnabled(ctx context.Context, id string, priority int, enabled bool) (*virtualmodels.Model, error) {
+	m, err := r.VirtualModels.SetTierEnabled(ctx, id, priority, enabled)
+	if err != nil {
+		return nil, err
+	}
+	return &m, nil
+}
+
 // DeleteVirtualModel is the resolver for the deleteVirtualModel field.
 func (r *mutationResolver) DeleteVirtualModel(ctx context.Context, id string) (bool, error) {
 	return true, r.VirtualModels.Delete(ctx, id)

@@ -68,19 +68,20 @@ type ComplexityRoot struct {
 	}
 
 	Mutation struct {
-		AddProviderKey           func(childComplexity int, providerID string, input providers.KeyInput) int
-		CreateProvider           func(childComplexity int, input providers.ProviderInput) int
-		CreateProxyKey           func(childComplexity int, input proxykeys.CreateInput) int
-		CreateVirtualModel       func(childComplexity int, input virtualmodels.CreateInput) int
-		DeleteProvider           func(childComplexity int, id string) int
-		DeleteProviderKey        func(childComplexity int, id string) int
-		DeleteVirtualModel       func(childComplexity int, id string) int
-		RevokeProxyKey           func(childComplexity int, id string) int
-		SetProxyKeyAllowedModels func(childComplexity int, id string, models []string) int
-		UpdateProvider           func(childComplexity int, id string, input providers.ProviderInput) int
-		UpdateProviderKey        func(childComplexity int, id string, input providers.KeyInput) int
-		UpdateSettings           func(childComplexity int, input settings.Input) int
-		UpdateVirtualModel       func(childComplexity int, id string, input virtualmodels.UpdateInput) int
+		AddProviderKey             func(childComplexity int, providerID string, input providers.KeyInput) int
+		CreateProvider             func(childComplexity int, input providers.ProviderInput) int
+		CreateProxyKey             func(childComplexity int, input proxykeys.CreateInput) int
+		CreateVirtualModel         func(childComplexity int, input virtualmodels.CreateInput) int
+		DeleteProvider             func(childComplexity int, id string) int
+		DeleteProviderKey          func(childComplexity int, id string) int
+		DeleteVirtualModel         func(childComplexity int, id string) int
+		RevokeProxyKey             func(childComplexity int, id string) int
+		SetProxyKeyAllowedModels   func(childComplexity int, id string, models []string) int
+		SetVirtualModelTierEnabled func(childComplexity int, id string, priority int, enabled bool) int
+		UpdateProvider             func(childComplexity int, id string, input providers.ProviderInput) int
+		UpdateProviderKey          func(childComplexity int, id string, input providers.KeyInput) int
+		UpdateSettings             func(childComplexity int, input settings.Input) int
+		UpdateVirtualModel         func(childComplexity int, id string, input virtualmodels.UpdateInput) int
 	}
 
 	Provider struct {
@@ -197,6 +198,7 @@ type ComplexityRoot struct {
 	}
 
 	VirtualModelTier struct {
+		Enabled  func(childComplexity int) int
 		Entries  func(childComplexity int) int
 		Priority func(childComplexity int) int
 	}
@@ -219,6 +221,7 @@ type MutationResolver interface {
 	UpdateSettings(ctx context.Context, input settings.Input) (*settings.Settings, error)
 	CreateVirtualModel(ctx context.Context, input virtualmodels.CreateInput) (*virtualmodels.Model, error)
 	UpdateVirtualModel(ctx context.Context, id string, input virtualmodels.UpdateInput) (*virtualmodels.Model, error)
+	SetVirtualModelTierEnabled(ctx context.Context, id string, priority int, enabled bool) (*virtualmodels.Model, error)
 	DeleteVirtualModel(ctx context.Context, id string) (bool, error)
 }
 type QueryResolver interface {
@@ -437,6 +440,17 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 		}
 
 		return e.ComplexityRoot.Mutation.SetProxyKeyAllowedModels(childComplexity, args["id"].(string), args["models"].([]string)), true
+	case "Mutation.setVirtualModelTierEnabled":
+		if e.ComplexityRoot.Mutation.SetVirtualModelTierEnabled == nil {
+			break
+		}
+
+		args, err := ec.field_Mutation_setVirtualModelTierEnabled_args(ctx, rawArgs)
+		if err != nil {
+			return 0, false
+		}
+
+		return e.ComplexityRoot.Mutation.SetVirtualModelTierEnabled(childComplexity, args["id"].(string), args["priority"].(int), args["enabled"].(bool)), true
 	case "Mutation.updateProvider":
 		if e.ComplexityRoot.Mutation.UpdateProvider == nil {
 			break
@@ -984,6 +998,12 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 
 		return e.ComplexityRoot.VirtualModelEntry.Weight(childComplexity), true
 
+	case "VirtualModelTier.enabled":
+		if e.ComplexityRoot.VirtualModelTier.Enabled == nil {
+			break
+		}
+
+		return e.ComplexityRoot.VirtualModelTier.Enabled(childComplexity), true
 	case "VirtualModelTier.entries":
 		if e.ComplexityRoot.VirtualModelTier.Entries == nil {
 			break
@@ -1369,6 +1389,8 @@ func (ec *executionContext) childFields_VirtualModelTier(ctx context.Context, fi
 	switch field.Name {
 	case "priority":
 		return ec.fieldContext_VirtualModelTier_priority(ctx, field)
+	case "enabled":
+		return ec.fieldContext_VirtualModelTier_enabled(ctx, field)
 	case "entries":
 		return ec.fieldContext_VirtualModelTier_entries(ctx, field)
 	}
@@ -1630,6 +1652,36 @@ func (ec *executionContext) field_Mutation_setProxyKeyAllowedModels_args(ctx con
 		return nil, err
 	}
 	args["models"] = arg1
+	return args, nil
+}
+
+func (ec *executionContext) field_Mutation_setVirtualModelTierEnabled_args(ctx context.Context, rawArgs map[string]any) (map[string]any, error) {
+	var err error
+	args := map[string]any{}
+	arg0, err := graphql.ProcessArgField(ctx, rawArgs, "id",
+		func(ctx context.Context, v any) (string, error) {
+			return ec.unmarshalNID2string(ctx, v)
+		})
+	if err != nil {
+		return nil, err
+	}
+	args["id"] = arg0
+	arg1, err := graphql.ProcessArgField(ctx, rawArgs, "priority",
+		func(ctx context.Context, v any) (int, error) {
+			return ec.unmarshalNInt2int(ctx, v)
+		})
+	if err != nil {
+		return nil, err
+	}
+	args["priority"] = arg1
+	arg2, err := graphql.ProcessArgField(ctx, rawArgs, "enabled",
+		func(ctx context.Context, v any) (bool, error) {
+			return ec.unmarshalNBoolean2bool(ctx, v)
+		})
+	if err != nil {
+		return nil, err
+	}
+	args["enabled"] = arg2
 	return args, nil
 }
 
@@ -2706,6 +2758,50 @@ func (ec *executionContext) fieldContext_Mutation_updateVirtualModel(ctx context
 	}()
 	ctx = graphql.WithFieldContext(ctx, fc)
 	if fc.Args, err = ec.field_Mutation_updateVirtualModel_args(ctx, field.ArgumentMap(ec.Variables)); err != nil {
+		ec.Error(ctx, err)
+		return fc, err
+	}
+	return fc, nil
+}
+
+func (ec *executionContext) _Mutation_setVirtualModelTierEnabled(ctx context.Context, field graphql.CollectedField) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_Mutation_setVirtualModelTierEnabled(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			fc := graphql.GetFieldContext(ctx)
+			return ec.Resolvers.Mutation().SetVirtualModelTierEnabled(ctx, fc.Args["id"].(string), fc.Args["priority"].(int), fc.Args["enabled"].(bool))
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v *virtualmodels.Model) graphql.Marshaler {
+			return ec.marshalNVirtualModel2ᚖgithubᚗcomᚋHarikiRitoᚋaiᚑproxyᚋbackendᚋinternalᚋmodulesᚋvirtualmodelsᚐModel(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_Mutation_setVirtualModelTierEnabled(ctx context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "Mutation",
+		Field:      field,
+		IsMethod:   true,
+		IsResolver: true,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.childFields_VirtualModel(ctx, field)
+		},
+	}
+	defer func() {
+		if r := recover(); r != nil {
+			err = ec.Recover(ctx, r)
+			ec.Error(ctx, err)
+		}
+	}()
+	ctx = graphql.WithFieldContext(ctx, fc)
+	if fc.Args, err = ec.field_Mutation_setVirtualModelTierEnabled_args(ctx, field.ArgumentMap(ec.Variables)); err != nil {
 		ec.Error(ctx, err)
 		return fc, err
 	}
@@ -4827,6 +4923,29 @@ func (ec *executionContext) fieldContext_VirtualModelTier_priority(_ context.Con
 	return graphql.NewScalarFieldContext("VirtualModelTier", field, false, false, "Int")
 }
 
+func (ec *executionContext) _VirtualModelTier_enabled(ctx context.Context, field graphql.CollectedField, obj *virtualmodels.Tier) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_VirtualModelTier_enabled(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.Enabled, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v bool) graphql.Marshaler {
+			return ec.marshalNBoolean2bool(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_VirtualModelTier_enabled(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	return graphql.NewScalarFieldContext("VirtualModelTier", field, false, false, "Boolean")
+}
+
 func (ec *executionContext) _VirtualModelTier_entries(ctx context.Context, field graphql.CollectedField, obj *virtualmodels.Tier) (ret graphql.Marshaler) {
 	return graphql.ResolveField(
 		ctx,
@@ -6346,13 +6465,24 @@ func (ec *executionContext) unmarshalInputTierInput(ctx context.Context, obj any
 		asMap[k] = v
 	}
 
-	fieldsInOrder := [...]string{"entries"}
+	if _, present := asMap["enabled"]; !present {
+		asMap["enabled"] = true
+	}
+
+	fieldsInOrder := [...]string{"enabled", "entries"}
 	for _, k := range fieldsInOrder {
 		v, ok := asMap[k]
 		if !ok {
 			continue
 		}
 		switch k {
+		case "enabled":
+			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("enabled"))
+			data, err := ec.unmarshalNBoolean2bool(ctx, v)
+			if err != nil {
+				return it, err
+			}
+			it.Enabled = data
 		case "entries":
 			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("entries"))
 			data, err := ec.unmarshalNEntryInput2ᚕgithubᚗcomᚋHarikiRitoᚋaiᚑproxyᚋbackendᚋinternalᚋmodulesᚋvirtualmodelsᚐEntryInputᚄ(ctx, v)
@@ -6764,6 +6894,13 @@ func (ec *executionContext) _Mutation(ctx context.Context, sel ast.SelectionSet)
 		case "updateVirtualModel":
 			out.Values[i] = ec.OperationContext.RootResolverMiddleware(innerCtx, func(ctx context.Context) (res graphql.Marshaler) {
 				return ec._Mutation_updateVirtualModel(ctx, field)
+			})
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "setVirtualModelTierEnabled":
+			out.Values[i] = ec.OperationContext.RootResolverMiddleware(innerCtx, func(ctx context.Context) (res graphql.Marshaler) {
+				return ec._Mutation_setVirtualModelTierEnabled(ctx, field)
 			})
 			if out.Values[i] == graphql.Null {
 				out.Invalids++
@@ -7544,6 +7681,11 @@ func (ec *executionContext) _VirtualModelTier(ctx context.Context, sel ast.Selec
 			out.Values[i] = graphql.MarshalString("VirtualModelTier")
 		case "priority":
 			out.Values[i] = ec._VirtualModelTier_priority(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "enabled":
+			out.Values[i] = ec._VirtualModelTier_enabled(ctx, field, obj)
 			if out.Values[i] == graphql.Null {
 				out.Invalids++
 			}

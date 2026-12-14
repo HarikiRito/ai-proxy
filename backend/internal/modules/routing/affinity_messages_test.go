@@ -225,7 +225,7 @@ func TestMessagesAffinityOffSpreads(t *testing.T) {
 	w := nativeWorld(t)
 	w.e.models = fakeModels(virtualmodels.Model{
 		Name: "m", Kind: virtualmodels.KindChat, Strategy: virtualmodels.StrategyRoundRobin,
-		Tiers: []virtualmodels.Tier{{Entries: []virtualmodels.Entry{ent("a", "pa", 1), ent("b", "pb", 1)}}},
+		Tiers: []virtualmodels.Tier{{Enabled: true, Entries: []virtualmodels.Entry{ent("a", "pa", 1), ent("b", "pb", 1)}}},
 	})
 	w.must(nconv(""), session, "s1")
 	res := w.must(nconv(""), session, "s1")

@@ -192,6 +192,10 @@ func init() {
 	virtualmodeltierDescPriority := virtualmodeltierFields[1].Descriptor()
 	// virtualmodeltier.PriorityValidator is a validator for the "priority" field. It is called by the builders before save.
 	virtualmodeltier.PriorityValidator = virtualmodeltierDescPriority.Validators[0].(func(int) error)
+	// virtualmodeltierDescEnabled is the schema descriptor for enabled field.
+	virtualmodeltierDescEnabled := virtualmodeltierFields[2].Descriptor()
+	// virtualmodeltier.DefaultEnabled holds the default value on creation for the enabled field.
+	virtualmodeltier.DefaultEnabled = virtualmodeltierDescEnabled.Default.(bool)
 	// virtualmodeltierDescID is the schema descriptor for id field.
 	virtualmodeltierDescID := virtualmodeltierFields[0].Descriptor()
 	// virtualmodeltier.DefaultID holds the default value on creation for the id field.

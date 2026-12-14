@@ -228,7 +228,7 @@ func (e *env) route(tiers ...[]string) { e.routeKind(virtualmodels.KindChat, tie
 func (e *env) routeKind(kind virtualmodels.Kind, tiers ...[]string) {
 	m := virtualmodels.Model{Name: "m", Kind: kind, Strategy: virtualmodels.StrategyPriorityOverflow}
 	for i, ids := range tiers {
-		tier := virtualmodels.Tier{Priority: i}
+		tier := virtualmodels.Tier{Priority: i, Enabled: true}
 		for _, id := range ids {
 			tier.Entries = append(tier.Entries, virtualmodels.Entry{ID: "e-" + id, ProviderID: id, Model: "real-" + id, Weight: 1, Status: virtualmodels.StatusOK})
 		}

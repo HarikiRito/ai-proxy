@@ -20,6 +20,8 @@ type VirtualModelTier struct {
 	ID uuid.UUID `json:"id,omitempty"`
 	// Priority holds the value of the "priority" field.
 	Priority int `json:"priority,omitempty"`
+	// Enabled holds the value of the "enabled" field.
+	Enabled bool `json:"enabled,omitempty"`
 	// Edges holds the relations/edges for other nodes in the graph.
 	// The values are being populated by the VirtualModelTierQuery when eager-loading is set.
 	Edges               VirtualModelTierEdges `json:"edges"`
@@ -63,6 +65,8 @@ func (*VirtualModelTier) scanValues(columns []string) ([]any, error) {
 	values := make([]any, len(columns))
 	for i := range columns {
 		switch columns[i] {
+		case virtualmodeltier.FieldEnabled:
+			values[i] = new(sql.NullBool)
 		case virtualmodeltier.FieldPriority:
 			values[i] = new(sql.NullInt64)
 		case virtualmodeltier.FieldID:
@@ -95,6 +99,12 @@ func (_m *VirtualModelTier) assignValues(columns []string, values []any) error {
 				return fmt.Errorf("unexpected type %T for field priority", values[i])
 			} else if value.Valid {
 				_m.Priority = int(value.Int64)
+			}
+		case virtualmodeltier.FieldEnabled:
+			if value, ok := values[i].(*sql.NullBool); !ok {
+				return fmt.Errorf("unexpected type %T for field enabled", values[i])
+			} else if value.Valid {
+				_m.Enabled = value.Bool
 			}
 		case virtualmodeltier.ForeignKeys[0]:
 			if value, ok := values[i].(*sql.NullScanner); !ok {
@@ -151,6 +161,9 @@ func (_m *VirtualModelTier) String() string {
 	builder.WriteString(fmt.Sprintf("id=%v, ", _m.ID))
 	builder.WriteString("priority=")
 	builder.WriteString(fmt.Sprintf("%v", _m.Priority))
+	builder.WriteString(", ")
+	builder.WriteString("enabled=")
+	builder.WriteString(fmt.Sprintf("%v", _m.Enabled))
 	builder.WriteByte(')')
 	return builder.String()
 }

@@ -223,6 +223,7 @@ var (
 	VirtualmodelsTiersColumns = []*schema.Column{
 		{Name: "id", Type: field.TypeUUID},
 		{Name: "priority", Type: field.TypeInt},
+		{Name: "enabled", Type: field.TypeBool, Default: true},
 		{Name: "virtual_model_tiers", Type: field.TypeUUID},
 	}
 	// VirtualmodelsTiersTable holds the schema information for the "virtualmodels_tiers" table.
@@ -233,7 +234,7 @@ var (
 		ForeignKeys: []*schema.ForeignKey{
 			{
 				Symbol:     "virtualmodels_tiers_virtualmodels_models_tiers",
-				Columns:    []*schema.Column{VirtualmodelsTiersColumns[2]},
+				Columns:    []*schema.Column{VirtualmodelsTiersColumns[3]},
 				RefColumns: []*schema.Column{VirtualmodelsModelsColumns[0]},
 				OnDelete:   schema.Cascade,
 			},
@@ -242,7 +243,7 @@ var (
 			{
 				Name:    "virtualmodeltier_priority_virtual_model_tiers",
 				Unique:  true,
-				Columns: []*schema.Column{VirtualmodelsTiersColumns[1], VirtualmodelsTiersColumns[2]},
+				Columns: []*schema.Column{VirtualmodelsTiersColumns[1], VirtualmodelsTiersColumns[3]},
 			},
 		},
 	}
