@@ -89,7 +89,7 @@
 					{/if}
 					{#each model.tiers as tier (tier.priority)}
 						<div class="flex items-start gap-3 rounded-md border p-3">
-							<div class={cn('flex min-w-0 flex-1 flex-col gap-2', !tier.enabled && 'opacity-50')}>
+							<div class="flex min-w-0 flex-1 flex-col gap-2">
 								<span class="flex items-center gap-2 text-xs font-medium text-muted-foreground">
 									Tier {tier.priority + 1}
 									{#if !tier.enabled}
@@ -97,7 +97,12 @@
 									{/if}
 								</span>
 								{#each tier.entries as entry (entry.id)}
-									<div class="flex flex-wrap items-center gap-x-2 gap-y-1">
+									<div
+										class={cn(
+											'flex flex-wrap items-center gap-x-2 gap-y-1',
+											!tier.enabled && 'opacity-50'
+										)}
+									>
 										<Badge variant="outline" class="h-auto font-mono break-all whitespace-normal">
 											{entry.providerName || 'Unknown provider'}/{entry.model}
 										</Badge>

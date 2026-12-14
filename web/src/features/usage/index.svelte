@@ -93,10 +93,12 @@
 		<Table.Root>
 			<Table.Header>
 				<Table.Row>
-					<Table.Head>Provider</Table.Head>
-					<Table.Head>Key</Table.Head>
-					<Table.Head>State</Table.Head>
-					<Table.Head class="text-right">In flight / max</Table.Head>
+					<Table.Head class="px-2 sm:px-4">Provider</Table.Head>
+					<Table.Head class="px-2 sm:px-4">Key</Table.Head>
+					<Table.Head class="px-2 sm:px-4">State</Table.Head>
+					<Table.Head class="px-2 text-right whitespace-normal sm:px-4 sm:whitespace-nowrap"
+						>In flight / max</Table.Head
+					>
 					<Table.Head class="hidden text-right sm:table-cell">Free slots</Table.Head>
 				</Table.Row>
 			</Table.Header>
@@ -104,10 +106,14 @@
 				{#each store.live as key (key.keyId)}
 					{@const state = keyState(key)}
 					<Table.Row>
-						<Table.Cell class="font-semibold">{key.providerName}</Table.Cell>
-						<Table.Cell>{key.keyName}</Table.Cell>
-						<Table.Cell><Badge variant={state.variant}>{state.label}</Badge></Table.Cell>
-						<Table.Cell class="text-right">{key.inFlight} / {key.maxInFlight}</Table.Cell>
+						<Table.Cell class="px-2 font-semibold sm:px-4">{key.providerName}</Table.Cell>
+						<Table.Cell class="px-2 sm:px-4">{key.keyName}</Table.Cell>
+						<Table.Cell class="px-2 sm:px-4"
+							><Badge variant={state.variant}>{state.label}</Badge></Table.Cell
+						>
+						<Table.Cell class="px-2 text-right sm:px-4"
+							>{key.inFlight} / {key.maxInFlight}</Table.Cell
+						>
 						<Table.Cell class="hidden text-right sm:table-cell">{key.free}</Table.Cell>
 					</Table.Row>
 				{:else}
