@@ -1,3 +1,5 @@
+import { SvelteSet } from 'svelte/reactivity';
+
 export const KINDS = ['chat', 'transcription'] as const;
 export type Kind = (typeof KINDS)[number];
 
@@ -221,6 +223,7 @@ export function createVirtualModelsStore(
 	let draft = $state<Draft>(emptyDraft());
 	let editingId = $state<string | null>(null);
 	let editingNames = $state<Record<string, string>>({});
+	const pendingTiers = new SvelteSet<string>();
 
 	// Returns the GraphQL data, or null after recording why it failed.
 	async function request(
@@ -309,26 +312,37 @@ export function createVirtualModelsStore(
 		}));
 	}
 
-	// Optimistic: flips the list at once, restores it if the server refuses.
+	const tierKey = (id: string, priority: number) => `${id}:${priority}`;
+	const isTierPending = (id: string, priority: number) => pendingTiers.has(tierKey(id, priority));
+
+	const withTier = (id: string, priority: number, value: boolean) =>
+		models.map((m) =>
+			m.id === id
+				? {
+						...m,
+						tiers: m.tiers.map((t) => (t.priority === priority ? { ...t, enabled: value } : t))
+					}
+				: m
+		);
+
+	// Optimistic: flips the tier at once, restores only that tier if the server refuses.
+	// Returns null on success, else the failure message (not kept in `error`, the caller shows it once).
 	async function setListTierEnabled(
 		id: string,
 		priority: number,
 		enabled: boolean
-	): Promise<boolean> {
-		const before = models;
-		const patch = (value: boolean) =>
-			models.map((m) =>
-				m.id === id
-					? {
-							...m,
-							tiers: m.tiers.map((t) => (t.priority === priority ? { ...t, enabled: value } : t))
-						}
-					: m
-			);
-		models = patch(enabled);
+	): Promise<string | null> {
+		const key = tierKey(id, priority);
+		if (pendingTiers.has(key)) return 'Update already in progress';
+		pendingTiers.add(key);
+		models = withTier(id, priority, enabled);
 		const ok = await mutate('setVirtualModelTierEnabled', { id, priority, enabled });
-		if (!ok) models = before;
-		return ok;
+		pendingTiers.delete(key);
+		if (ok) return null;
+		models = withTier(id, priority, !enabled);
+		const message = error || REQUEST_FAILED;
+		error = '';
+		return message;
 	}
 
 	async function submit(): Promise<boolean> {
@@ -393,6 +407,7 @@ export function createVirtualModelsStore(
 		setDraftTierEnabled: (index: number, enabled: boolean) => {
 			draft.tiers = setTierEnabled(draft.tiers, index, enabled);
 		},
+		isTierPending,
 		setTierEnabled: setListTierEnabled,
 		remove: (id: string) => mutate('deleteVirtualModel', { id })
 	};

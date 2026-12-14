@@ -106,8 +106,8 @@
 			{/if}
 
 			{#each store.draft.tiers as tier, ti (ti)}
-				<div class="flex flex-col gap-2 rounded-lg border p-3">
-					<div class="flex flex-wrap items-center gap-2">
+				<div class="flex flex-col gap-3 rounded-lg border p-3">
+					<div class="flex flex-wrap items-center gap-x-2 gap-y-2">
 						<span class="text-sm font-semibold">Tier {ti + 1}</span>
 						<Switch
 							checked={tier.enabled}
@@ -117,31 +117,32 @@
 						{#if !tier.enabled}
 							<Badge variant="secondary">Disabled</Badge>
 						{/if}
-						<span class="ml-auto"></span>
-						<Button
-							type="button"
-							variant="ghost"
-							size="sm"
-							disabled={ti === 0}
-							onclick={() => store.moveTier(ti, 'up')}>Up</Button
-						>
-						<Button
-							type="button"
-							variant="ghost"
-							size="sm"
-							disabled={ti === store.draft.tiers.length - 1}
-							onclick={() => store.moveTier(ti, 'down')}>Down</Button
-						>
-						<Button
-							type="button"
-							variant="destructive"
-							size="sm"
-							disabled={store.draft.tiers.length === 1}
-							onclick={() => store.removeTier(ti)}>Remove</Button
-						>
+						<div class="flex w-full justify-end gap-1 sm:ml-auto sm:w-auto">
+							<Button
+								type="button"
+								variant="ghost"
+								size="sm"
+								disabled={ti === 0}
+								onclick={() => store.moveTier(ti, 'up')}>Up</Button
+							>
+							<Button
+								type="button"
+								variant="ghost"
+								size="sm"
+								disabled={ti === store.draft.tiers.length - 1}
+								onclick={() => store.moveTier(ti, 'down')}>Down</Button
+							>
+							<Button
+								type="button"
+								variant="destructive"
+								size="sm"
+								disabled={store.draft.tiers.length === 1}
+								onclick={() => store.removeTier(ti)}>Remove</Button
+							>
+						</div>
 					</div>
 					{#each tier.entries as entry, ei (ei)}
-						<div class="flex flex-wrap items-center gap-2">
+						<div class="flex flex-wrap items-center gap-2 rounded-md border bg-muted/40 p-2 sm:p-3">
 							<Select.Root
 								type="single"
 								value={entry.providerId}

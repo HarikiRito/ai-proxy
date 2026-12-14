@@ -39,9 +39,9 @@
 	}
 
 	async function toggleTier(model: VirtualModel, priority: number, enabled: boolean) {
-		if (!(await store.setTierEnabled(model.id, priority, enabled))) {
-			toast.error(store.error || 'Could not update tier');
-		}
+		if (store.isTierPending(model.id, priority)) return;
+		const failure = await store.setTierEnabled(model.id, priority, enabled);
+		if (failure) toast.error(failure);
 	}
 
 	function remove(model: VirtualModel) {
@@ -117,6 +117,7 @@
 							</div>
 							<Switch
 								checked={tier.enabled}
+								disabled={store.isTierPending(model.id, tier.priority)}
 								aria-label="Tier {tier.priority + 1} enabled"
 								onCheckedChange={(enabled) => void toggleTier(model, tier.priority, enabled)}
 							/>

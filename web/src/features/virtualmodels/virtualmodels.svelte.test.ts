@@ -288,22 +288,46 @@ describe('store', () => {
 		await store.load();
 		const pending = store.setTierEnabled('m1', 0, false);
 		expect(store.models[0].tiers[0].enabled).toBe(false);
-		expect(await pending).toBe(true);
+		expect(await pending).toBeNull();
 		expect(calls[1].query).toContain('setVirtualModelTierEnabled');
 		expect(calls[1].variables).toEqual({ id: 'm1', priority: 0, enabled: false });
 		expect(calls[2].query).toContain('virtualModels');
 	});
 
-	it('setTierEnabled restores the tier and reports the error when refused', async () => {
+	it('setTierEnabled restores only that tier and returns the error without keeping it', async () => {
+		const two = model();
+		two.tiers = [two.tiers[0], { ...two.tiers[0], priority: 1 }];
 		const { store } = setup((op) =>
 			op === 'setVirtualModelTierEnabled'
 				? Response.json({ errors: [{ message: 'tier not found' }] })
+				: op === 'virtualModels'
+					? Response.json({ data: { virtualModels: [two], providers } })
+					: undefined
+		);
+		await store.load();
+		const failing = store.setTierEnabled('m1', 0, false);
+		expect(await failing).toBe('tier not found');
+		expect(store.models[0].tiers.map((t) => t.enabled)).toEqual([true, true]);
+		expect(store.error).toBe('');
+	});
+
+	it('setTierEnabled ignores a second toggle of the same tier while pending, not other tiers', async () => {
+		const two = model();
+		two.tiers = [two.tiers[0], { ...two.tiers[0], priority: 1 }];
+		const { store, calls } = setup((op) =>
+			op === 'virtualModels'
+				? Response.json({ data: { virtualModels: [two], providers } })
 				: undefined
 		);
 		await store.load();
-		expect(await store.setTierEnabled('m1', 0, false)).toBe(false);
-		expect(store.models[0].tiers[0].enabled).toBe(true);
-		expect(store.error).toBe('tier not found');
+		const first = store.setTierEnabled('m1', 0, false);
+		expect(store.isTierPending('m1', 0)).toBe(true);
+		expect(store.isTierPending('m1', 1)).toBe(false);
+		expect(await store.setTierEnabled('m1', 0, true)).not.toBeNull();
+		const other = store.setTierEnabled('m1', 1, false);
+		await Promise.all([first, other]);
+		expect(store.isTierPending('m1', 0)).toBe(false);
+		expect(calls.filter((c) => c.query.includes('setVirtualModelTierEnabled'))).toHaveLength(2);
 	});
 
 	it('saving the form keeps a disabled tier disabled', async () => {

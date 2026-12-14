@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
+	import AuthCard from './auth-card.svelte';
 	import { createAuthStore } from './auth.svelte';
 
 	const auth = createAuthStore();
@@ -9,8 +10,8 @@
 	});
 </script>
 
-<p class="p-6 text-sm text-muted-foreground">
-	{auth.status === 'error'
+<AuthCard
+	message={auth.status === 'error'
 		? 'Sign-in is unavailable. Try again later.'
 		: 'Redirecting to sign in...'}
-</p>
+/>
