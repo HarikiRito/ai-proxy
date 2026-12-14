@@ -11,7 +11,6 @@
 | `OWNER_EMAIL` | yes | only email allowed into the admin UI, verified in WorkOS |
 | `MASTER_KEY` | yes | base64 of 32 bytes: `openssl rand -base64 32`. Encrypts provider keys at rest |
 | `WORKOS_DEV_MODE` | no | `true` or `false` (anything else fails startup), default `false`. `true` stores the refresh token in localStorage; needed unless a same-site custom auth domain exists |
-| `IMAGE_TAG` | no | image tag, default `local`; compose builds `ai-proxy:<tag>` from the repo on the deploy host |
 | `PORT` | no | listen port, default `8080`; compose sets `8080` |
 | `CORS_ORIGINS` | no | comma separated allowed origins; compose does not pass it, so the SPA is same-origin only |
 | `DEBUG` | no | `true` for debug logging, default `false`; compose does not pass it |
@@ -20,16 +19,16 @@ The api exits at startup if a required var is missing.
 
 ## Dokploy (h-wsl)
 
+Single instance: https://ai-proxy-hpc.harikidev.win. No staging.
+
 1. Create a Compose app from this repository, branch `main`, compose path `docker-compose.yml`, server `h-wsl`.
 2. Autodeploy on: a push to `main` builds and deploys `api` from the repo.
 3. Set the env vars above in the app's Environment tab.
 4. Domain: service `api`, port `8080`, host `ai-proxy-hpc.harikidev.win`, HTTPS off (TLS ends at Cloudflare), see `my-dokploy`.
 
-## Images
+## Build
 
-Built by the deploy host from the repo (`docker compose up --build`). No registry.
-
-Local build: `docker compose up -d --build --wait`.
+The host builds the image from the repo (`docker compose up --build`), no registry. Local: `docker compose up -d --build --wait`.
 
 ## OpenCode Go
 
@@ -49,9 +48,9 @@ Input prompt cache is the cost metric; the proxy never edits messages, tools or 
 - Dashboard (Usage): per-record and total cache hit ratio (cache read / input) and affinity break count. Virtual models and providers warn when several targets or keys can split a cache.
 - OpenCode Go: cache lives per session (`x-opencode-session`, 128-token blocks) and per account, so keep a conversation on one key. Measured TTL is between 7 and 59 min, not exact; set `cache_affinity_seconds` to the fresh window you want.
 
-## WorkOS (production)
+## WorkOS
 
-Dashboard, for the real origin `https://<domain>`:
+Dashboard, for origin `https://ai-proxy-hpc.harikidev.win` (`<domain>` below):
 
 - Redirect URI: `https://<domain>/auth/callback`
 - Sign-in endpoint (initiate login URL): `https://<domain>/auth/login`

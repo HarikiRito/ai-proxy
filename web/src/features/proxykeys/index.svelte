@@ -94,14 +94,21 @@
 					<Table.Head class="hidden md:table-cell">Allowed models</Table.Head>
 					<Table.Head class="hidden md:table-cell">Created</Table.Head>
 					<Table.Head class="hidden md:table-cell">Last used</Table.Head>
-					<Table.Head>Status</Table.Head>
+					<Table.Head class="hidden md:table-cell">Status</Table.Head>
 					<Table.Head></Table.Head>
 				</Table.Row>
 			</Table.Header>
 			<Table.Body>
 				{#each store.keys as key (key.id)}
 					<Table.Row>
-						<Table.Cell class="font-semibold">{key.name}</Table.Cell>
+						<Table.Cell class="font-semibold">
+							<div class="flex flex-col items-start gap-1">
+								{key.name}
+								<Badge class="md:hidden" variant={key.status === 'active' ? 'default' : 'secondary'}
+									>{key.status}</Badge
+								>
+							</div>
+						</Table.Cell>
 						<Table.Cell class="hidden max-w-56 truncate md:table-cell">
 							{#if key.allowedModels.length}
 								<code class="text-xs">{key.allowedModels.join(', ')}</code>
@@ -115,7 +122,7 @@
 						<Table.Cell class="hidden text-muted-foreground md:table-cell"
 							>{formatTime(key.lastUsedAt)}</Table.Cell
 						>
-						<Table.Cell>
+						<Table.Cell class="hidden md:table-cell">
 							<Badge variant={key.status === 'active' ? 'default' : 'secondary'}>{key.status}</Badge
 							>
 						</Table.Cell>

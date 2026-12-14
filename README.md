@@ -48,9 +48,9 @@ The standalone image (`docker build .`) does not migrate itself: run `atlas migr
 | `WORKOS_ISSUER` | exact `iss` of the access tokens (copy from a decoded token or the dashboard; typically `https://api.workos.com/user_management/<client_id>`, or your custom auth domain) |
 | `MASTER_KEY` | base64 of 32 random bytes (`openssl rand -base64 32`); encrypts provider API keys at rest. Losing or changing it makes saved keys unreadable |
 | `OWNER_EMAIL` | the only email allowed in; must be verified in WorkOS (case-insensitive match) |
-| `WORKOS_DEV_MODE` | `true` keeps the refresh token in localStorage. Needed on local `http` and on staging: the WorkOS-hosted auth domain is cross-site, so cookie mode breaks on reload. Use `false` only once a same-site custom auth domain exists; default `false` |
+| `WORKOS_DEV_MODE` | `true` keeps the refresh token in localStorage. Needed on local `http` and on the live instance: the WorkOS-hosted auth domain is cross-site, so cookie mode breaks on reload. Use `false` only once a same-site custom auth domain exists; default `false` |
 
-Local (`http://localhost:5173`, set in `backend/.env`) and staging (`https://ai-proxy.harikidev.win`, set in Dokploy env), both with `WORKOS_DEV_MODE=true`, use the same vars; only the WorkOS dashboard URIs differ.
+Local (`http://localhost:5173`, set in `backend/.env`) and the live instance (`https://ai-proxy-hpc.harikidev.win`, set in Dokploy env), both with `WORKOS_DEV_MODE=true`, use the same vars; only the WorkOS dashboard URIs differ.
 
 WorkOS dashboard (per origin; add the `http://localhost:5173` ones for local dev too):
 
@@ -62,8 +62,8 @@ WorkOS dashboard (per origin; add the `http://localhost:5173` ones for local dev
 
 ## Deployment
 
-- URL: https://ai-proxy.harikidev.win (`/healthz` for status)
-- Dokploy compose app `ai-proxy`, `docker-compose.yml` builds the image from the repo on the deploy host (`build: .`), no registry
+- Single instance: https://ai-proxy-hpc.harikidev.win (`/healthz` for status); no staging
+- Dokploy (h-wsl) compose app, `docker-compose.yml` builds the image on the host (`build: .`), no registry
 - Autodeploy on push to `main`
 - Setup, backup and first-run checklist: [docs/deploy.md](docs/deploy.md)
 - Dokploy env must define `WORKOS_CLIENT_ID`, `WORKOS_API_KEY`, `WORKOS_ISSUER`, `OWNER_EMAIL`, `MASTER_KEY`, `WORKOS_DEV_MODE=true` (see Admin login; back up `MASTER_KEY`)

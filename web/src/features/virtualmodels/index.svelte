@@ -103,12 +103,12 @@
 											!tier.enabled && 'opacity-50'
 										)}
 									>
-										<Badge variant="outline" class="h-auto font-mono break-all whitespace-normal">
+										<Badge variant="outline" class="h-auto font-mono break-words whitespace-normal">
 											{entry.providerName || 'Unknown provider'}/{entry.model}
 										</Badge>
 										<span class="text-xs text-muted-foreground">weight {entry.weight}</span>
 										{#if entry.dropParams.length}
-											<Badge variant="secondary" class="h-auto break-all whitespace-normal">
+											<Badge variant="secondary" class="h-auto break-words whitespace-normal">
 												drops {entry.dropParams.join(', ')}
 											</Badge>
 										{/if}
