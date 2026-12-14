@@ -11,7 +11,8 @@
 | `OWNER_EMAIL` | yes | only email allowed into the admin UI, verified in WorkOS |
 | `MASTER_KEY` | yes | base64 of 32 bytes: `openssl rand -base64 32`. Encrypts provider keys at rest |
 | `WORKOS_DEV_MODE` | no | `true` or `false` (anything else fails startup), default `false`. `true` stores the refresh token in localStorage; needed unless a same-site custom auth domain exists |
-| `IMAGE_TAG` | no | image tag, default `local`; compose builds `ai-proxy:<tag>` from the repo on the deploy host |
+| `IMAGE_TAG` | yes | git sha of the pushed image (`scripts/build-push.sh <env> <sha>`); compose pulls `${REGISTRY}/ai-proxy:<tag>` |
+| `REGISTRY` | no | registry host, default `container.harikidev.win` |
 | `PORT` | no | listen port, default `8080`; compose sets `8080` |
 | `CORS_ORIGINS` | no | comma separated allowed origins; compose does not pass it, so the SPA is same-origin only |
 | `DEBUG` | no | `true` for debug logging, default `false`; compose does not pass it |
@@ -21,15 +22,15 @@ The api exits at startup if a required var is missing.
 ## Dokploy (h-wsl)
 
 1. Create a Compose app from this repository, branch `main`, compose path `docker-compose.yml`, server `h-wsl`.
-2. Autodeploy on: a push to `main` builds and deploys `api` from the repo.
+2. Autodeploy off. Per release: `scripts/build-push.sh <env> <sha>`, set `IMAGE_TAG=<sha>` in the Environment tab, `compose.deploy`.
 3. Set the env vars above in the app's Environment tab.
 4. Domain: service `api`, port `8080`, host `ai-proxy-hpc.harikidev.win`, HTTPS off (TLS ends at Cloudflare), see `my-dokploy`.
 
 ## Images
 
-Built by the deploy host from the repo (`docker compose up --build`). No registry.
+Built by `scripts/build-push.sh` on h-wsl, pushed to the zot registry (`${REGISTRY}/ai-proxy:<sha>` and `<env>-latest`). Dokploy only pulls; compose has no `build:`.
 
-Local build: `docker compose up -d --build --wait`.
+Local build: `docker build -t localhost/ai-proxy:local . && REGISTRY=localhost IMAGE_TAG=local docker compose up -d --wait`.
 
 ## OpenCode Go
 

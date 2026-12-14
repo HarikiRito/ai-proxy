@@ -17,8 +17,7 @@ services:
         condition: service_completed_successfully
 
   api:
-    build: .
-    image: ai-proxy:${IMAGE_TAG:-local}
+    image: ${REGISTRY:-container.harikidev.win}/ai-proxy:${IMAGE_TAG:?set IMAGE_TAG to the pushed git sha}
     restart: unless-stopped
     environment:
       PORT: "8080"
