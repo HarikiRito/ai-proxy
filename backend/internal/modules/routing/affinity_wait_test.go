@@ -1,6 +1,8 @@
 package routing
 
 import (
+	"errors"
+	"net/http"
 	"testing"
 	"time"
 
@@ -71,5 +73,26 @@ func TestNoWaitWithoutPin(t *testing.T) {
 	res := w.must(conv(`"session_id":"fresh",`))
 	if want(t, w, "ab"); res.Affinity != "new" || time.Since(start) > 500*time.Millisecond {
 		t.Fatalf("label %q after %v", res.Affinity, time.Since(start))
+	}
+}
+
+func TestPinnedBusyWithNoQueueAnswers429AtOnce(t *testing.T) {
+	w := lockWorld(t)
+	cfg := testCfg
+	cfg.QueueWaitSeconds = 0
+	w.e.settings = fakeSettings(cfg)
+	w.hold("k1")
+	for range 9 {
+		w.hold("k2")
+	}
+	w.e.cool("kb", time.Minute)
+	start := time.Now()
+	_, err := w.ask("pk", conv(explicit))
+	var re *Error
+	if !errors.As(err, &re) || re.Status != http.StatusTooManyRequests || re.Code != "rate_limit_exceeded" || re.RetryAfter < 1 {
+		t.Fatalf("err %v", err)
+	}
+	if time.Since(start) > 500*time.Millisecond {
+		t.Fatalf("waited %v", time.Since(start))
 	}
 }
