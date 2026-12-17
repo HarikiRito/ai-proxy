@@ -15,13 +15,48 @@ export interface ProviderKey {
 	maskedKey: string;
 }
 
+export type ModelKind = 'chat' | 'decision' | 'transcription';
+
+export const MODEL_KINDS: { value: ModelKind; label: string; defaultPath: string }[] = [
+	{ value: 'chat', label: 'Chat', defaultPath: '/chat/completions' },
+	{ value: 'decision', label: 'Decision', defaultPath: '/decisions' },
+	{ value: 'transcription', label: 'Transcription', defaultPath: '/audio/transcriptions' }
+];
+
+export interface ModelRow {
+	id: string;
+	kind: ModelKind;
+}
+
+// A draft row has a client-only key so a test result stays with its row while rows are edited and removed.
+export interface DraftModel extends ModelRow {
+	key: number;
+}
+
+export interface TestResult {
+	ok: boolean;
+	status: number;
+	statusText: string;
+	latencyMs: number;
+	url: string;
+	snippet: string;
+}
+
+export interface TestState {
+	loading: boolean;
+	result?: TestResult;
+	error?: string;
+}
+
 export interface Provider {
 	id: string;
 	name: string;
 	kind: ProviderKind;
 	baseUrl: string;
 	enabled: boolean;
-	models: string[];
+	models: ModelRow[];
+	// Only kinds with an override.
+	paths: { kind: ModelKind; path: string }[];
 	cacheAffinitySeconds: number;
 	// 0 = no provider-wide cap
 	maxInFlight: number;
@@ -35,8 +70,9 @@ export interface Draft {
 	kind: ProviderKind;
 	baseUrl: string;
 	enabled: boolean;
-	// One model id per line, as typed.
-	models: string;
+	models: DraftModel[];
+	// Upstream path override per kind; empty = default.
+	paths: Record<ModelKind, string>;
 	cacheAffinitySeconds: number;
 	// 0 = unlimited
 	maxInFlight: number;
@@ -62,7 +98,7 @@ const CUSTOM = 'custom';
 
 const REQUEST_FAILED = 'Request failed';
 
-const LIST_QUERY = `{ providers { id name kind baseUrl enabled models cacheAffinitySeconds maxInFlight capacity
+const LIST_QUERY = `{ providers { id name kind baseUrl enabled models { id kind } paths { kind path } cacheAffinitySeconds maxInFlight capacity
   keys { id name enabled maxInFlight weight maskedKey } } }`;
 
 const MUTATIONS = {
@@ -77,13 +113,28 @@ const MUTATIONS = {
 	deleteProviderKey: 'mutation($id: ID!) { deleteProviderKey(id: $id) }'
 } as const;
 
+const TEST_MUTATION = `mutation($providerId: ID!, $model: String!, $kind: VirtualModelKind!) {
+  testProviderModel(providerId: $providerId, model: $model, kind: $kind) { ok status statusText latencyMs url snippet } }`;
+
 const HTTP_ERRORS: Record<number, string> = { 401: 'Signed out', 403: 'Access denied' };
 
-export const parseModels = (text: string): string[] =>
-	text
-		.split('\n')
-		.map((line) => line.trim())
-		.filter((line, i, all) => line && all.indexOf(line) === i);
+// Test needs a saved provider and a model id; transcription needs audio, which a test cannot send.
+export const canTestModel = (row: ModelRow, editingId: string | null): boolean =>
+	editingId !== null && row.kind !== 'transcription' && row.id.trim() !== '';
+
+const emptyPaths = (): Record<ModelKind, string> => ({ chat: '', decision: '', transcription: '' });
+
+// Trimmed rows without blanks or (id, kind) duplicates, in order.
+export const modelsInput = (rows: ModelRow[]): ModelRow[] =>
+	rows
+		.map((r) => ({ id: r.id.trim(), kind: r.kind }))
+		.filter((r, i, all) => r.id && all.findIndex((o) => o.id === r.id && o.kind === r.kind) === i);
+
+// Only kinds with a non-empty override.
+export const pathsInput = (paths: Record<ModelKind, string>) =>
+	MODEL_KINDS.map(({ value }) => ({ kind: value, path: paths[value].trim() })).filter(
+		(p) => p.path
+	);
 
 // OpenCode caches per session and per account, so a second key on one provider splits the cache.
 export const opencodeKeysNote = (baseUrl: string, keyCount: number): string | null => {
@@ -106,7 +157,8 @@ const emptyDraft = (): Draft => ({
 	kind: 'openai_compatible',
 	baseUrl: '',
 	enabled: true,
-	models: '',
+	models: [],
+	paths: emptyPaths(),
 	cacheAffinitySeconds: DEFAULT_CACHE_AFFINITY_SECONDS,
 	maxInFlight: 0
 });
@@ -117,6 +169,11 @@ export function createProvidersStore(authFetch: AuthFetch = (input, init) => fet
 	let loading = $state(false);
 	let draft = $state<Draft>(emptyDraft());
 	let editingId = $state<string | null>(null);
+	let tests = $state<Record<number, TestState>>({});
+	let nextKey = 0;
+
+	const draftModels = (rows: ModelRow[]): DraftModel[] =>
+		rows.map((r) => ({ id: r.id, kind: r.kind, key: nextKey++ }));
 
 	// Returns the GraphQL data, or null after recording why it failed.
 	async function request(
@@ -171,7 +228,7 @@ export function createProvidersStore(authFetch: AuthFetch = (input, init) => fet
 			name: draft.name || preset.name,
 			kind: preset.kind,
 			baseUrl: preset.api,
-			models: presetModelIds(preset).join('\n'),
+			models: draftModels(presetModelIds(preset).map((id) => ({ id, kind: 'chat' }))),
 			cacheAffinitySeconds: cacheAffinityFor(preset.kind)
 		};
 	}
@@ -187,6 +244,7 @@ export function createProvidersStore(authFetch: AuthFetch = (input, init) => fet
 
 	function startEdit(p: Provider): void {
 		error = '';
+		tests = {};
 		editingId = p.id;
 		draft = {
 			presetId: CUSTOM,
@@ -194,13 +252,55 @@ export function createProvidersStore(authFetch: AuthFetch = (input, init) => fet
 			kind: p.kind,
 			baseUrl: p.baseUrl,
 			enabled: p.enabled,
-			models: p.models.join('\n'),
+			models: draftModels(p.models),
+			paths: { ...emptyPaths(), ...Object.fromEntries(p.paths.map((o) => [o.kind, o.path])) },
 			cacheAffinitySeconds: p.cacheAffinitySeconds,
 			maxInFlight: p.maxInFlight
 		};
 	}
 
+	function dropTest(key: number): void {
+		tests = Object.fromEntries(Object.entries(tests).filter(([k]) => Number(k) !== key));
+	}
+
+	function addModel(): void {
+		draft.models.push(...draftModels([{ id: '', kind: 'chat' }]));
+	}
+
+	function updateModel(key: number, patch: Partial<ModelRow>): void {
+		const row = draft.models.find((m) => m.key === key);
+		if (!row) return;
+		Object.assign(row, patch);
+		dropTest(key);
+	}
+
+	function removeModel(key: number): void {
+		draft.models = draft.models.filter((m) => m.key !== key);
+		dropTest(key);
+	}
+
+	// Sends one real request for the saved provider; the row's result replaces any earlier one.
+	async function testModel(key: number): Promise<void> {
+		const row = draft.models.find((m) => m.key === key);
+		if (!row || !canTestModel(row, editingId)) return;
+		tests[key] = { loading: true };
+		const data = await request(TEST_MUTATION, {
+			providerId: editingId,
+			model: row.id.trim(),
+			kind: row.kind
+		});
+		// A row edited or removed meanwhile drops the answer.
+		if (!draft.models.some((m) => m.key === key) || !tests[key]?.loading) return;
+		if (data) {
+			tests[key] = { loading: false, result: data.testProviderModel as TestResult };
+		} else {
+			tests[key] = { loading: false, error };
+			error = '';
+		}
+	}
+
 	function resetDraft(): void {
+		tests = {};
 		error = '';
 		editingId = null;
 		draft = emptyDraft();
@@ -212,7 +312,8 @@ export function createProvidersStore(authFetch: AuthFetch = (input, init) => fet
 			kind: draft.kind,
 			baseUrl: draft.baseUrl,
 			enabled: draft.enabled,
-			models: parseModels(draft.models),
+			models: modelsInput(draft.models),
+			paths: pathsInput(draft.paths),
 			cacheAffinitySeconds: draft.cacheAffinitySeconds,
 			maxInFlight: draft.maxInFlight
 		};
@@ -239,10 +340,17 @@ export function createProvidersStore(authFetch: AuthFetch = (input, init) => fet
 		get editingId() {
 			return editingId;
 		},
+		get tests() {
+			return tests;
+		},
 		load,
 		applyPreset,
 		updateDraft,
 		startEdit,
+		addModel,
+		updateModel,
+		removeModel,
+		testModel,
 		resetDraft,
 		clearError: () => {
 			error = '';
