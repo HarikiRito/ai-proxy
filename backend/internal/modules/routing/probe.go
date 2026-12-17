@@ -55,16 +55,25 @@ func (e *Engine) TestModel(ctx context.Context, providerID, model string, kind v
 	if err != nil {
 		return TestResult{}, err
 	}
-	found, err := e.providers.ByIDs(ctx, []string{providerID})
+	p, secret, err := e.probeTarget(ctx, providerID, pl)
 	if err != nil {
 		return TestResult{}, err
 	}
+	return e.probe(ctx, p, pl, model, secret), nil
+}
+
+// probeTarget loads the saved provider and the secret of its first enabled key.
+func (e *Engine) probeTarget(ctx context.Context, providerID string, pl payload) (providers.Provider, string, error) {
+	found, err := e.providers.ByIDs(ctx, []string{providerID})
+	if err != nil {
+		return providers.Provider{}, "", err
+	}
 	p, ok := found[providerID]
 	if !ok {
-		return TestResult{}, probeError("not found")
+		return providers.Provider{}, "", probeError("not found")
 	}
 	if !slices.Contains(pl.accepts, p.Kind) {
-		return TestResult{}, probeError(string(kind) + " models need an OpenAI-compatible provider")
+		return providers.Provider{}, "", probeError(string(pl.kind) + " models need an OpenAI-compatible provider")
 	}
 	keyID := ""
 	for _, k := range p.Keys {
@@ -74,13 +83,25 @@ func (e *Engine) TestModel(ctx context.Context, providerID, model string, kind v
 		}
 	}
 	if keyID == "" {
-		return TestResult{}, probeError("provider has no enabled key")
+		return providers.Provider{}, "", probeError("provider has no enabled key")
 	}
 	secret, err := e.providers.Reveal(ctx, keyID)
+	return p, secret, err
+}
+
+// probeRequest is the upstream request of a probe, with dialect headers and auth.
+func probeRequest(ctx context.Context, p providers.Provider, pl payload, model, secret string) (*http.Request, error) {
+	body, contentType := pl.build(model, p.Kind)
+	req, err := http.NewRequestWithContext(ctx, http.MethodPost, upstreamURL(p, pl), bytes.NewReader(body))
 	if err != nil {
-		return TestResult{}, err
+		return nil, err
 	}
-	return e.probe(ctx, p, pl, model, secret), nil
+	req.Header.Set("Content-Type", contentType)
+	if f, v, ok := dialectFor(p).Hint(""); ok && f.always && f.header != "" {
+		req.Header.Set(f.header, v)
+	}
+	setAuth(req.Header, p.Kind, secret)
+	return req, nil
 }
 
 func (e *Engine) probe(ctx context.Context, p providers.Provider, pl payload, model, secret string) TestResult {
@@ -91,16 +112,10 @@ func (e *Engine) probe(ctx context.Context, p providers.Provider, pl payload, mo
 		res.Snippet = scrub(err.Error(), secret)
 		return res
 	}
-	body, contentType := pl.build(model, p.Kind)
-	req, err := http.NewRequestWithContext(ctx, http.MethodPost, res.URL, bytes.NewReader(body))
+	req, err := probeRequest(ctx, p, pl, model, secret)
 	if err != nil {
 		return fail(err)
 	}
-	req.Header.Set("Content-Type", contentType)
-	if f, v, ok := dialectFor(p).Hint(""); ok && f.always && f.header != "" {
-		req.Header.Set(f.header, v)
-	}
-	setAuth(req.Header, p.Kind, secret)
 	start := e.now()
 	resp, err := e.client.Do(req)
 	res.LatencyMs = int(e.now().Sub(start).Milliseconds())

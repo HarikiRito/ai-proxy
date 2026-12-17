@@ -36,6 +36,22 @@ type ProviderTestResult {
   snippet: String!
 }
 
+type ProviderBenchmarkResult {
+  "At least two tokens were measured."
+  ok: Boolean!
+  "Request start to the first token."
+  ttftMs: Int!
+  "First to last token."
+  durationMs: Int!
+  tokens: Int!
+  tokensPerSec: Float!
+  "Tokens counted from streamed chunks, as the upstream reported no usage."
+  approx: Boolean!
+  url: String!
+  "At most 200 characters of the generated text, or the failure message."
+  snippet: String!
+}
+
 type Provider {
   id: ID!
   name: String!
@@ -100,4 +116,6 @@ extend type Mutation {
   deleteProviderKey(id: ID!): Boolean!
   "Sends one real, metered request with the first enabled key; upstream failures come back as ok = false."
   testProviderModel(providerId: ID!, model: String!, kind: VirtualModelKind!): ProviderTestResult!
+  "Streams one long answer for about 5 seconds with the first enabled key (metered) and measures token speed; chat only."
+  benchmarkProviderModel(providerId: ID!, model: String!, kind: VirtualModelKind!): ProviderBenchmarkResult!
 }

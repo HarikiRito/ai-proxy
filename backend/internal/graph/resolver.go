@@ -19,8 +19,9 @@ type LiveStatus interface {
 	Snapshot(ctx context.Context) ([]routing.KeyStatus, error)
 }
 
-// ModelTester sends one probe request to a provider model.
+// ModelTester sends probe requests to a provider model.
 type ModelTester interface {
+	BenchmarkModel(ctx context.Context, providerID, model string, kind virtualmodels.Kind) (routing.BenchmarkResult, error)
 	TestModel(ctx context.Context, providerID, model string, kind virtualmodels.Kind) (routing.TestResult, error)
 }
 
