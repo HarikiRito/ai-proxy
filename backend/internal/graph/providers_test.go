@@ -46,8 +46,8 @@ func gql(t *testing.T, h http.Handler, query string, vars map[string]any) string
 
 func TestProviderLifecycleNeverReturnsSecret(t *testing.T) {
 	h := providersHandler(t)
-	out := gql(t, h, `mutation($i: ProviderInput!) { createProvider(input: $i) { id kind capacity models } }`,
-		map[string]any{"i": map[string]any{"name": "openai", "kind": "openai_compatible", "baseUrl": "https://api.openai.com/v1", "models": []string{"gpt-4o"}}})
+	out := gql(t, h, `mutation($i: ProviderInput!) { createProvider(input: $i) { id kind capacity models { id kind } paths { kind path } } }`,
+		map[string]any{"i": map[string]any{"name": "openai", "kind": "openai_compatible", "baseUrl": "https://api.openai.com/v1", "models": []map[string]string{{"id": "gpt-4o", "kind": "chat"}}, "paths": []map[string]string{{"kind": "decision", "path": "/d"}}}})
 	var created struct {
 		Data struct{ CreateProvider struct{ ID string } }
 	}
@@ -61,8 +61,8 @@ func TestProviderLifecycleNeverReturnsSecret(t *testing.T) {
 		t.Fatalf("add key: %s", out)
 	}
 
-	out = gql(t, h, `{ providers { name capacity models keys { name maskedKey } } }`, nil)
-	if !strings.Contains(out, `"models":["gpt-4o"]`) || !strings.Contains(out, `"capacity":5`) || !strings.Contains(out, `"maskedKey":"sk-DIS…1234"`) || strings.Contains(out, secret) {
+	out = gql(t, h, `{ providers { name capacity models { id kind } paths { kind path } keys { name maskedKey } } }`, nil)
+	if !strings.Contains(out, `"models":[{"id":"gpt-4o","kind":"chat"}]`) || !strings.Contains(out, `"paths":[{"kind":"decision","path":"/d"}]`) || !strings.Contains(out, `"capacity":5`) || !strings.Contains(out, `"maskedKey":"sk-DIS…1234"`) || strings.Contains(out, secret) {
 		t.Fatalf("list: %s", out)
 	}
 }

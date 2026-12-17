@@ -45,6 +45,7 @@ var (
 		{Name: "base_url", Type: field.TypeString},
 		{Name: "enabled", Type: field.TypeBool, Default: true},
 		{Name: "models", Type: field.TypeJSON, Nullable: true},
+		{Name: "paths", Type: field.TypeJSON, Nullable: true},
 		{Name: "cache_affinity_seconds", Type: field.TypeInt, Default: 600},
 		{Name: "max_in_flight", Type: field.TypeInt, Nullable: true},
 		{Name: "created_at", Type: field.TypeTime},

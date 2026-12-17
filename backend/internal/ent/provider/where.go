@@ -261,6 +261,16 @@ func ModelsNotNil() predicate.Provider {
 	return predicate.Provider(sql.FieldNotNull(FieldModels))
 }
 
+// PathsIsNil applies the IsNil predicate on the "paths" field.
+func PathsIsNil() predicate.Provider {
+	return predicate.Provider(sql.FieldIsNull(FieldPaths))
+}
+
+// PathsNotNil applies the NotNil predicate on the "paths" field.
+func PathsNotNil() predicate.Provider {
+	return predicate.Provider(sql.FieldNotNull(FieldPaths))
+}
+
 // CacheAffinitySecondsEQ applies the EQ predicate on the "cache_affinity_seconds" field.
 func CacheAffinitySecondsEQ(v int) predicate.Provider {
 	return predicate.Provider(sql.FieldEQ(FieldCacheAffinitySeconds, v))

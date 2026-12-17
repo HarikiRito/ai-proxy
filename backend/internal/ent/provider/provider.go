@@ -26,6 +26,8 @@ const (
 	FieldEnabled = "enabled"
 	// FieldModels holds the string denoting the models field in the database.
 	FieldModels = "models"
+	// FieldPaths holds the string denoting the paths field in the database.
+	FieldPaths = "paths"
 	// FieldCacheAffinitySeconds holds the string denoting the cache_affinity_seconds field in the database.
 	FieldCacheAffinitySeconds = "cache_affinity_seconds"
 	// FieldMaxInFlight holds the string denoting the max_in_flight field in the database.
@@ -55,6 +57,7 @@ var Columns = []string{
 	FieldBaseURL,
 	FieldEnabled,
 	FieldModels,
+	FieldPaths,
 	FieldCacheAffinitySeconds,
 	FieldMaxInFlight,
 	FieldCreatedAt,

@@ -8,6 +8,8 @@ import (
 	"github.com/HarikiRito/ai-proxy/backend/internal/ent"
 	entprovider "github.com/HarikiRito/ai-proxy/backend/internal/ent/provider"
 	"github.com/HarikiRito/ai-proxy/backend/internal/ent/providerkey"
+	"github.com/HarikiRito/ai-proxy/backend/internal/ent/schema"
+	"github.com/HarikiRito/ai-proxy/backend/internal/modules/virtualmodels"
 )
 
 type store struct {
@@ -62,7 +64,10 @@ func (st *store) create(ctx context.Context, in ProviderInput) (Provider, error)
 		c.SetEnabled(*in.Enabled)
 	}
 	if in.Models != nil {
-		c.SetModels(in.Models)
+		c.SetModels(toRowModels(in.Models))
+	}
+	if in.Paths != nil {
+		c.SetPaths(toRowPaths(in.Paths))
 	}
 	if in.CacheAffinitySeconds != nil {
 		c.SetCacheAffinitySeconds(*in.CacheAffinitySeconds)
@@ -96,7 +101,10 @@ func (st *store) update(ctx context.Context, id string, in ProviderInput) (Provi
 		u.SetEnabled(*in.Enabled)
 	}
 	if in.Models != nil {
-		u.SetModels(in.Models)
+		u.SetModels(toRowModels(in.Models))
+	}
+	if in.Paths != nil {
+		u.SetPaths(toRowPaths(in.Paths))
 	}
 	if in.CacheAffinitySeconds != nil {
 		u.SetCacheAffinitySeconds(*in.CacheAffinitySeconds)
@@ -210,7 +218,8 @@ func (st *store) toProvider(row *ent.Provider) Provider {
 		Kind:                 Kind(row.Kind),
 		BaseURL:              row.BaseURL,
 		Enabled:              row.Enabled,
-		Models:               append([]string{}, row.Models...),
+		Models:               fromRowModels(row.Models),
+		Paths:                fromRowPaths(row.Paths),
 		CacheAffinitySeconds: row.CacheAffinitySeconds,
 		Keys:                 make([]Key, len(row.Edges.Keys)),
 	}
@@ -227,6 +236,41 @@ func (st *store) toProvider(row *ent.Provider) Provider {
 		}
 	}
 	return p
+}
+
+func toRowModels(models []Model) []schema.ProviderModel {
+	out := make([]schema.ProviderModel, len(models))
+	for i, m := range models {
+		out[i] = schema.ProviderModel{ID: m.ID, Kind: string(m.Kind)}
+	}
+	return out
+}
+
+func fromRowModels(rows []schema.ProviderModel) []Model {
+	out := make([]Model, len(rows))
+	for i, r := range rows {
+		out[i] = Model{ID: r.ID, Kind: virtualmodels.Kind(r.Kind)}
+	}
+	return out
+}
+
+func toRowPaths(paths []Path) map[string]string {
+	out := make(map[string]string, len(paths))
+	for _, o := range paths {
+		out[string(o.Kind)] = o.Path
+	}
+	return out
+}
+
+// fromRowPaths lists overrides in model kind order, so the output is stable.
+func fromRowPaths(row map[string]string) []Path {
+	out := []Path{}
+	for _, k := range modelKinds {
+		if p := row[string(k)]; p != "" {
+			out = append(out, Path{Kind: k, Path: p})
+		}
+	}
+	return out
 }
 
 func (st *store) toKey(row *ent.ProviderKey) Key {

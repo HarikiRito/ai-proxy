@@ -22,6 +22,16 @@ models:
     model: github.com/HarikiRito/ai-proxy/backend/internal/modules/providers.Key
   ProviderInput:
     model: github.com/HarikiRito/ai-proxy/backend/internal/modules/providers.ProviderInput
+  ProviderModel:
+    model: github.com/HarikiRito/ai-proxy/backend/internal/modules/providers.Model
+  ProviderModelInput:
+    model: github.com/HarikiRito/ai-proxy/backend/internal/modules/providers.Model
+  ProviderPath:
+    model: github.com/HarikiRito/ai-proxy/backend/internal/modules/providers.Path
+  ProviderPathInput:
+    model: github.com/HarikiRito/ai-proxy/backend/internal/modules/providers.Path
+  ProviderTestResult:
+    model: github.com/HarikiRito/ai-proxy/backend/internal/modules/routing.TestResult
   ProviderKeyInput:
     model: github.com/HarikiRito/ai-proxy/backend/internal/modules/providers.KeyInput
   ProviderKind:

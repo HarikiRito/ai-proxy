@@ -12,6 +12,12 @@ import (
 	"github.com/google/uuid"
 )
 
+// ProviderModel is one model id a provider serves, tagged with the model kind it is used for.
+type ProviderModel struct {
+	ID   string `json:"id"`
+	Kind string `json:"kind"`
+}
+
 // Provider is an upstream AI provider; owned by the providers module.
 type Provider struct {
 	ent.Schema
@@ -28,7 +34,8 @@ func (Provider) Fields() []ent.Field {
 		field.Enum("kind").Values("openai_compatible", "anthropic"),
 		field.String("base_url").NotEmpty(),
 		field.Bool("enabled").Default(true),
-		field.JSON("models", []string{}).Optional(),
+		field.JSON("models", []ProviderModel{}).Optional(),
+		field.JSON("paths", map[string]string{}).Optional(), // model kind -> upstream path replacing the default
 		field.Int("cache_affinity_seconds").Default(600).NonNegative(),
 		field.Int("max_in_flight").Optional().Nillable().Positive(), // provider-wide cap; nil = unlimited
 		field.Time("created_at").Default(time.Now).Immutable(),

@@ -9,6 +9,8 @@ import (
 	"context"
 
 	"github.com/HarikiRito/ai-proxy/backend/internal/modules/providers"
+	"github.com/HarikiRito/ai-proxy/backend/internal/modules/routing"
+	"github.com/HarikiRito/ai-proxy/backend/internal/modules/virtualmodels"
 )
 
 // CreateProvider is the resolver for the createProvider field.
@@ -55,6 +57,15 @@ func (r *mutationResolver) UpdateProviderKey(ctx context.Context, id string, inp
 // DeleteProviderKey is the resolver for the deleteProviderKey field.
 func (r *mutationResolver) DeleteProviderKey(ctx context.Context, id string) (bool, error) {
 	return true, r.Providers.DeleteKey(ctx, id)
+}
+
+// TestProviderModel is the resolver for the testProviderModel field.
+func (r *mutationResolver) TestProviderModel(ctx context.Context, providerID string, model string, kind virtualmodels.Kind) (*routing.TestResult, error) {
+	res, err := r.Tester.TestModel(ctx, providerID, model, kind)
+	if err != nil {
+		return nil, err
+	}
+	return &res, nil
 }
 
 // Providers is the resolver for the providers field.

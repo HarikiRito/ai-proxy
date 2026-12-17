@@ -129,34 +129,42 @@ func withModel(body map[string]json.RawMessage, model string) []byte {
 }
 
 func (r *request) upstreamRequest(a attempt, secret string) (*http.Request, error) {
-	kind := a.t.provider.Kind
+	p := a.t.provider
 	body, contentType := r.body(a)
-	path := r.pl.path
-	if r.pl.chat != nil && claudeShaped(kind) {
-		path = claudePath
-	}
-	req, err := http.NewRequestWithContext(r.ctx, http.MethodPost, upstreamURL(a.t.provider, path), bytes.NewReader(body))
+	req, err := http.NewRequestWithContext(r.ctx, http.MethodPost, upstreamURL(p, r.pl), bytes.NewReader(body))
 	if err != nil {
 		return nil, err
 	}
 	forwardHeaders(req.Header, r.hdr)
 	r.setHintHeader(req.Header, a)
 	req.Header.Set("Content-Type", contentType)
-	switch kind {
-	case providers.KindOpenAICompatible:
-		req.Header.Set("Authorization", "Bearer "+secret)
-	case providers.KindAnthropic:
-		req.Header.Set("X-Api-Key", secret)
-		if req.Header.Get("Anthropic-Version") == "" {
-			req.Header.Set("Anthropic-Version", defaultAnthropicVersion)
-		}
-	}
+	setAuth(req.Header, p.Kind, secret)
 	return req, nil
 }
 
-// upstreamURL joins base and path; Claude-shaped bases may omit the /v1 prefix.
-func upstreamURL(p providers.Provider, path string) string {
+func setAuth(h http.Header, kind providers.Kind, secret string) {
+	switch kind {
+	case providers.KindOpenAICompatible:
+		h.Set("Authorization", "Bearer "+secret)
+	case providers.KindAnthropic:
+		h.Set("X-Api-Key", secret)
+		if h.Get("Anthropic-Version") == "" {
+			h.Set("Anthropic-Version", defaultAnthropicVersion)
+		}
+	}
+}
+
+// upstreamURL joins base and path. A provider's override for the payload kind replaces the default path verbatim;
+// otherwise Claude chat goes to claudePath and Claude-shaped bases may omit the /v1 prefix.
+func upstreamURL(p providers.Provider, pl payload) string {
 	base := strings.TrimRight(p.BaseURL, "/")
+	if o := p.PathFor(pl.kind); o != "" {
+		return base + o
+	}
+	path := pl.path
+	if pl.chat != nil && claudeShaped(p.Kind) {
+		path = claudePath
+	}
 	if claudeShaped(p.Kind) && !strings.HasSuffix(base, "/v1") {
 		base += "/v1"
 	}

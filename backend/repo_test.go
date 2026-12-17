@@ -208,3 +208,30 @@ func TestTierEnabledMigrationDefaultsExistingTiersAndKeepsChildren(t *testing.T)
 		}
 	}
 }
+
+func TestProviderModelKindsMigrationBackfillsChatKind(t *testing.T) {
+	dbFile := filepath.Join(t.TempDir(), "app.db")
+	atlasApply(t, dbFile, "--to-version", "20261214085550")
+	conn, err := sql.Open("sqlite", "file:"+dbFile+"?_pragma=foreign_keys(1)")
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer func() { _ = conn.Close() }()
+	if _, err := conn.Exec(`INSERT INTO providers_providers (id, name, kind, base_url, enabled, models, cache_affinity_seconds, created_at, updated_at) VALUES
+		('p1', 'a', 'openai_compatible', 'https://x.test', 1, '["m1","m2"]', 600, '2026-01-01', '2026-01-01'),
+		('p2', 'b', 'openai_compatible', 'https://y.test', 1, NULL, 600, '2026-01-01', '2026-01-01'),
+		('p3', 'c', 'openai_compatible', 'https://z.test', 1, '[]', 600, '2026-01-01', '2026-01-01')`); err != nil {
+		t.Fatal(err)
+	}
+	atlasApply(t, dbFile)
+	want := map[string]string{"p1": `[{"id":"m1","kind":"chat"},{"id":"m2","kind":"chat"}]`, "p2": "", "p3": "[]"}
+	for id, models := range want {
+		var got sql.NullString
+		if err := conn.QueryRow(`SELECT models FROM providers_providers WHERE id = ?`, id).Scan(&got); err != nil || got.String != models {
+			t.Fatalf("%s: models %q, want %q (%v)", id, got.String, models, err)
+		}
+	}
+	if _, err := conn.Exec(`UPDATE providers_providers SET paths = '{"chat":"/x"}'`); err != nil {
+		t.Fatalf("paths column missing: %v", err)
+	}
+}

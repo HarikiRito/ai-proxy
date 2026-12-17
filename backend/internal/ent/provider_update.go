@@ -15,6 +15,7 @@ import (
 	"github.com/HarikiRito/ai-proxy/backend/internal/ent/predicate"
 	"github.com/HarikiRito/ai-proxy/backend/internal/ent/provider"
 	"github.com/HarikiRito/ai-proxy/backend/internal/ent/providerkey"
+	"github.com/HarikiRito/ai-proxy/backend/internal/ent/schema"
 	"github.com/google/uuid"
 )
 
@@ -89,13 +90,13 @@ func (_u *ProviderUpdate) SetNillableEnabled(v *bool) *ProviderUpdate {
 }
 
 // SetModels sets the "models" field.
-func (_u *ProviderUpdate) SetModels(v []string) *ProviderUpdate {
+func (_u *ProviderUpdate) SetModels(v []schema.ProviderModel) *ProviderUpdate {
 	_u.mutation.SetModels(v)
 	return _u
 }
 
 // AppendModels appends value to the "models" field.
-func (_u *ProviderUpdate) AppendModels(v []string) *ProviderUpdate {
+func (_u *ProviderUpdate) AppendModels(v []schema.ProviderModel) *ProviderUpdate {
 	_u.mutation.AppendModels(v)
 	return _u
 }
@@ -103,6 +104,18 @@ func (_u *ProviderUpdate) AppendModels(v []string) *ProviderUpdate {
 // ClearModels clears the value of the "models" field.
 func (_u *ProviderUpdate) ClearModels() *ProviderUpdate {
 	_u.mutation.ClearModels()
+	return _u
+}
+
+// SetPaths sets the "paths" field.
+func (_u *ProviderUpdate) SetPaths(v map[string]string) *ProviderUpdate {
+	_u.mutation.SetPaths(v)
+	return _u
+}
+
+// ClearPaths clears the value of the "paths" field.
+func (_u *ProviderUpdate) ClearPaths() *ProviderUpdate {
+	_u.mutation.ClearPaths()
 	return _u
 }
 
@@ -308,6 +321,12 @@ func (_u *ProviderUpdate) sqlSave(ctx context.Context) (_node int, err error) {
 	if _u.mutation.ModelsCleared() {
 		_spec.ClearField(provider.FieldModels, field.TypeJSON)
 	}
+	if value, ok := _u.mutation.Paths(); ok {
+		_spec.SetField(provider.FieldPaths, field.TypeJSON, value)
+	}
+	if _u.mutation.PathsCleared() {
+		_spec.ClearField(provider.FieldPaths, field.TypeJSON)
+	}
 	if value, ok := _u.mutation.CacheAffinitySeconds(); ok {
 		_spec.SetField(provider.FieldCacheAffinitySeconds, field.TypeInt, value)
 	}
@@ -450,13 +469,13 @@ func (_u *ProviderUpdateOne) SetNillableEnabled(v *bool) *ProviderUpdateOne {
 }
 
 // SetModels sets the "models" field.
-func (_u *ProviderUpdateOne) SetModels(v []string) *ProviderUpdateOne {
+func (_u *ProviderUpdateOne) SetModels(v []schema.ProviderModel) *ProviderUpdateOne {
 	_u.mutation.SetModels(v)
 	return _u
 }
 
 // AppendModels appends value to the "models" field.
-func (_u *ProviderUpdateOne) AppendModels(v []string) *ProviderUpdateOne {
+func (_u *ProviderUpdateOne) AppendModels(v []schema.ProviderModel) *ProviderUpdateOne {
 	_u.mutation.AppendModels(v)
 	return _u
 }
@@ -464,6 +483,18 @@ func (_u *ProviderUpdateOne) AppendModels(v []string) *ProviderUpdateOne {
 // ClearModels clears the value of the "models" field.
 func (_u *ProviderUpdateOne) ClearModels() *ProviderUpdateOne {
 	_u.mutation.ClearModels()
+	return _u
+}
+
+// SetPaths sets the "paths" field.
+func (_u *ProviderUpdateOne) SetPaths(v map[string]string) *ProviderUpdateOne {
+	_u.mutation.SetPaths(v)
+	return _u
+}
+
+// ClearPaths clears the value of the "paths" field.
+func (_u *ProviderUpdateOne) ClearPaths() *ProviderUpdateOne {
+	_u.mutation.ClearPaths()
 	return _u
 }
 
@@ -698,6 +729,12 @@ func (_u *ProviderUpdateOne) sqlSave(ctx context.Context) (_node *Provider, err 
 	}
 	if _u.mutation.ModelsCleared() {
 		_spec.ClearField(provider.FieldModels, field.TypeJSON)
+	}
+	if value, ok := _u.mutation.Paths(); ok {
+		_spec.SetField(provider.FieldPaths, field.TypeJSON, value)
+	}
+	if _u.mutation.PathsCleared() {
+		_spec.ClearField(provider.FieldPaths, field.TypeJSON)
 	}
 	if value, ok := _u.mutation.CacheAffinitySeconds(); ok {
 		_spec.SetField(provider.FieldCacheAffinitySeconds, field.TypeInt, value)
