@@ -115,9 +115,12 @@ describe('providerOptionsFor', () => {
 		expect(providerOptionsFor('chat', providers).map((p) => p.id)).toEqual(['p1', 'p2']);
 	});
 
-	it('transcription offers only enabled openai_compatible providers', () => {
-		expect(providerOptionsFor('transcription', providers).map((p) => p.id)).toEqual(['p1']);
-	});
+	it.each(['transcription', 'decision'] as const)(
+		'%s offers only enabled openai_compatible providers',
+		(kind) => {
+			expect(providerOptionsFor(kind, providers).map((p) => p.id)).toEqual(['p1']);
+		}
+	);
 });
 
 describe('draft mapping', () => {

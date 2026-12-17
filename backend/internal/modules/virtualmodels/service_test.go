@@ -197,7 +197,7 @@ func TestTranscriptionAcceptsOnlyOpenAICompatibleProviders(t *testing.T) {
 	mustCreate(t, s, in("stt", oa))
 	_, err := s.Create(context.Background(), in("stt-a", an))
 	wantUserError(t, err, "claude-api")
-	wantUserError(t, err, "audio transcription needs an OpenAI-compatible provider")
+	wantUserError(t, err, "transcription models need an OpenAI-compatible provider")
 
 	mustCreate(t, s, chatInput("chat-all", tier(entry(oa, "a", 1), entry(an, "b", 1))))
 }
@@ -436,4 +436,18 @@ func TestUpdatePersistsTierEnabled(t *testing.T) {
 	if !got.Tiers[0].Enabled || got.Tiers[1].Enabled {
 		t.Fatalf("%+v", got.Tiers)
 	}
+}
+
+func TestDecisionAcceptsOnlyOpenAICompatibleProviders(t *testing.T) {
+	s, dir := newService(t)
+	oa := dir.add("openai", "openai_compatible", true)
+	an := dir.add("claude-api", "anthropic", true)
+	in := func(name string, p string) CreateInput {
+		c := chatInput(name, tier(entry(p, "jev-1.14", 1)))
+		c.Kind = KindDecision
+		return c
+	}
+	mustCreate(t, s, in("dec", oa))
+	_, err := s.Create(context.Background(), in("dec-a", an))
+	wantUserError(t, err, "decision models need an OpenAI-compatible provider")
 }

@@ -39,7 +39,7 @@ The standalone image (`docker build .`) does not migrate itself: run `atlas migr
 
 ## Admin login (WorkOS AuthKit, owner only)
 
-`/graphql` requires a WorkOS access token whose user is the owner. `/healthz`, `/config.json` and the SPA stay public; `/v1/*` is the OpenAI-compatible API behind proxy keys (`POST /v1/chat/completions`, `POST /v1/audio/transcriptions`, native Anthropic `POST /v1/messages` and `GET /v1/models` are live, including SSE streaming for chat and messages; chat completions also route to Anthropic targets when the request has no tools, JSON mode or audio). The api refuses to start without any variable in the table below except `WORKOS_DEV_MODE` (which must be `true` or `false` when set). Full list incl. `DATABASE_URL`, `PORT`, `CORS_ORIGINS`, `DEBUG`: [docs/deploy.md](docs/deploy.md).
+`/graphql` requires a WorkOS access token whose user is the owner. `/healthz`, `/config.json` and the SPA stay public; `/v1/*` is the OpenAI-compatible API behind proxy keys (`POST /v1/chat/completions`, `POST /v1/audio/transcriptions`, `POST /v1/decisions` (JSON passthrough, no streaming), native Anthropic `POST /v1/messages` and `GET /v1/models` are live, including SSE streaming for chat and messages; chat completions also route to Anthropic targets when the request has no tools, JSON mode or audio). The api refuses to start without any variable in the table below except `WORKOS_DEV_MODE` (which must be `true` or `false` when set). Full list incl. `DATABASE_URL`, `PORT`, `CORS_ORIGINS`, `DEBUG`: [docs/deploy.md](docs/deploy.md).
 
 | Env | Meaning |
 | --- | --- |

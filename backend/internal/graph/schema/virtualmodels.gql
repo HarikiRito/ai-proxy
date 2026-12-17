@@ -1,6 +1,7 @@
 enum VirtualModelKind {
   chat
   transcription
+  decision
 }
 
 enum DistributionStrategy {
