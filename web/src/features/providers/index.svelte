@@ -1,17 +1,13 @@
 <script lang="ts">
 	import { getContext, onMount } from 'svelte';
+	import { goto } from '$app/navigation';
 	import { Badge } from '#src/components/ui/badge/index.js';
 	import { Button } from '#src/components/ui/button/index.js';
 	import * as Table from '#src/components/ui/table/index.js';
 	import EmptyState from '#src/components/EmptyState.svelte';
 	import PageHeader from '#src/components/PageHeader.svelte';
 	import { AUTH_FETCH_KEY } from '#src/features/auth/auth.svelte.js';
-	import {
-		MODELS_DEV_KEY,
-		type createModelsDevStore
-	} from '#src/features/modelsdev/modelsdev.svelte.js';
 	import KeyForm from './key-form.svelte';
-	import ProviderForm from './provider-form.svelte';
 	import {
 		createProvidersStore,
 		opencodeKeysNote,
@@ -22,25 +18,11 @@
 
 	const store = createProvidersStore(getContext<AuthFetch>(AUTH_FETCH_KEY));
 
-	const modelsDev = getContext<ReturnType<typeof createModelsDevStore>>(MODELS_DEV_KEY);
-
-	let formOpen = $state(false);
 	let keyTarget = $state<{ provider: Provider; key: ProviderKey | null } | null>(null);
 
 	onMount(() => {
 		void store.load();
-		void modelsDev.load();
 	});
-
-	function openCreate() {
-		store.resetDraft();
-		formOpen = true;
-	}
-
-	function openEdit(provider: Provider) {
-		store.startEdit(provider);
-		formOpen = true;
-	}
 
 	function openKeyForm(provider: Provider, key: ProviderKey | null) {
 		store.clearError();
@@ -55,11 +37,11 @@
 <div class="flex flex-col gap-6">
 	<PageHeader title="Providers" description="Upstream APIs and the keys used to call them.">
 		{#snippet actions()}
-			<Button onclick={openCreate}>Add provider</Button>
+			<Button onclick={() => void goto('/providers/new')}>Add provider</Button>
 		{/snippet}
 	</PageHeader>
 
-	{#if store.error && !formOpen && !keyTarget}
+	{#if store.error && !keyTarget}
 		<p class="text-sm text-destructive-foreground" data-testid="providers-error">{store.error}</p>
 	{/if}
 
@@ -97,7 +79,11 @@
 								<Button variant="ghost" size="sm" onclick={() => openKeyForm(provider, null)}>
 									Add key
 								</Button>
-								<Button variant="ghost" size="sm" onclick={() => openEdit(provider)}>Edit</Button>
+								<Button
+									variant="ghost"
+									size="sm"
+									onclick={() => void goto(`/providers/${provider.id}`)}>Edit</Button
+								>
 								<Button
 									variant="destructive"
 									size="sm"
@@ -169,10 +155,9 @@
 		</Table.Root>
 	{:else if !store.loading}
 		<EmptyState message="No providers. Add one to route requests.">
-			<Button onclick={openCreate}>Add provider</Button>
+			<Button onclick={() => void goto('/providers/new')}>Add provider</Button>
 		</EmptyState>
 	{/if}
 </div>
 
-<ProviderForm {store} {modelsDev} bind:open={formOpen} />
 <KeyForm {store} target={keyTarget} onclose={() => (keyTarget = null)} />

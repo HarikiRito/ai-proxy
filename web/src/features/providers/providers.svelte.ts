@@ -42,9 +42,20 @@ export interface TestResult {
 	snippet: string;
 }
 
-export interface TestState {
+export interface BenchmarkResult {
+	ok: boolean;
+	ttftMs: number;
+	durationMs: number;
+	tokens: number;
+	tokensPerSec: number;
+	approx: boolean;
+	url: string;
+	snippet: string;
+}
+
+export interface ProbeState<R> {
 	loading: boolean;
-	result?: TestResult;
+	result?: R;
 	error?: string;
 }
 
@@ -116,11 +127,21 @@ const MUTATIONS = {
 const TEST_MUTATION = `mutation($providerId: ID!, $model: String!, $kind: VirtualModelKind!) {
   testProviderModel(providerId: $providerId, model: $model, kind: $kind) { ok status statusText latencyMs url snippet } }`;
 
+const BENCHMARK_MUTATION = `mutation($providerId: ID!, $model: String!, $kind: VirtualModelKind!) {
+  benchmarkProviderModel(providerId: $providerId, model: $model, kind: $kind) { ok ttftMs durationMs tokens tokensPerSec approx url snippet } }`;
+
 const HTTP_ERRORS: Record<number, string> = { 401: 'Signed out', 403: 'Access denied' };
 
 // Test needs a saved provider and a model id; transcription needs audio, which a test cannot send.
 export const canTestModel = (row: ModelRow, editingId: string | null): boolean =>
 	editingId !== null && row.kind !== 'transcription' && row.id.trim() !== '';
+
+// Benchmark also needs a chat model: only chat streams text to measure.
+export const canBenchmarkModel = (row: ModelRow, editingId: string | null): boolean =>
+	canTestModel(row, editingId) && row.kind === 'chat';
+
+export const formatBenchmark = (r: BenchmarkResult): string =>
+	`${r.tokensPerSec.toFixed(1)} tok/s - TTFT ${r.ttftMs} ms - ${r.tokens} tokens in ${(r.durationMs / 1000).toFixed(1)} s${r.approx ? ' (approx)' : ''}`;
 
 const emptyPaths = (): Record<ModelKind, string> => ({ chat: '', decision: '', transcription: '' });
 
@@ -169,7 +190,8 @@ export function createProvidersStore(authFetch: AuthFetch = (input, init) => fet
 	let loading = $state(false);
 	let draft = $state<Draft>(emptyDraft());
 	let editingId = $state<string | null>(null);
-	let tests = $state<Record<number, TestState>>({});
+	let tests = $state<Record<number, ProbeState<TestResult>>>({});
+	let benchmarks = $state<Record<number, ProbeState<BenchmarkResult>>>({});
 	let nextKey = 0;
 
 	const draftModels = (rows: ModelRow[]): DraftModel[] =>
@@ -245,6 +267,7 @@ export function createProvidersStore(authFetch: AuthFetch = (input, init) => fet
 	function startEdit(p: Provider): void {
 		error = '';
 		tests = {};
+		benchmarks = {};
 		editingId = p.id;
 		draft = {
 			presetId: CUSTOM,
@@ -259,8 +282,12 @@ export function createProvidersStore(authFetch: AuthFetch = (input, init) => fet
 		};
 	}
 
-	function dropTest(key: number): void {
-		tests = Object.fromEntries(Object.entries(tests).filter(([k]) => Number(k) !== key));
+	const without = <T>(rows: Record<number, T>, key: number) =>
+		Object.fromEntries(Object.entries(rows).filter(([k]) => Number(k) !== key));
+
+	function dropProbes(key: number): void {
+		tests = without(tests, key);
+		benchmarks = without(benchmarks, key);
 	}
 
 	function addModel(): void {
@@ -271,12 +298,12 @@ export function createProvidersStore(authFetch: AuthFetch = (input, init) => fet
 		const row = draft.models.find((m) => m.key === key);
 		if (!row) return;
 		Object.assign(row, patch);
-		dropTest(key);
+		dropProbes(key);
 	}
 
 	function removeModel(key: number): void {
 		draft.models = draft.models.filter((m) => m.key !== key);
-		dropTest(key);
+		dropProbes(key);
 	}
 
 	// Sends one real request for the saved provider; the row's result replaces any earlier one.
@@ -299,8 +326,28 @@ export function createProvidersStore(authFetch: AuthFetch = (input, init) => fet
 		}
 	}
 
+	// Streams about 5 seconds of output from the saved provider's chat model and measures its speed.
+	async function benchmarkModel(key: number): Promise<void> {
+		const row = draft.models.find((m) => m.key === key);
+		if (!row || !canBenchmarkModel(row, editingId)) return;
+		benchmarks[key] = { loading: true };
+		const data = await request(BENCHMARK_MUTATION, {
+			providerId: editingId,
+			model: row.id.trim(),
+			kind: row.kind
+		});
+		if (!draft.models.some((m) => m.key === key) || !benchmarks[key]?.loading) return;
+		if (data) {
+			benchmarks[key] = { loading: false, result: data.benchmarkProviderModel as BenchmarkResult };
+		} else {
+			benchmarks[key] = { loading: false, error };
+			error = '';
+		}
+	}
+
 	function resetDraft(): void {
 		tests = {};
+		benchmarks = {};
 		error = '';
 		editingId = null;
 		draft = emptyDraft();
@@ -343,6 +390,9 @@ export function createProvidersStore(authFetch: AuthFetch = (input, init) => fet
 		get tests() {
 			return tests;
 		},
+		get benchmarks() {
+			return benchmarks;
+		},
 		load,
 		applyPreset,
 		updateDraft,
@@ -351,6 +401,7 @@ export function createProvidersStore(authFetch: AuthFetch = (input, init) => fet
 		updateModel,
 		removeModel,
 		testModel,
+		benchmarkModel,
 		resetDraft,
 		clearError: () => {
 			error = '';
