@@ -68,6 +68,13 @@ func messagesPayload(body map[string]json.RawMessage) payload {
 	}}
 }
 
+// decisionPayload is a decision request body, passed through with only the model rewritten.
+func decisionPayload(body map[string]json.RawMessage) payload {
+	return payload{kind: virtualmodels.KindDecision, accepts: openAIOnly, path: "/decisions", body: body, build: func(model string, _ providers.Kind) ([]byte, string) {
+		return withModel(body, model), "application/json"
+	}}
+}
+
 // formPayload re-emits the parts under a fresh boundary; only the "model" field value changes.
 func formPayload(parts []Part) payload {
 	return payload{kind: virtualmodels.KindTranscription, accepts: openAIOnly, path: "/audio/transcriptions", build: func(model string, _ providers.Kind) ([]byte, string) {

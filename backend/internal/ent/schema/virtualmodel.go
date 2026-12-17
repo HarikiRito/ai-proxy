@@ -25,7 +25,7 @@ func (VirtualModel) Fields() []ent.Field {
 	return []ent.Field{
 		field.UUID("id", uuid.UUID{}).Default(uuid.New),
 		field.String("name").NotEmpty().Unique(),
-		field.Enum("kind").Values("chat", "transcription"),
+		field.Enum("kind").Values("chat", "transcription", "decision"),
 		field.Enum("strategy").
 			Values("round_robin", "weighted_round_robin", "priority_overflow", "least_in_flight").
 			Default("round_robin"),

@@ -149,6 +149,11 @@ func (e *Engine) Transcribe(ctx context.Context, name string, hdr http.Header, p
 	return e.route(ctx, name, hdr, formPayload(parts), false)
 }
 
+// Decide routes a decision body to openai-compatible targets, byte for byte except the model.
+func (e *Engine) Decide(ctx context.Context, name string, hdr http.Header, body map[string]json.RawMessage) (Result, error) {
+	return e.route(ctx, name, hdr, decisionPayload(body), false)
+}
+
 // Stream is Do for streaming bodies: a 2xx answer comes back as Result.Stream, committed to that target.
 // Callers must close it; read errors are *Error (timeout) or the context error.
 func (e *Engine) Stream(ctx context.Context, name string, hdr http.Header, body map[string]json.RawMessage) (Result, error) {

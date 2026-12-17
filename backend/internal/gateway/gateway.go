@@ -48,6 +48,7 @@ type (
 		Stream(ctx context.Context, name string, hdr http.Header, body map[string]json.RawMessage) (routing.Result, error)
 		Messages(ctx context.Context, name string, hdr http.Header, body map[string]json.RawMessage) (routing.Result, error)
 		MessagesStream(ctx context.Context, name string, hdr http.Header, body map[string]json.RawMessage) (routing.Result, error)
+		Decide(ctx context.Context, name string, hdr http.Header, body map[string]json.RawMessage) (routing.Result, error)
 		Transcribe(ctx context.Context, name string, hdr http.Header, parts []routing.Part) (routing.Result, error)
 	}
 	Settings interface {
@@ -112,6 +113,7 @@ func New(d Deps) http.Handler {
 		r.Get("/models", g.models)
 		r.Post("/chat/completions", g.completions(g.recorded(withAffinity(g.Chat.Do)), g.recorded(withAffinity(g.Chat.Stream))))
 		r.Post("/audio/transcriptions", g.transcriptions)
+		r.Post("/decisions", g.decisions)
 	})
 	r.Group(func(r chi.Router) {
 		r.Use(withFormat(anthropic), g.auth)
@@ -273,6 +275,32 @@ func (g *gateway) transcriptions(w http.ResponseWriter, r *http.Request) {
 	}
 	res, err := g.observe(r.Context(), model, func(ctx context.Context) (routing.Result, error) {
 		return g.Chat.Transcribe(ctx, model, r.Header, parts)
+	})
+	g.respond(w, r, res, err)
+}
+
+func (g *gateway) decisions(w http.ResponseWriter, r *http.Request) {
+	raw, ok := g.readBody(w, r)
+	if !ok {
+		return
+	}
+	var body map[string]json.RawMessage
+	var model string
+	var streaming bool
+	if json.Unmarshal(raw, &body) != nil || json.Unmarshal(body["model"], &model) != nil || model == "" {
+		writeError(w, r, http.StatusBadRequest, "invalid_request", "body must be a JSON object with a model", 0)
+		return
+	}
+	_ = json.Unmarshal(body["stream"], &streaming)
+	if streaming {
+		writeError(w, r, http.StatusBadRequest, "invalid_request", "streaming is not supported for decisions", 0)
+		return
+	}
+	if !allowed(w, r, model) {
+		return
+	}
+	res, err := g.observe(r.Context(), model, func(ctx context.Context) (routing.Result, error) {
+		return g.Chat.Decide(ctx, model, r.Header, body)
 	})
 	g.respond(w, r, res, err)
 }

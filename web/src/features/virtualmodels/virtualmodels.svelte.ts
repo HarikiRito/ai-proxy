@@ -1,6 +1,6 @@
 import { SvelteSet } from 'svelte/reactivity';
 
-export const KINDS = ['chat', 'transcription'] as const;
+export const KINDS = ['chat', 'transcription', 'decision'] as const;
 export type Kind = (typeof KINDS)[number];
 
 export const STRATEGIES = [
@@ -18,7 +18,11 @@ export const STRATEGY_LABELS: Record<Strategy, string> = {
 	least_in_flight: 'Least in flight'
 };
 
-export const KIND_LABELS: Record<Kind, string> = { chat: 'Chat', transcription: 'Transcription' };
+export const KIND_LABELS: Record<Kind, string> = {
+	chat: 'Chat',
+	transcription: 'Transcription',
+	decision: 'Decision'
+};
 
 export type EntryStatus = 'ok' | 'provider_missing' | 'provider_disabled' | 'provider_incompatible';
 
@@ -86,7 +90,7 @@ interface GraphQLBody {
 
 const REQUEST_FAILED = 'Request failed';
 const HTTP_ERRORS: Record<number, string> = { 401: 'Signed out', 403: 'Access denied' };
-const TRANSCRIPTION_PROVIDER_KIND = 'openai_compatible';
+const OPENAI_PROVIDER_KIND = 'openai_compatible';
 
 const LIST_QUERY = `{ virtualModels { id name kind strategy cacheAffinity createdAt updatedAt
   tiers { priority enabled entries { id providerId providerName model weight dropParams status } } }
@@ -178,11 +182,9 @@ export function affinityWarning(
 	return `${ids.length} targets: a conversation stays locked to one target for ${seconds}s after its last request; if that target is full/down it moves and the provider cache is lost`;
 }
 
-// Disabled providers are never offered (the backend rejects them); transcription also needs OpenAI-compatible.
+// Disabled providers are never offered (the backend rejects them); transcription and decision also need OpenAI-compatible.
 export const providerOptionsFor = (kind: Kind, providers: ProviderOption[]): ProviderOption[] =>
-	providers.filter(
-		(p) => p.enabled && (kind !== 'transcription' || p.kind === TRANSCRIPTION_PROVIDER_KIND)
-	);
+	providers.filter((p) => p.enabled && (kind === 'chat' || p.kind === OPENAI_PROVIDER_KIND));
 
 export const draftFromModel = (m: VirtualModel): Draft => ({
 	name: m.name,

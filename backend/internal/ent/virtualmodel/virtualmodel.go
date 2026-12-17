@@ -84,6 +84,7 @@ type Kind string
 const (
 	KindChat          Kind = "chat"
 	KindTranscription Kind = "transcription"
+	KindDecision      Kind = "decision"
 )
 
 func (k Kind) String() string {
@@ -93,7 +94,7 @@ func (k Kind) String() string {
 // KindValidator is a validator for the "kind" field enum values. It is called by the builders before save.
 func KindValidator(k Kind) error {
 	switch k {
-	case KindChat, KindTranscription:
+	case KindChat, KindTranscription, KindDecision:
 		return nil
 	default:
 		return fmt.Errorf("virtualmodel: invalid enum value for kind field: %q", k)

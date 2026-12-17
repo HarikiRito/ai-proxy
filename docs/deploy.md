@@ -37,6 +37,8 @@ Provider kind openai-compatible, base URL `https://opencode.ai/inference/go/v1`,
 - `x-opencode-session` is mandatory upstream (missing: 400 `MissingSessionID`). The proxy always sends it for `opencode.ai` hosts.
 - Reasoning models spend `max_tokens` on reasoning; set it high enough to leave room for the answer.
 
+Decision models (`POST /v1/decisions`, e.g. `jev-1.14`) need a separate openai-compatible provider row with base URL `https://opencode.ai/inference/go/openai/v1`: the path is appended to the base URL, with no per-kind override. They bill at list price against the monthly cap.
+
 ## Prompt cache
 
 Input prompt cache is the cost metric; the proxy never edits messages, tools or system bytes.

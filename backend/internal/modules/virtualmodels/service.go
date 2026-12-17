@@ -18,6 +18,7 @@ type Kind string
 const (
 	KindChat          Kind = "chat"
 	KindTranscription Kind = "transcription"
+	KindDecision      Kind = "decision"
 )
 
 type Strategy string
@@ -199,7 +200,7 @@ func (s *Service) Delete(ctx context.Context, id string) error {
 
 // prepare validates settings, tier structure and providers; it returns the tiers normalized.
 func (s *Service) prepare(ctx context.Context, kind Kind, strategy Strategy, tiers []TierInput) ([]TierInput, error) {
-	if !slices.Contains([]Kind{KindChat, KindTranscription}, kind) {
+	if !slices.Contains([]Kind{KindChat, KindTranscription, KindDecision}, kind) {
 		return nil, userError("unknown kind")
 	}
 	if !slices.Contains([]Strategy{StrategyRoundRobin, StrategyWeightedRoundRobin, StrategyPriorityOverflow, StrategyLeastInFlight}, strategy) {
@@ -302,7 +303,7 @@ func (s *Service) checkProviders(ctx context.Context, kind Kind, tiers []TierInp
 	for _, t := range tiers {
 		for _, e := range t.Entries {
 			info, found := infos[e.ProviderID]
-			if msg := saveProblem(statusOf(kind, info, found), info); msg != "" {
+			if msg := saveProblem(kind, statusOf(kind, info, found), info); msg != "" {
 				return userError(msg)
 			}
 			if len(info.Models) > 0 && !slices.Contains(info.Models, e.Model) {
@@ -319,20 +320,20 @@ func statusOf(kind Kind, info ProviderInfo, found bool) Status {
 		return StatusProviderMissing
 	case !info.Enabled:
 		return StatusProviderDisabled
-	case kind == KindTranscription && info.Kind != providerKindOpenAICompatible:
+	case kind != KindChat && info.Kind != providerKindOpenAICompatible:
 		return StatusProviderIncompatible
 	}
 	return StatusOK
 }
 
-func saveProblem(status Status, info ProviderInfo) string {
+func saveProblem(kind Kind, status Status, info ProviderInfo) string {
 	switch status {
 	case StatusProviderMissing:
 		return "provider not found"
 	case StatusProviderDisabled:
 		return fmt.Sprintf("provider %q is disabled", info.Name)
 	case StatusProviderIncompatible:
-		return fmt.Sprintf("provider %q is %s: audio transcription needs an OpenAI-compatible provider", info.Name, info.Kind)
+		return fmt.Sprintf("provider %q is %s: %s models need an OpenAI-compatible provider", info.Name, info.Kind, kind)
 	}
 	return ""
 }
