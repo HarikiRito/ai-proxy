@@ -241,8 +241,8 @@
 				+ Add model
 			</Button>
 			<p class="text-sm text-muted-foreground">
-				Test sends one real, metered request using the first enabled key. Benchmark streams 5 seconds
-				of output from the first token (metered) to measure token speed; chat models only.
+				Test sends one real, metered request using the first enabled key. Benchmark streams 5
+				seconds of output from the first token (metered) to measure token speed; chat models only.
 				{#if !store.editingId}Save the provider first: both use its saved settings.{/if}
 			</p>
 		</div>
