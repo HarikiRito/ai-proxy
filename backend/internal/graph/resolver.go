@@ -19,10 +19,16 @@ type LiveStatus interface {
 	Snapshot(ctx context.Context) ([]routing.KeyStatus, error)
 }
 
+// ModelTester sends one probe request to a provider model.
+type ModelTester interface {
+	TestModel(ctx context.Context, providerID, model string, kind virtualmodels.Kind) (routing.TestResult, error)
+}
+
 // Resolver holds module facades only; resolvers never touch stores or ent.
 type Resolver struct {
 	Health    *health.Service
 	Live      LiveStatus
+	Tester    ModelTester
 	Providers *providers.Service
 	ProxyKeys *proxykeys.Service
 

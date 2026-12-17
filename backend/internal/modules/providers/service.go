@@ -8,6 +8,7 @@ import (
 	"strings"
 
 	"github.com/HarikiRito/ai-proxy/backend/internal/ent"
+	"github.com/HarikiRito/ai-proxy/backend/internal/modules/virtualmodels"
 )
 
 type Kind string
@@ -35,6 +36,20 @@ type Deps struct {
 	Cipher Cipher
 }
 
+// Model is a model id a provider serves, used for one model kind.
+type Model struct {
+	ID   string
+	Kind virtualmodels.Kind
+}
+
+// Path replaces the default upstream path of a model kind, appended to the base URL verbatim.
+type Path struct {
+	Kind virtualmodels.Kind
+	Path string
+}
+
+var modelKinds = []virtualmodels.Kind{virtualmodels.KindChat, virtualmodels.KindDecision, virtualmodels.KindTranscription}
+
 // Provider never carries a secret; Capacity is the sum of max in flight over enabled keys, limited by MaxInFlight.
 type Provider struct {
 	ID                   string
@@ -42,7 +57,8 @@ type Provider struct {
 	Kind                 Kind
 	BaseURL              string
 	Enabled              bool
-	Models               []string
+	Models               []Model
+	Paths                []Path // only kinds with an override
 	CacheAffinitySeconds int
 	MaxInFlight          int // provider-wide cap over all its keys; 0 = unlimited
 	Capacity             int
@@ -64,7 +80,8 @@ type ProviderInput struct {
 	Kind                 *Kind
 	BaseURL              *string
 	Enabled              *bool
-	Models               []string // nil = unchanged
+	Models               []Model // nil = unchanged
+	Paths                []Path  // nil = unchanged; empty paths are dropped
 	CacheAffinitySeconds *int
 	MaxInFlight          *int // 0 removes the cap
 }
@@ -114,6 +131,16 @@ func (s *Service) UpdateProvider(ctx context.Context, id string, in ProviderInpu
 		return Provider{}, err
 	}
 	return s.store.update(ctx, id, in)
+}
+
+// PathFor is the upstream path override for a model kind, or "" for the default.
+func (p Provider) PathFor(kind virtualmodels.Kind) string {
+	for _, o := range p.Paths {
+		if o.Kind == kind {
+			return o.Path
+		}
+	}
+	return ""
 }
 
 func (s *Service) DeleteProvider(ctx context.Context, id string) error {
@@ -191,11 +218,31 @@ func validateProvider(in ProviderInput) error {
 	if in.BaseURL != nil && !validBaseURL(*in.BaseURL) {
 		return userError("base URL must be an http(s) URL with a host and no credentials, query or fragment")
 	}
+	if err := validateModelsPaths(in); err != nil {
+		return err
+	}
 	if in.CacheAffinitySeconds != nil && *in.CacheAffinitySeconds < 0 {
 		return userError("cache affinity seconds must be 0 or more")
 	}
 	if in.MaxInFlight != nil && *in.MaxInFlight < 0 {
 		return userError("max in flight must be 0 (unlimited) or more")
+	}
+	return nil
+}
+
+func validateModelsPaths(in ProviderInput) error {
+	for _, m := range in.Models {
+		if !slices.Contains(modelKinds, m.Kind) {
+			return userError("unknown model kind")
+		}
+	}
+	for _, o := range in.Paths {
+		switch {
+		case !slices.Contains(modelKinds, o.Kind):
+			return userError("unknown path kind")
+		case !strings.HasPrefix(o.Path, "/") || strings.ContainsAny(o.Path, "? \t\r\n#") || strings.Contains(o.Path, "://"):
+			return userError("path must start with / and contain no scheme, whitespace, ? or #")
+		}
 	}
 	return nil
 }
@@ -218,6 +265,9 @@ func trimProvider(in ProviderInput) ProviderInput {
 	in.Name, in.BaseURL = trim(in.Name), trim(in.BaseURL)
 	if in.Models != nil {
 		in.Models = cleanModels(in.Models)
+	}
+	if in.Paths != nil {
+		in.Paths = cleanPaths(in.Paths)
 	}
 	return in
 }
@@ -255,11 +305,23 @@ func validateKey(in KeyInput) error {
 	return nil
 }
 
-func cleanModels(models []string) []string {
-	out := make([]string, 0, len(models))
+// cleanModels trims ids and drops blanks and duplicates by (id, kind).
+func cleanModels(models []Model) []Model {
+	out := make([]Model, 0, len(models))
 	for _, m := range models {
-		if m = strings.TrimSpace(m); m != "" && !slices.Contains(out, m) {
+		if m.ID = strings.TrimSpace(m.ID); m.ID != "" && !slices.Contains(out, m) {
 			out = append(out, m)
+		}
+	}
+	return out
+}
+
+// cleanPaths trims paths and drops empty ones (back to the default).
+func cleanPaths(paths []Path) []Path {
+	out := make([]Path, 0, len(paths))
+	for _, o := range paths {
+		if o.Path = strings.TrimSpace(o.Path); o.Path != "" {
+			out = append(out, o)
 		}
 	}
 	return out

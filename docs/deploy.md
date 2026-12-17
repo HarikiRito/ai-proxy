@@ -32,12 +32,12 @@ The host builds the image from the repo (`docker compose up --build`), no regist
 
 ## OpenCode Go
 
-Provider kind openai-compatible, base URL `https://opencode.ai/inference/go/v1`, model id e.g. `deepseek-v4.1-flash`.
+Provider kind openai-compatible, base URL `https://opencode.ai/inference/go`. Endpoint paths (provider form): chat `/v1/chat/completions`, decision `/openai/v1/decisions`. Models are rows of id and kind, e.g. `deepseek-v4.1-flash` (chat), `jev-1.14` (decision).
 
 - `x-opencode-session` is mandatory upstream (missing: 400 `MissingSessionID`). The proxy always sends it for `opencode.ai` hosts.
 - Reasoning models spend `max_tokens` on reasoning; set it high enough to leave room for the answer.
 
-Decision models (`POST /v1/decisions`, e.g. `jev-1.14`) need a separate openai-compatible provider row with base URL `https://opencode.ai/inference/go/openai/v1`: the path is appended to the base URL, with no per-kind override. They bill at list price against the monthly cap.
+Decision models (`POST /v1/decisions`) bill at list price against the monthly cap. A path override replaces the default path for its kind and is appended to the base URL verbatim; empty = default (`/chat/completions`, `/decisions`, `/audio/transcriptions`). The model Test button sends one real, metered request with the first enabled key.
 
 ## Prompt cache
 

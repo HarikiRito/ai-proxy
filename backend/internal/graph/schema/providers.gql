@@ -3,14 +3,49 @@ enum ProviderKind {
   anthropic
 }
 
+"A model id a provider serves, used for one model kind."
+type ProviderModel {
+  id: String!
+  kind: VirtualModelKind!
+}
+
+input ProviderModelInput {
+  id: String!
+  kind: VirtualModelKind!
+}
+
+"Replaces the default upstream path of a model kind; appended to the base URL verbatim."
+type ProviderPath {
+  kind: VirtualModelKind!
+  path: String!
+}
+
+input ProviderPathInput {
+  kind: VirtualModelKind!
+  path: String!
+}
+
+type ProviderTestResult {
+  "The upstream answered 2xx."
+  ok: Boolean!
+  status: Int!
+  statusText: String!
+  latencyMs: Int!
+  url: String!
+  "At most 500 characters of the answer, or the failure message."
+  snippet: String!
+}
+
 type Provider {
   id: ID!
   name: String!
   kind: ProviderKind!
   baseUrl: String!
   enabled: Boolean!
-  "Model ids this provider serves; suggestions only, not enforced."
-  models: [String!]!
+  "Models this provider serves; an entry model must be one of them when the list is not empty."
+  models: [ProviderModel!]!
+  "Only kinds with an override."
+  paths: [ProviderPath!]!
   cacheAffinitySeconds: Int!
   "Provider-wide max in flight over all keys; 0 = unlimited."
   maxInFlight: Int!
@@ -35,7 +70,9 @@ input ProviderInput {
   kind: ProviderKind
   baseUrl: String
   enabled: Boolean
-  models: [String!]
+  models: [ProviderModelInput!]
+  "Replaces all overrides; empty paths are dropped."
+  paths: [ProviderPathInput!]
   cacheAffinitySeconds: Int
   "0 removes the provider-wide cap."
   maxInFlight: Int
@@ -61,4 +98,6 @@ extend type Mutation {
   addProviderKey(providerId: ID!, input: ProviderKeyInput!): ProviderKey!
   updateProviderKey(id: ID!, input: ProviderKeyInput!): ProviderKey!
   deleteProviderKey(id: ID!): Boolean!
+  "Sends one real, metered request with the first enabled key; upstream failures come back as ok = false."
+  testProviderModel(providerId: ID!, model: String!, kind: VirtualModelKind!): ProviderTestResult!
 }

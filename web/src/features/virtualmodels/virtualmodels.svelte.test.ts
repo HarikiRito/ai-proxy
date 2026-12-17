@@ -52,6 +52,8 @@ const providers: ProviderOption[] = [
 	}
 ];
 
+const wireProviders = providers.map((p) => ({ ...p, models: p.models.map((id) => ({ id })) }));
+
 const model = (over: Partial<VirtualModel> = {}): VirtualModel => ({
 	id: 'm1',
 	name: 'smart',
@@ -155,7 +157,9 @@ function setup(over?: (op: string) => Response | undefined) {
 			over?.(op ?? '') ??
 				Response.json({
 					data:
-						op === 'virtualModels' ? { virtualModels: [model()], providers } : { [op ?? '']: {} }
+						op === 'virtualModels'
+							? { virtualModels: [model()], providers: wireProviders }
+							: { [op ?? '']: {} }
 				})
 		);
 	});
@@ -304,7 +308,7 @@ describe('store', () => {
 			op === 'setVirtualModelTierEnabled'
 				? Response.json({ errors: [{ message: 'tier not found' }] })
 				: op === 'virtualModels'
-					? Response.json({ data: { virtualModels: [two], providers } })
+					? Response.json({ data: { virtualModels: [two], providers: wireProviders } })
 					: undefined
 		);
 		await store.load();
@@ -319,7 +323,7 @@ describe('store', () => {
 		two.tiers = [two.tiers[0], { ...two.tiers[0], priority: 1 }];
 		const { store, calls } = setup((op) =>
 			op === 'virtualModels'
-				? Response.json({ data: { virtualModels: [two], providers } })
+				? Response.json({ data: { virtualModels: [two], providers: wireProviders } })
 				: undefined
 		);
 		await store.load();

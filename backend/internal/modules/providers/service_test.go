@@ -217,28 +217,48 @@ func TestProviderModelsRoundTrip(t *testing.T) {
 	s, _ := newService(t)
 	ctx := context.Background()
 	p := mustCreate(t, s, validProvider())
-	if p.Models == nil || len(p.Models) != 0 {
-		t.Fatalf("want empty non-nil, got %#v", p.Models)
+	if p.Models == nil || len(p.Models) != 0 || p.Paths == nil || len(p.Paths) != 0 {
+		t.Fatalf("want empty non-nil, got %#v %#v", p.Models, p.Paths)
 	}
 	in := validProvider()
 	in.Name = ptr("withmodels")
-	in.Models = []string{"gpt-4o", "gpt-4o-mini"}
+	in.Models = []Model{{" gpt-4o ", "chat"}, {"gpt-4o", "chat"}, {"gpt-4o", "decision"}, {"  ", "chat"}}
+	in.Paths = []Path{{"decision", " /openai/v1/decisions "}, {"chat", ""}}
 	q := mustCreate(t, s, in)
-	if !slices.Equal(q.Models, in.Models) {
-		t.Fatalf("create: %v", q.Models)
+	wantModels := []Model{{"gpt-4o", "chat"}, {"gpt-4o", "decision"}}
+	if !slices.Equal(q.Models, wantModels) || !slices.Equal(q.Paths, []Path{{"decision", "/openai/v1/decisions"}}) {
+		t.Fatalf("create: %v %v", q.Models, q.Paths)
 	}
 	got, err := s.UpdateProvider(ctx, q.ID, ProviderInput{Enabled: ptr(false)})
-	if err != nil || !slices.Equal(got.Models, in.Models) {
-		t.Fatalf("nil must keep models: %v %v", got.Models, err)
+	if err != nil || !slices.Equal(got.Models, wantModels) || len(got.Paths) != 1 {
+		t.Fatalf("nil must keep models and paths: %v %v", got, err)
 	}
-	got, err = s.UpdateProvider(ctx, q.ID, ProviderInput{Models: []string{"o3"}})
-	if err != nil || !slices.Equal(got.Models, []string{"o3"}) {
-		t.Fatalf("update: %v %v", got.Models, err)
+	got, err = s.UpdateProvider(ctx, q.ID, ProviderInput{Models: []Model{{"o3", "chat"}}, Paths: []Path{}})
+	if err != nil || !slices.Equal(got.Models, []Model{{"o3", "chat"}}) || len(got.Paths) != 0 {
+		t.Fatalf("update: %v %v", got, err)
 	}
 	list, _ := s.ListProviders(ctx)
 	for _, l := range list {
-		if l.Models == nil {
-			t.Fatalf("%s models nil", l.Name)
+		if l.Models == nil || l.Paths == nil {
+			t.Fatalf("%s models or paths nil", l.Name)
+		}
+	}
+}
+
+func TestProviderRejectsBadModelKindAndPaths(t *testing.T) {
+	s, _ := newService(t)
+	for _, in := range []ProviderInput{
+		{Models: []Model{{"m", "embedding"}}},
+		{Paths: []Path{{"embedding", "/x"}}},
+		{Paths: []Path{{"chat", "x"}}},
+		{Paths: []Path{{"chat", "/x?y=1"}}},
+		{Paths: []Path{{"chat", "/x y"}}},
+		{Paths: []Path{{"chat", "https://evil.test/x"}}},
+	} {
+		base := validProvider()
+		base.Models, base.Paths = in.Models, in.Paths
+		if _, err := s.CreateProvider(context.Background(), base); err == nil {
+			t.Errorf("accepted %+v %+v", in.Models, in.Paths)
 		}
 	}
 }

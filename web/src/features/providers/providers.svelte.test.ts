@@ -1,11 +1,13 @@
 import { describe, expect, it, vi } from 'vitest';
 import type { ModelsDevPreset } from '#src/features/modelsdev/modelsdev.svelte.js';
 import {
+	canTestModel,
 	capacityOf,
 	createProvidersStore,
+	modelsInput,
 	opencodeKeysNote,
 	type Provider,
-	parseModels
+	pathsInput
 } from './providers.svelte';
 
 const SECRET = 'sk-DISTINCTIVE-secret-abcd1234';
@@ -17,6 +19,7 @@ const provider = (over: Partial<Provider> = {}): Provider => ({
 	baseUrl: 'https://api.openai.com/v1',
 	enabled: true,
 	models: [],
+	paths: [],
 	cacheAffinitySeconds: 600,
 	maxInFlight: 0,
 	capacity: 0,
@@ -57,7 +60,7 @@ function setup(providers: Provider[] = [], override?: (op: string) => Response |
 	const authFetch = vi.fn((_input: RequestInfo | URL, init?: RequestInit) => {
 		const { query, variables } = JSON.parse(init?.body as string);
 		const op =
-			/\b(createProvider|updateProvider|deleteProvider|addProviderKey|updateProviderKey|deleteProviderKey|providers)\b/.exec(
+			/\b(createProvider|updateProvider|deleteProvider|addProviderKey|updateProviderKey|deleteProviderKey|testProviderModel|providers)\b/.exec(
 				query
 			)?.[1] ?? '';
 		calls.push({ op, variables });
@@ -81,10 +84,26 @@ describe('capacityOf', () => {
 	});
 });
 
-describe('parseModels', () => {
-	it('trims, drops empty lines and dedupes keeping order', () => {
-		expect(parseModels(' a \n\n b\r\na\n  \n')).toEqual(['a', 'b']);
-		expect(parseModels('')).toEqual([]);
+describe('serializers', () => {
+	it('modelsInput trims, drops blanks and dedupes by id and kind keeping order', () => {
+		expect(
+			modelsInput([
+				{ id: ' a ', kind: 'chat' },
+				{ id: '', kind: 'chat' },
+				{ id: 'a', kind: 'chat' },
+				{ id: 'a', kind: 'decision' }
+			])
+		).toEqual([
+			{ id: 'a', kind: 'chat' },
+			{ id: 'a', kind: 'decision' }
+		]);
+	});
+
+	it('pathsInput omits empty overrides', () => {
+		expect(
+			pathsInput({ chat: ' ', decision: ' /openai/v1/decisions ', transcription: '' })
+		).toEqual([{ kind: 'decision', path: '/openai/v1/decisions' }]);
+		expect(pathsInput({ chat: '', decision: '', transcription: '' })).toEqual([]);
 	});
 });
 
@@ -140,15 +159,27 @@ describe('presets and draft', () => {
 	it('applyPreset fills models with the preset chat models, editable afterwards', () => {
 		const { store } = setup();
 		store.applyPreset(openai);
-		expect(store.draft.models).toBe('gpt-4o');
-		store.updateDraft({ models: 'gpt-4o\nmine' });
-		expect(store.draft.models).toBe('gpt-4o\nmine');
+		expect(store.draft.models).toMatchObject([{ id: 'gpt-4o', kind: 'chat' }]);
+		store.addModel();
+		store.updateModel(store.draft.models[1].key, { id: 'mine', kind: 'decision' });
+		expect(store.draft.models).toMatchObject([
+			{ id: 'gpt-4o', kind: 'chat' },
+			{ id: 'mine', kind: 'decision' }
+		]);
+		store.removeModel(store.draft.models[0].key);
+		expect(store.draft.models).toMatchObject([{ id: 'mine', kind: 'decision' }]);
 	});
 
-	it('startEdit loads stored models one per line', () => {
+	it('startEdit loads stored models and path overrides', () => {
 		const { store } = setup();
-		store.startEdit(provider({ models: ['a', 'b'] }));
-		expect(store.draft.models).toBe('a\nb');
+		store.startEdit(
+			provider({
+				models: [{ id: 'a', kind: 'decision' }],
+				paths: [{ kind: 'decision', path: '/d' }]
+			})
+		);
+		expect(store.draft.models).toMatchObject([{ id: 'a', kind: 'decision' }]);
+		expect(store.draft.paths).toEqual({ chat: '', decision: '/d', transcription: '' });
 	});
 
 	it('keeps a typed name when a preset is applied', () => {
@@ -176,7 +207,8 @@ describe('submitDraft', () => {
 			name: 'OpenAI',
 			kind: 'openai_compatible',
 			baseUrl: 'https://api.openai.com/v1',
-			models: ['gpt-4o'],
+			models: [{ id: 'gpt-4o', kind: 'chat' }],
+			paths: [],
 			cacheAffinitySeconds: 600,
 			enabled: true
 		});
@@ -187,13 +219,22 @@ describe('submitDraft', () => {
 
 	it('updates when editing an existing provider', async () => {
 		const { store, calls } = setup();
-		store.startEdit(provider({ id: 'p9', models: ['a', 'b'], maxInFlight: 3 }));
+		store.startEdit(
+			provider({
+				id: 'p9',
+				models: [
+					{ id: 'a', kind: 'chat' },
+					{ id: 'a', kind: 'chat' }
+				],
+				maxInFlight: 3
+			})
+		);
 		store.updateDraft({ enabled: false });
 		await store.submitDraft();
 		expect(calls[0].op).toBe('updateProvider');
 		expect(calls[0].variables).toMatchObject({
 			id: 'p9',
-			input: { enabled: false, models: ['a', 'b'], maxInFlight: 3 }
+			input: { enabled: false, models: [{ id: 'a', kind: 'chat' }], maxInFlight: 3 }
 		});
 	});
 
@@ -207,6 +248,87 @@ describe('submitDraft', () => {
 		await store.submitDraft();
 		expect(store.error).toContain('base URL');
 		expect(store.draft.name).toBe('x');
+	});
+});
+
+describe('canTestModel', () => {
+	it('disables transcription, blank ids and unsaved providers', () => {
+		expect(canTestModel({ id: 'm', kind: 'chat' }, 'p1')).toBe(true);
+		expect(canTestModel({ id: 'm', kind: 'decision' }, 'p1')).toBe(true);
+		expect(canTestModel({ id: 'm', kind: 'transcription' }, 'p1')).toBe(false);
+		expect(canTestModel({ id: ' ', kind: 'chat' }, 'p1')).toBe(false);
+		expect(canTestModel({ id: 'm', kind: 'chat' }, null)).toBe(false);
+	});
+});
+
+describe('testModel', () => {
+	const result = {
+		ok: true,
+		status: 200,
+		statusText: 'OK',
+		latencyMs: 12,
+		url: 'https://x.test/chat/completions',
+		snippet: '{}'
+	};
+	const edit = (override?: (op: string) => Response | undefined) => {
+		const s = setup([], override);
+		s.store.startEdit(
+			provider({
+				id: 'p9',
+				models: [
+					{ id: 'm', kind: 'chat' },
+					{ id: 'm', kind: 'decision' }
+				]
+			})
+		);
+		return { ...s, keys: s.store.draft.models.map((m) => m.key) };
+	};
+
+	it('stores the loading state, then the result, per row', async () => {
+		const { store, calls, keys } = edit(() =>
+			Response.json({ data: { testProviderModel: result } })
+		);
+		const done = store.testModel(keys[1]);
+		expect(store.tests[keys[1]]).toEqual({ loading: true });
+		await done;
+		expect(store.tests[keys[1]]).toEqual({ loading: false, result });
+		expect(store.tests[keys[0]]).toBeUndefined();
+		expect(calls[0]).toEqual({
+			op: 'testProviderModel',
+			variables: { providerId: 'p9', model: 'm', kind: 'decision' }
+		});
+	});
+
+	it('keeps a failed result as data, and a request failure as a row error', async () => {
+		const failed = { ...result, ok: false, status: 401, statusText: 'Unauthorized' };
+		const a = edit(() => Response.json({ data: { testProviderModel: failed } }));
+		await a.store.testModel(a.keys[0]);
+		expect(a.store.tests[a.keys[0]].result?.ok).toBe(false);
+
+		const b = edit(() => Response.json({ errors: [{ message: 'provider has no enabled key' }] }));
+		await b.store.testModel(b.keys[0]);
+		expect(b.store.tests[b.keys[0]]).toEqual({
+			loading: false,
+			error: 'provider has no enabled key'
+		});
+		expect(b.store.error).toBe('');
+	});
+
+	it('clears a row result when that row is edited or removed', async () => {
+		const { store, keys } = edit(() => Response.json({ data: { testProviderModel: result } }));
+		await store.testModel(keys[0]);
+		await store.testModel(keys[1]);
+		store.updateModel(keys[0], { id: 'other' });
+		expect(store.tests[keys[0]]).toBeUndefined();
+		store.removeModel(keys[1]);
+		expect(store.tests[keys[1]]).toBeUndefined();
+	});
+
+	it('does nothing without a saved provider or a model id', async () => {
+		const { store, calls } = setup();
+		store.addModel();
+		await store.testModel(store.draft.models[0].key);
+		expect(calls).toEqual([]);
 	});
 });
 

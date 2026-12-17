@@ -105,7 +105,7 @@ func run() error {
 	return nil
 }
 
-// newGateway also hands the engine to the resolver for liveStatus.
+// newGateway also hands the engine to the resolver for liveStatus and model tests.
 func newGateway(ctx context.Context, client *ent.Client, resolver *graph.Resolver, log *slog.Logger) (http.Handler, *routing.Engine) {
 	engine := routing.New(routing.Deps{
 		Models: resolver.VirtualModels, Providers: resolver.Providers, Settings: resolver.Settings, Log: log,
@@ -116,6 +116,7 @@ func newGateway(ctx context.Context, client *ent.Client, resolver *graph.Resolve
 	}
 	go engine.Watch(ctx)
 	resolver.Live = engine
+	resolver.Tester = engine
 	return gateway.New(gateway.Deps{Keys: resolver.ProxyKeys, Models: resolver.VirtualModels, Chat: engine, Settings: resolver.Settings, Recorder: resolver.Usage, Log: log}), engine
 }
 
@@ -141,7 +142,11 @@ func (d providerDirectory) ProviderInfo(ctx context.Context, ids []string) (map[
 	}
 	out := make(map[string]virtualmodels.ProviderInfo, len(found))
 	for id, p := range found {
-		out[id] = virtualmodels.ProviderInfo{Name: p.Name, Kind: string(p.Kind), Enabled: p.Enabled, Models: p.Models}
+		ids := make([]string, len(p.Models))
+		for i, m := range p.Models {
+			ids[i] = m.ID
+		}
+		out[id] = virtualmodels.ProviderInfo{Name: p.Name, Kind: string(p.Kind), Enabled: p.Enabled, Models: ids}
 	}
 	return out, nil
 }

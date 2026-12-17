@@ -14,6 +14,7 @@ import (
 	"entgo.io/ent/schema/field"
 	"github.com/HarikiRito/ai-proxy/backend/internal/ent/provider"
 	"github.com/HarikiRito/ai-proxy/backend/internal/ent/providerkey"
+	"github.com/HarikiRito/ai-proxy/backend/internal/ent/schema"
 	"github.com/google/uuid"
 )
 
@@ -58,8 +59,14 @@ func (_c *ProviderCreate) SetNillableEnabled(v *bool) *ProviderCreate {
 }
 
 // SetModels sets the "models" field.
-func (_c *ProviderCreate) SetModels(v []string) *ProviderCreate {
+func (_c *ProviderCreate) SetModels(v []schema.ProviderModel) *ProviderCreate {
 	_c.mutation.SetModels(v)
+	return _c
+}
+
+// SetPaths sets the "paths" field.
+func (_c *ProviderCreate) SetPaths(v map[string]string) *ProviderCreate {
+	_c.mutation.SetPaths(v)
 	return _c
 }
 
@@ -309,6 +316,10 @@ func (_c *ProviderCreate) createSpec() (*Provider, *sqlgraph.CreateSpec) {
 		_spec.SetField(provider.FieldModels, field.TypeJSON, value)
 		_node.Models = value
 	}
+	if value, ok := _c.mutation.Paths(); ok {
+		_spec.SetField(provider.FieldPaths, field.TypeJSON, value)
+		_node.Paths = value
+	}
 	if value, ok := _c.mutation.CacheAffinitySeconds(); ok {
 		_spec.SetField(provider.FieldCacheAffinitySeconds, field.TypeInt, value)
 		_node.CacheAffinitySeconds = value
@@ -442,7 +453,7 @@ func (u *ProviderUpsert) UpdateEnabled() *ProviderUpsert {
 }
 
 // SetModels sets the "models" field.
-func (u *ProviderUpsert) SetModels(v []string) *ProviderUpsert {
+func (u *ProviderUpsert) SetModels(v []schema.ProviderModel) *ProviderUpsert {
 	u.Set(provider.FieldModels, v)
 	return u
 }
@@ -456,6 +467,24 @@ func (u *ProviderUpsert) UpdateModels() *ProviderUpsert {
 // ClearModels clears the value of the "models" field.
 func (u *ProviderUpsert) ClearModels() *ProviderUpsert {
 	u.SetNull(provider.FieldModels)
+	return u
+}
+
+// SetPaths sets the "paths" field.
+func (u *ProviderUpsert) SetPaths(v map[string]string) *ProviderUpsert {
+	u.Set(provider.FieldPaths, v)
+	return u
+}
+
+// UpdatePaths sets the "paths" field to the value that was provided on create.
+func (u *ProviderUpsert) UpdatePaths() *ProviderUpsert {
+	u.SetExcluded(provider.FieldPaths)
+	return u
+}
+
+// ClearPaths clears the value of the "paths" field.
+func (u *ProviderUpsert) ClearPaths() *ProviderUpsert {
+	u.SetNull(provider.FieldPaths)
 	return u
 }
 
@@ -621,7 +650,7 @@ func (u *ProviderUpsertOne) UpdateEnabled() *ProviderUpsertOne {
 }
 
 // SetModels sets the "models" field.
-func (u *ProviderUpsertOne) SetModels(v []string) *ProviderUpsertOne {
+func (u *ProviderUpsertOne) SetModels(v []schema.ProviderModel) *ProviderUpsertOne {
 	return u.Update(func(s *ProviderUpsert) {
 		s.SetModels(v)
 	})
@@ -638,6 +667,27 @@ func (u *ProviderUpsertOne) UpdateModels() *ProviderUpsertOne {
 func (u *ProviderUpsertOne) ClearModels() *ProviderUpsertOne {
 	return u.Update(func(s *ProviderUpsert) {
 		s.ClearModels()
+	})
+}
+
+// SetPaths sets the "paths" field.
+func (u *ProviderUpsertOne) SetPaths(v map[string]string) *ProviderUpsertOne {
+	return u.Update(func(s *ProviderUpsert) {
+		s.SetPaths(v)
+	})
+}
+
+// UpdatePaths sets the "paths" field to the value that was provided on create.
+func (u *ProviderUpsertOne) UpdatePaths() *ProviderUpsertOne {
+	return u.Update(func(s *ProviderUpsert) {
+		s.UpdatePaths()
+	})
+}
+
+// ClearPaths clears the value of the "paths" field.
+func (u *ProviderUpsertOne) ClearPaths() *ProviderUpsertOne {
+	return u.Update(func(s *ProviderUpsert) {
+		s.ClearPaths()
 	})
 }
 
@@ -979,7 +1029,7 @@ func (u *ProviderUpsertBulk) UpdateEnabled() *ProviderUpsertBulk {
 }
 
 // SetModels sets the "models" field.
-func (u *ProviderUpsertBulk) SetModels(v []string) *ProviderUpsertBulk {
+func (u *ProviderUpsertBulk) SetModels(v []schema.ProviderModel) *ProviderUpsertBulk {
 	return u.Update(func(s *ProviderUpsert) {
 		s.SetModels(v)
 	})
@@ -996,6 +1046,27 @@ func (u *ProviderUpsertBulk) UpdateModels() *ProviderUpsertBulk {
 func (u *ProviderUpsertBulk) ClearModels() *ProviderUpsertBulk {
 	return u.Update(func(s *ProviderUpsert) {
 		s.ClearModels()
+	})
+}
+
+// SetPaths sets the "paths" field.
+func (u *ProviderUpsertBulk) SetPaths(v map[string]string) *ProviderUpsertBulk {
+	return u.Update(func(s *ProviderUpsert) {
+		s.SetPaths(v)
+	})
+}
+
+// UpdatePaths sets the "paths" field to the value that was provided on create.
+func (u *ProviderUpsertBulk) UpdatePaths() *ProviderUpsertBulk {
+	return u.Update(func(s *ProviderUpsert) {
+		s.UpdatePaths()
+	})
+}
+
+// ClearPaths clears the value of the "paths" field.
+func (u *ProviderUpsertBulk) ClearPaths() *ProviderUpsertBulk {
+	return u.Update(func(s *ProviderUpsert) {
+		s.ClearPaths()
 	})
 }
 

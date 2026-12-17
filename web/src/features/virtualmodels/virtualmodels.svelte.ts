@@ -94,7 +94,7 @@ const OPENAI_PROVIDER_KIND = 'openai_compatible';
 
 const LIST_QUERY = `{ virtualModels { id name kind strategy cacheAffinity createdAt updatedAt
   tiers { priority enabled entries { id providerId providerName model weight dropParams status } } }
-  providers { id name kind models enabled cacheAffinitySeconds } }`;
+  providers { id name kind models { id } enabled cacheAffinitySeconds } }`;
 
 const MUTATIONS = {
 	createVirtualModel:
@@ -254,7 +254,12 @@ export function createVirtualModelsStore(
 		const data = await request(LIST_QUERY);
 		if (data) {
 			models = data.virtualModels as VirtualModel[];
-			providers = data.providers as ProviderOption[];
+			providers = (
+				data.providers as (Omit<ProviderOption, 'models'> & { models: { id: string }[] })[]
+			).map((p) => ({
+				...p,
+				models: p.models.map((m) => m.id).filter((id, i, ids) => ids.indexOf(id) === i)
+			}));
 			error = '';
 		}
 		loading = false;

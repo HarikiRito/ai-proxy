@@ -11,6 +11,7 @@ import (
 	"entgo.io/ent"
 	"entgo.io/ent/dialect/sql"
 	"github.com/HarikiRito/ai-proxy/backend/internal/ent/provider"
+	"github.com/HarikiRito/ai-proxy/backend/internal/ent/schema"
 	"github.com/google/uuid"
 )
 
@@ -28,7 +29,9 @@ type Provider struct {
 	// Enabled holds the value of the "enabled" field.
 	Enabled bool `json:"enabled,omitempty"`
 	// Models holds the value of the "models" field.
-	Models []string `json:"models,omitempty"`
+	Models []schema.ProviderModel `json:"models,omitempty"`
+	// Paths holds the value of the "paths" field.
+	Paths map[string]string `json:"paths,omitempty"`
 	// CacheAffinitySeconds holds the value of the "cache_affinity_seconds" field.
 	CacheAffinitySeconds int `json:"cache_affinity_seconds,omitempty"`
 	// MaxInFlight holds the value of the "max_in_flight" field.
@@ -66,7 +69,7 @@ func (*Provider) scanValues(columns []string) ([]any, error) {
 	values := make([]any, len(columns))
 	for i := range columns {
 		switch columns[i] {
-		case provider.FieldModels:
+		case provider.FieldModels, provider.FieldPaths:
 			values[i] = new([]byte)
 		case provider.FieldEnabled:
 			values[i] = new(sql.NullBool)
@@ -129,6 +132,14 @@ func (_m *Provider) assignValues(columns []string, values []any) error {
 			} else if value != nil && len(*value) > 0 {
 				if err := json.Unmarshal(*value, &_m.Models); err != nil {
 					return fmt.Errorf("unmarshal field models: %w", err)
+				}
+			}
+		case provider.FieldPaths:
+			if value, ok := values[i].(*[]byte); !ok {
+				return fmt.Errorf("unexpected type %T for field paths", values[i])
+			} else if value != nil && len(*value) > 0 {
+				if err := json.Unmarshal(*value, &_m.Paths); err != nil {
+					return fmt.Errorf("unmarshal field paths: %w", err)
 				}
 			}
 		case provider.FieldCacheAffinitySeconds:
@@ -211,6 +222,9 @@ func (_m *Provider) String() string {
 	builder.WriteString(", ")
 	builder.WriteString("models=")
 	builder.WriteString(fmt.Sprintf("%v", _m.Models))
+	builder.WriteString(", ")
+	builder.WriteString("paths=")
+	builder.WriteString(fmt.Sprintf("%v", _m.Paths))
 	builder.WriteString(", ")
 	builder.WriteString("cache_affinity_seconds=")
 	builder.WriteString(fmt.Sprintf("%v", _m.CacheAffinitySeconds))

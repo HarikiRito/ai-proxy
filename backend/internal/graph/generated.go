@@ -78,6 +78,7 @@ type ComplexityRoot struct {
 		RevokeProxyKey             func(childComplexity int, id string) int
 		SetProxyKeyAllowedModels   func(childComplexity int, id string, models []string) int
 		SetVirtualModelTierEnabled func(childComplexity int, id string, priority int, enabled bool) int
+		TestProviderModel          func(childComplexity int, providerID string, model string, kind virtualmodels.Kind) int
 		UpdateProvider             func(childComplexity int, id string, input providers.ProviderInput) int
 		UpdateProviderKey          func(childComplexity int, id string, input providers.KeyInput) int
 		UpdateSettings             func(childComplexity int, input settings.Input) int
@@ -95,6 +96,7 @@ type ComplexityRoot struct {
 		MaxInFlight          func(childComplexity int) int
 		Models               func(childComplexity int) int
 		Name                 func(childComplexity int) int
+		Paths                func(childComplexity int) int
 	}
 
 	ProviderKey struct {
@@ -104,6 +106,25 @@ type ComplexityRoot struct {
 		MaxInFlight func(childComplexity int) int
 		Name        func(childComplexity int) int
 		Weight      func(childComplexity int) int
+	}
+
+	ProviderModel struct {
+		ID   func(childComplexity int) int
+		Kind func(childComplexity int) int
+	}
+
+	ProviderPath struct {
+		Kind func(childComplexity int) int
+		Path func(childComplexity int) int
+	}
+
+	ProviderTestResult struct {
+		LatencyMs  func(childComplexity int) int
+		OK         func(childComplexity int) int
+		Snippet    func(childComplexity int) int
+		Status     func(childComplexity int) int
+		StatusText func(childComplexity int) int
+		URL        func(childComplexity int) int
 	}
 
 	ProxyKey struct {
@@ -215,6 +236,7 @@ type MutationResolver interface {
 	AddProviderKey(ctx context.Context, providerID string, input providers.KeyInput) (*providers.Key, error)
 	UpdateProviderKey(ctx context.Context, id string, input providers.KeyInput) (*providers.Key, error)
 	DeleteProviderKey(ctx context.Context, id string) (bool, error)
+	TestProviderModel(ctx context.Context, providerID string, model string, kind virtualmodels.Kind) (*routing.TestResult, error)
 	CreateProxyKey(ctx context.Context, input proxykeys.CreateInput) (*model.CreatedProxyKey, error)
 	SetProxyKeyAllowedModels(ctx context.Context, id string, models []string) (*proxykeys.Key, error)
 	RevokeProxyKey(ctx context.Context, id string) (*proxykeys.Key, error)
@@ -451,6 +473,17 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 		}
 
 		return e.ComplexityRoot.Mutation.SetVirtualModelTierEnabled(childComplexity, args["id"].(string), args["priority"].(int), args["enabled"].(bool)), true
+	case "Mutation.testProviderModel":
+		if e.ComplexityRoot.Mutation.TestProviderModel == nil {
+			break
+		}
+
+		args, err := ec.field_Mutation_testProviderModel_args(ctx, rawArgs)
+		if err != nil {
+			return 0, false
+		}
+
+		return e.ComplexityRoot.Mutation.TestProviderModel(childComplexity, args["providerId"].(string), args["model"].(string), args["kind"].(virtualmodels.Kind)), true
 	case "Mutation.updateProvider":
 		if e.ComplexityRoot.Mutation.UpdateProvider == nil {
 			break
@@ -556,6 +589,12 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 		}
 
 		return e.ComplexityRoot.Provider.Name(childComplexity), true
+	case "Provider.paths":
+		if e.ComplexityRoot.Provider.Paths == nil {
+			break
+		}
+
+		return e.ComplexityRoot.Provider.Paths(childComplexity), true
 
 	case "ProviderKey.enabled":
 		if e.ComplexityRoot.ProviderKey.Enabled == nil {
@@ -593,6 +632,69 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 		}
 
 		return e.ComplexityRoot.ProviderKey.Weight(childComplexity), true
+
+	case "ProviderModel.id":
+		if e.ComplexityRoot.ProviderModel.ID == nil {
+			break
+		}
+
+		return e.ComplexityRoot.ProviderModel.ID(childComplexity), true
+	case "ProviderModel.kind":
+		if e.ComplexityRoot.ProviderModel.Kind == nil {
+			break
+		}
+
+		return e.ComplexityRoot.ProviderModel.Kind(childComplexity), true
+
+	case "ProviderPath.kind":
+		if e.ComplexityRoot.ProviderPath.Kind == nil {
+			break
+		}
+
+		return e.ComplexityRoot.ProviderPath.Kind(childComplexity), true
+	case "ProviderPath.path":
+		if e.ComplexityRoot.ProviderPath.Path == nil {
+			break
+		}
+
+		return e.ComplexityRoot.ProviderPath.Path(childComplexity), true
+
+	case "ProviderTestResult.latencyMs":
+		if e.ComplexityRoot.ProviderTestResult.LatencyMs == nil {
+			break
+		}
+
+		return e.ComplexityRoot.ProviderTestResult.LatencyMs(childComplexity), true
+	case "ProviderTestResult.ok":
+		if e.ComplexityRoot.ProviderTestResult.OK == nil {
+			break
+		}
+
+		return e.ComplexityRoot.ProviderTestResult.OK(childComplexity), true
+	case "ProviderTestResult.snippet":
+		if e.ComplexityRoot.ProviderTestResult.Snippet == nil {
+			break
+		}
+
+		return e.ComplexityRoot.ProviderTestResult.Snippet(childComplexity), true
+	case "ProviderTestResult.status":
+		if e.ComplexityRoot.ProviderTestResult.Status == nil {
+			break
+		}
+
+		return e.ComplexityRoot.ProviderTestResult.Status(childComplexity), true
+	case "ProviderTestResult.statusText":
+		if e.ComplexityRoot.ProviderTestResult.StatusText == nil {
+			break
+		}
+
+		return e.ComplexityRoot.ProviderTestResult.StatusText(childComplexity), true
+	case "ProviderTestResult.url":
+		if e.ComplexityRoot.ProviderTestResult.URL == nil {
+			break
+		}
+
+		return e.ComplexityRoot.ProviderTestResult.URL(childComplexity), true
 
 	case "ProxyKey.allowedModels":
 		if e.ComplexityRoot.ProxyKey.AllowedModels == nil {
@@ -1031,6 +1133,8 @@ func (e *executableSchema) Exec(ctx context.Context) graphql.ResponseHandler {
 			graphql.NewInputUnmarshaler("EntryInput", ec.unmarshalInputEntryInput),
 			graphql.NewInputUnmarshaler("ProviderInput", ec.unmarshalInputProviderInput),
 			graphql.NewInputUnmarshaler("ProviderKeyInput", ec.unmarshalInputProviderKeyInput),
+			graphql.NewInputUnmarshaler("ProviderModelInput", ec.unmarshalInputProviderModelInput),
+			graphql.NewInputUnmarshaler("ProviderPathInput", ec.unmarshalInputProviderPathInput),
 			graphql.NewInputUnmarshaler("SettingsInput", ec.unmarshalInputSettingsInput),
 			graphql.NewInputUnmarshaler("TierInput", ec.unmarshalInputTierInput),
 			graphql.NewInputUnmarshaler("UpdateVirtualModelInput", ec.unmarshalInputUpdateVirtualModelInput),
@@ -1197,6 +1301,8 @@ func (ec *executionContext) childFields_Provider(ctx context.Context, field grap
 		return ec.fieldContext_Provider_enabled(ctx, field)
 	case "models":
 		return ec.fieldContext_Provider_models(ctx, field)
+	case "paths":
+		return ec.fieldContext_Provider_paths(ctx, field)
 	case "cacheAffinitySeconds":
 		return ec.fieldContext_Provider_cacheAffinitySeconds(ctx, field)
 	case "maxInFlight":
@@ -1225,6 +1331,44 @@ func (ec *executionContext) childFields_ProviderKey(ctx context.Context, field g
 		return ec.fieldContext_ProviderKey_maskedKey(ctx, field)
 	}
 	return nil, fmt.Errorf("no field named %q was found under type ProviderKey", field.Name)
+}
+
+func (ec *executionContext) childFields_ProviderModel(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+	switch field.Name {
+	case "id":
+		return ec.fieldContext_ProviderModel_id(ctx, field)
+	case "kind":
+		return ec.fieldContext_ProviderModel_kind(ctx, field)
+	}
+	return nil, fmt.Errorf("no field named %q was found under type ProviderModel", field.Name)
+}
+
+func (ec *executionContext) childFields_ProviderPath(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+	switch field.Name {
+	case "kind":
+		return ec.fieldContext_ProviderPath_kind(ctx, field)
+	case "path":
+		return ec.fieldContext_ProviderPath_path(ctx, field)
+	}
+	return nil, fmt.Errorf("no field named %q was found under type ProviderPath", field.Name)
+}
+
+func (ec *executionContext) childFields_ProviderTestResult(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+	switch field.Name {
+	case "ok":
+		return ec.fieldContext_ProviderTestResult_ok(ctx, field)
+	case "status":
+		return ec.fieldContext_ProviderTestResult_status(ctx, field)
+	case "statusText":
+		return ec.fieldContext_ProviderTestResult_statusText(ctx, field)
+	case "latencyMs":
+		return ec.fieldContext_ProviderTestResult_latencyMs(ctx, field)
+	case "url":
+		return ec.fieldContext_ProviderTestResult_url(ctx, field)
+	case "snippet":
+		return ec.fieldContext_ProviderTestResult_snippet(ctx, field)
+	}
+	return nil, fmt.Errorf("no field named %q was found under type ProviderTestResult", field.Name)
 }
 
 func (ec *executionContext) childFields_ProxyKey(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
@@ -1682,6 +1826,36 @@ func (ec *executionContext) field_Mutation_setVirtualModelTierEnabled_args(ctx c
 		return nil, err
 	}
 	args["enabled"] = arg2
+	return args, nil
+}
+
+func (ec *executionContext) field_Mutation_testProviderModel_args(ctx context.Context, rawArgs map[string]any) (map[string]any, error) {
+	var err error
+	args := map[string]any{}
+	arg0, err := graphql.ProcessArgField(ctx, rawArgs, "providerId",
+		func(ctx context.Context, v any) (string, error) {
+			return ec.unmarshalNID2string(ctx, v)
+		})
+	if err != nil {
+		return nil, err
+	}
+	args["providerId"] = arg0
+	arg1, err := graphql.ProcessArgField(ctx, rawArgs, "model",
+		func(ctx context.Context, v any) (string, error) {
+			return ec.unmarshalNString2string(ctx, v)
+		})
+	if err != nil {
+		return nil, err
+	}
+	args["model"] = arg1
+	arg2, err := graphql.ProcessArgField(ctx, rawArgs, "kind",
+		func(ctx context.Context, v any) (virtualmodels.Kind, error) {
+			return ec.unmarshalNVirtualModelKind2githubᚗcomᚋHarikiRitoᚋaiᚑproxyᚋbackendᚋinternalᚋmodulesᚋvirtualmodelsᚐKind(ctx, v)
+		})
+	if err != nil {
+		return nil, err
+	}
+	args["kind"] = arg2
 	return args, nil
 }
 
@@ -2500,6 +2674,50 @@ func (ec *executionContext) fieldContext_Mutation_deleteProviderKey(ctx context.
 	return fc, nil
 }
 
+func (ec *executionContext) _Mutation_testProviderModel(ctx context.Context, field graphql.CollectedField) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_Mutation_testProviderModel(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			fc := graphql.GetFieldContext(ctx)
+			return ec.Resolvers.Mutation().TestProviderModel(ctx, fc.Args["providerId"].(string), fc.Args["model"].(string), fc.Args["kind"].(virtualmodels.Kind))
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v *routing.TestResult) graphql.Marshaler {
+			return ec.marshalNProviderTestResult2ᚖgithubᚗcomᚋHarikiRitoᚋaiᚑproxyᚋbackendᚋinternalᚋmodulesᚋroutingᚐTestResult(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_Mutation_testProviderModel(ctx context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "Mutation",
+		Field:      field,
+		IsMethod:   true,
+		IsResolver: true,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.childFields_ProviderTestResult(ctx, field)
+		},
+	}
+	defer func() {
+		if r := recover(); r != nil {
+			err = ec.Recover(ctx, r)
+			ec.Error(ctx, err)
+		}
+	}()
+	ctx = graphql.WithFieldContext(ctx, fc)
+	if fc.Args, err = ec.field_Mutation_testProviderModel_args(ctx, field.ArgumentMap(ec.Variables)); err != nil {
+		ec.Error(ctx, err)
+		return fc, err
+	}
+	return fc, nil
+}
+
 func (ec *executionContext) _Mutation_createProxyKey(ctx context.Context, field graphql.CollectedField) (ret graphql.Marshaler) {
 	return graphql.ResolveField(
 		ctx,
@@ -2979,15 +3197,56 @@ func (ec *executionContext) _Provider_models(ctx context.Context, field graphql.
 			return obj.Models, nil
 		},
 		nil,
-		func(ctx context.Context, selections ast.SelectionSet, v []string) graphql.Marshaler {
-			return ec.marshalNString2ᚕstringᚄ(ctx, selections, v)
+		func(ctx context.Context, selections ast.SelectionSet, v []providers.Model) graphql.Marshaler {
+			return ec.marshalNProviderModel2ᚕgithubᚗcomᚋHarikiRitoᚋaiᚑproxyᚋbackendᚋinternalᚋmodulesᚋprovidersᚐModelᚄ(ctx, selections, v)
 		},
 		true,
 		true,
 	)
 }
 func (ec *executionContext) fieldContext_Provider_models(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
-	return graphql.NewScalarFieldContext("Provider", field, false, false, "String")
+	fc = &graphql.FieldContext{
+		Object:     "Provider",
+		Field:      field,
+		IsMethod:   false,
+		IsResolver: false,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.childFields_ProviderModel(ctx, field)
+		},
+	}
+	return fc, nil
+}
+
+func (ec *executionContext) _Provider_paths(ctx context.Context, field graphql.CollectedField, obj *providers.Provider) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_Provider_paths(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.Paths, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v []providers.Path) graphql.Marshaler {
+			return ec.marshalNProviderPath2ᚕgithubᚗcomᚋHarikiRitoᚋaiᚑproxyᚋbackendᚋinternalᚋmodulesᚋprovidersᚐPathᚄ(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_Provider_paths(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "Provider",
+		Field:      field,
+		IsMethod:   false,
+		IsResolver: false,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.childFields_ProviderPath(ctx, field)
+		},
+	}
+	return fc, nil
 }
 
 func (ec *executionContext) _Provider_cacheAffinitySeconds(ctx context.Context, field graphql.CollectedField, obj *providers.Provider) (ret graphql.Marshaler) {
@@ -3227,6 +3486,236 @@ func (ec *executionContext) _ProviderKey_maskedKey(ctx context.Context, field gr
 }
 func (ec *executionContext) fieldContext_ProviderKey_maskedKey(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
 	return graphql.NewScalarFieldContext("ProviderKey", field, false, false, "String")
+}
+
+func (ec *executionContext) _ProviderModel_id(ctx context.Context, field graphql.CollectedField, obj *providers.Model) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_ProviderModel_id(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.ID, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v string) graphql.Marshaler {
+			return ec.marshalNString2string(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_ProviderModel_id(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	return graphql.NewScalarFieldContext("ProviderModel", field, false, false, "String")
+}
+
+func (ec *executionContext) _ProviderModel_kind(ctx context.Context, field graphql.CollectedField, obj *providers.Model) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_ProviderModel_kind(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.Kind, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v virtualmodels.Kind) graphql.Marshaler {
+			return ec.marshalNVirtualModelKind2githubᚗcomᚋHarikiRitoᚋaiᚑproxyᚋbackendᚋinternalᚋmodulesᚋvirtualmodelsᚐKind(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_ProviderModel_kind(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	return graphql.NewScalarFieldContext("ProviderModel", field, false, false, "VirtualModelKind")
+}
+
+func (ec *executionContext) _ProviderPath_kind(ctx context.Context, field graphql.CollectedField, obj *providers.Path) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_ProviderPath_kind(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.Kind, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v virtualmodels.Kind) graphql.Marshaler {
+			return ec.marshalNVirtualModelKind2githubᚗcomᚋHarikiRitoᚋaiᚑproxyᚋbackendᚋinternalᚋmodulesᚋvirtualmodelsᚐKind(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_ProviderPath_kind(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	return graphql.NewScalarFieldContext("ProviderPath", field, false, false, "VirtualModelKind")
+}
+
+func (ec *executionContext) _ProviderPath_path(ctx context.Context, field graphql.CollectedField, obj *providers.Path) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_ProviderPath_path(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.Path, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v string) graphql.Marshaler {
+			return ec.marshalNString2string(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_ProviderPath_path(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	return graphql.NewScalarFieldContext("ProviderPath", field, false, false, "String")
+}
+
+func (ec *executionContext) _ProviderTestResult_ok(ctx context.Context, field graphql.CollectedField, obj *routing.TestResult) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_ProviderTestResult_ok(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.OK, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v bool) graphql.Marshaler {
+			return ec.marshalNBoolean2bool(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_ProviderTestResult_ok(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	return graphql.NewScalarFieldContext("ProviderTestResult", field, false, false, "Boolean")
+}
+
+func (ec *executionContext) _ProviderTestResult_status(ctx context.Context, field graphql.CollectedField, obj *routing.TestResult) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_ProviderTestResult_status(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.Status, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v int) graphql.Marshaler {
+			return ec.marshalNInt2int(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_ProviderTestResult_status(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	return graphql.NewScalarFieldContext("ProviderTestResult", field, false, false, "Int")
+}
+
+func (ec *executionContext) _ProviderTestResult_statusText(ctx context.Context, field graphql.CollectedField, obj *routing.TestResult) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_ProviderTestResult_statusText(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.StatusText, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v string) graphql.Marshaler {
+			return ec.marshalNString2string(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_ProviderTestResult_statusText(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	return graphql.NewScalarFieldContext("ProviderTestResult", field, false, false, "String")
+}
+
+func (ec *executionContext) _ProviderTestResult_latencyMs(ctx context.Context, field graphql.CollectedField, obj *routing.TestResult) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_ProviderTestResult_latencyMs(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.LatencyMs, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v int) graphql.Marshaler {
+			return ec.marshalNInt2int(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_ProviderTestResult_latencyMs(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	return graphql.NewScalarFieldContext("ProviderTestResult", field, false, false, "Int")
+}
+
+func (ec *executionContext) _ProviderTestResult_url(ctx context.Context, field graphql.CollectedField, obj *routing.TestResult) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_ProviderTestResult_url(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.URL, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v string) graphql.Marshaler {
+			return ec.marshalNString2string(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_ProviderTestResult_url(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	return graphql.NewScalarFieldContext("ProviderTestResult", field, false, false, "String")
+}
+
+func (ec *executionContext) _ProviderTestResult_snippet(ctx context.Context, field graphql.CollectedField, obj *routing.TestResult) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_ProviderTestResult_snippet(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.Snippet, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v string) graphql.Marshaler {
+			return ec.marshalNString2string(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_ProviderTestResult_snippet(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	return graphql.NewScalarFieldContext("ProviderTestResult", field, false, false, "String")
 }
 
 func (ec *executionContext) _ProxyKey_id(ctx context.Context, field graphql.CollectedField, obj *proxykeys.Key) (ret graphql.Marshaler) {
@@ -6248,7 +6737,7 @@ func (ec *executionContext) unmarshalInputProviderInput(ctx context.Context, obj
 		asMap[k] = v
 	}
 
-	fieldsInOrder := [...]string{"name", "kind", "baseUrl", "enabled", "models", "cacheAffinitySeconds", "maxInFlight"}
+	fieldsInOrder := [...]string{"name", "kind", "baseUrl", "enabled", "models", "paths", "cacheAffinitySeconds", "maxInFlight"}
 	for _, k := range fieldsInOrder {
 		v, ok := asMap[k]
 		if !ok {
@@ -6285,11 +6774,18 @@ func (ec *executionContext) unmarshalInputProviderInput(ctx context.Context, obj
 			it.Enabled = data
 		case "models":
 			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("models"))
-			data, err := ec.unmarshalOString2ᚕstringᚄ(ctx, v)
+			data, err := ec.unmarshalOProviderModelInput2ᚕgithubᚗcomᚋHarikiRitoᚋaiᚑproxyᚋbackendᚋinternalᚋmodulesᚋprovidersᚐModelᚄ(ctx, v)
 			if err != nil {
 				return it, err
 			}
 			it.Models = data
+		case "paths":
+			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("paths"))
+			data, err := ec.unmarshalOProviderPathInput2ᚕgithubᚗcomᚋHarikiRitoᚋaiᚑproxyᚋbackendᚋinternalᚋmodulesᚋprovidersᚐPathᚄ(ctx, v)
+			if err != nil {
+				return it, err
+			}
+			it.Paths = data
 		case "cacheAffinitySeconds":
 			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("cacheAffinitySeconds"))
 			data, err := ec.unmarshalOInt2ᚖint(ctx, v)
@@ -6388,6 +6884,104 @@ func (ec *executionContext) unmarshalInputProviderKeyInput(ctx context.Context, 
 func UnmarshalProviderKeyInput(ctx context.Context, raw any) (providers.KeyInput, error) {
 	var out providers.KeyInput
 	err := graphql.UnmarshalNamedInputFromContext(ctx, "ProviderKeyInput", raw, &out)
+	return out, err
+}
+
+func (ec *executionContext) unmarshalInputProviderModelInput(ctx context.Context, obj any) (providers.Model, error) {
+	var it providers.Model
+	if obj == nil {
+		return it, nil
+	}
+
+	asMap := map[string]any{}
+	for k, v := range obj.(map[string]any) {
+		asMap[k] = v
+	}
+
+	fieldsInOrder := [...]string{"id", "kind"}
+	for _, k := range fieldsInOrder {
+		v, ok := asMap[k]
+		if !ok {
+			continue
+		}
+		switch k {
+		case "id":
+			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("id"))
+			data, err := ec.unmarshalNString2string(ctx, v)
+			if err != nil {
+				return it, err
+			}
+			it.ID = data
+		case "kind":
+			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("kind"))
+			data, err := ec.unmarshalNVirtualModelKind2githubᚗcomᚋHarikiRitoᚋaiᚑproxyᚋbackendᚋinternalᚋmodulesᚋvirtualmodelsᚐKind(ctx, v)
+			if err != nil {
+				return it, err
+			}
+			it.Kind = data
+		}
+	}
+	return it, nil
+}
+
+// UnmarshalProviderModelInput unmarshals raw into the ProviderModelInput input type, using the
+// unmarshaler bound to ctx's request. Call it from a resolver to decode an input
+// object that was not passed as a field argument.
+//
+// ctx must come from a gqlgen request; outside one there is no unmarshaler to use
+// and the returned error says so.
+func UnmarshalProviderModelInput(ctx context.Context, raw any) (providers.Model, error) {
+	var out providers.Model
+	err := graphql.UnmarshalNamedInputFromContext(ctx, "ProviderModelInput", raw, &out)
+	return out, err
+}
+
+func (ec *executionContext) unmarshalInputProviderPathInput(ctx context.Context, obj any) (providers.Path, error) {
+	var it providers.Path
+	if obj == nil {
+		return it, nil
+	}
+
+	asMap := map[string]any{}
+	for k, v := range obj.(map[string]any) {
+		asMap[k] = v
+	}
+
+	fieldsInOrder := [...]string{"kind", "path"}
+	for _, k := range fieldsInOrder {
+		v, ok := asMap[k]
+		if !ok {
+			continue
+		}
+		switch k {
+		case "kind":
+			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("kind"))
+			data, err := ec.unmarshalNVirtualModelKind2githubᚗcomᚋHarikiRitoᚋaiᚑproxyᚋbackendᚋinternalᚋmodulesᚋvirtualmodelsᚐKind(ctx, v)
+			if err != nil {
+				return it, err
+			}
+			it.Kind = data
+		case "path":
+			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("path"))
+			data, err := ec.unmarshalNString2string(ctx, v)
+			if err != nil {
+				return it, err
+			}
+			it.Path = data
+		}
+	}
+	return it, nil
+}
+
+// UnmarshalProviderPathInput unmarshals raw into the ProviderPathInput input type, using the
+// unmarshaler bound to ctx's request. Call it from a resolver to decode an input
+// object that was not passed as a field argument.
+//
+// ctx must come from a gqlgen request; outside one there is no unmarshaler to use
+// and the returned error says so.
+func UnmarshalProviderPathInput(ctx context.Context, raw any) (providers.Path, error) {
+	var out providers.Path
+	err := graphql.UnmarshalNamedInputFromContext(ctx, "ProviderPathInput", raw, &out)
 	return out, err
 }
 
@@ -6856,6 +7450,13 @@ func (ec *executionContext) _Mutation(ctx context.Context, sel ast.SelectionSet)
 			if out.Values[i] == graphql.Null {
 				out.Invalids++
 			}
+		case "testProviderModel":
+			out.Values[i] = ec.OperationContext.RootResolverMiddleware(innerCtx, func(ctx context.Context) (res graphql.Marshaler) {
+				return ec._Mutation_testProviderModel(ctx, field)
+			})
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
 		case "createProxyKey":
 			out.Values[i] = ec.OperationContext.RootResolverMiddleware(innerCtx, func(ctx context.Context) (res graphql.Marshaler) {
 				return ec._Mutation_createProxyKey(ctx, field)
@@ -6970,6 +7571,11 @@ func (ec *executionContext) _Provider(ctx context.Context, sel ast.SelectionSet,
 			if out.Values[i] == graphql.Null {
 				out.Invalids++
 			}
+		case "paths":
+			out.Values[i] = ec._Provider_paths(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
 		case "cacheAffinitySeconds":
 			out.Values[i] = ec._Provider_cacheAffinitySeconds(ctx, field, obj)
 			if out.Values[i] == graphql.Null {
@@ -7045,6 +7651,140 @@ func (ec *executionContext) _ProviderKey(ctx context.Context, sel ast.SelectionS
 			}
 		case "maskedKey":
 			out.Values[i] = ec._ProviderKey_maskedKey(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		default:
+			panic("unknown field " + strconv.Quote(field.Name))
+		}
+	}
+	out.Dispatch(ctx)
+	if out.Invalids > 0 {
+		return graphql.Null
+	}
+
+	if n := len(deferred.Defers); n > 0 {
+		atomic.AddInt32(&ec.Deferred, int32(min(n, math.MaxInt32)))
+		ec.ProcessDeferredGroup(deferred)
+	}
+
+	return out
+}
+
+var providerModelImplementors = []string{"ProviderModel"}
+
+func (ec *executionContext) _ProviderModel(ctx context.Context, sel ast.SelectionSet, obj *providers.Model) graphql.Marshaler {
+	fields := graphql.CollectFields(ec.OperationContext, sel, providerModelImplementors)
+
+	out := graphql.NewFieldSet(fields)
+	deferred := graphql.NewDeferredGroup(ctx)
+	for i, field := range fields {
+		switch field.Name {
+		case "__typename":
+			out.Values[i] = graphql.MarshalString("ProviderModel")
+		case "id":
+			out.Values[i] = ec._ProviderModel_id(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "kind":
+			out.Values[i] = ec._ProviderModel_kind(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		default:
+			panic("unknown field " + strconv.Quote(field.Name))
+		}
+	}
+	out.Dispatch(ctx)
+	if out.Invalids > 0 {
+		return graphql.Null
+	}
+
+	if n := len(deferred.Defers); n > 0 {
+		atomic.AddInt32(&ec.Deferred, int32(min(n, math.MaxInt32)))
+		ec.ProcessDeferredGroup(deferred)
+	}
+
+	return out
+}
+
+var providerPathImplementors = []string{"ProviderPath"}
+
+func (ec *executionContext) _ProviderPath(ctx context.Context, sel ast.SelectionSet, obj *providers.Path) graphql.Marshaler {
+	fields := graphql.CollectFields(ec.OperationContext, sel, providerPathImplementors)
+
+	out := graphql.NewFieldSet(fields)
+	deferred := graphql.NewDeferredGroup(ctx)
+	for i, field := range fields {
+		switch field.Name {
+		case "__typename":
+			out.Values[i] = graphql.MarshalString("ProviderPath")
+		case "kind":
+			out.Values[i] = ec._ProviderPath_kind(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "path":
+			out.Values[i] = ec._ProviderPath_path(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		default:
+			panic("unknown field " + strconv.Quote(field.Name))
+		}
+	}
+	out.Dispatch(ctx)
+	if out.Invalids > 0 {
+		return graphql.Null
+	}
+
+	if n := len(deferred.Defers); n > 0 {
+		atomic.AddInt32(&ec.Deferred, int32(min(n, math.MaxInt32)))
+		ec.ProcessDeferredGroup(deferred)
+	}
+
+	return out
+}
+
+var providerTestResultImplementors = []string{"ProviderTestResult"}
+
+func (ec *executionContext) _ProviderTestResult(ctx context.Context, sel ast.SelectionSet, obj *routing.TestResult) graphql.Marshaler {
+	fields := graphql.CollectFields(ec.OperationContext, sel, providerTestResultImplementors)
+
+	out := graphql.NewFieldSet(fields)
+	deferred := graphql.NewDeferredGroup(ctx)
+	for i, field := range fields {
+		switch field.Name {
+		case "__typename":
+			out.Values[i] = graphql.MarshalString("ProviderTestResult")
+		case "ok":
+			out.Values[i] = ec._ProviderTestResult_ok(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "status":
+			out.Values[i] = ec._ProviderTestResult_status(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "statusText":
+			out.Values[i] = ec._ProviderTestResult_statusText(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "latencyMs":
+			out.Values[i] = ec._ProviderTestResult_latencyMs(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "url":
+			out.Values[i] = ec._ProviderTestResult_url(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "snippet":
+			out.Values[i] = ec._ProviderTestResult_snippet(ctx, field, obj)
 			if out.Values[i] == graphql.Null {
 				out.Invalids++
 			}
@@ -8291,6 +9031,64 @@ func (ec *executionContext) marshalNProviderKind2githubᚗcomᚋHarikiRitoᚋai�
 	return res
 }
 
+func (ec *executionContext) marshalNProviderModel2githubᚗcomᚋHarikiRitoᚋaiᚑproxyᚋbackendᚋinternalᚋmodulesᚋprovidersᚐModel(ctx context.Context, sel ast.SelectionSet, v providers.Model) graphql.Marshaler {
+	return ec._ProviderModel(ctx, sel, &v)
+}
+
+func (ec *executionContext) marshalNProviderModel2ᚕgithubᚗcomᚋHarikiRitoᚋaiᚑproxyᚋbackendᚋinternalᚋmodulesᚋprovidersᚐModelᚄ(ctx context.Context, sel ast.SelectionSet, v []providers.Model) graphql.Marshaler {
+	ret := graphql.MarshalSliceConcurrently(ctx, len(v), 0, false, func(ctx context.Context, i int) graphql.Marshaler {
+		fc := graphql.GetFieldContext(ctx)
+		fc.Result = &v[i]
+		return ec.marshalNProviderModel2githubᚗcomᚋHarikiRitoᚋaiᚑproxyᚋbackendᚋinternalᚋmodulesᚋprovidersᚐModel(ctx, sel, v[i])
+	})
+
+	for _, e := range ret {
+		if e == graphql.Null {
+			return graphql.Null
+		}
+	}
+
+	return ret
+}
+
+func (ec *executionContext) unmarshalNProviderModelInput2githubᚗcomᚋHarikiRitoᚋaiᚑproxyᚋbackendᚋinternalᚋmodulesᚋprovidersᚐModel(ctx context.Context, v any) (providers.Model, error) {
+	res, err := ec.unmarshalInputProviderModelInput(ctx, v)
+	return res, graphql.ErrorOnPath(ctx, err)
+}
+
+func (ec *executionContext) marshalNProviderPath2githubᚗcomᚋHarikiRitoᚋaiᚑproxyᚋbackendᚋinternalᚋmodulesᚋprovidersᚐPath(ctx context.Context, sel ast.SelectionSet, v providers.Path) graphql.Marshaler {
+	return ec._ProviderPath(ctx, sel, &v)
+}
+
+func (ec *executionContext) marshalNProviderPath2ᚕgithubᚗcomᚋHarikiRitoᚋaiᚑproxyᚋbackendᚋinternalᚋmodulesᚋprovidersᚐPathᚄ(ctx context.Context, sel ast.SelectionSet, v []providers.Path) graphql.Marshaler {
+	ret := graphql.MarshalSliceConcurrently(ctx, len(v), 0, false, func(ctx context.Context, i int) graphql.Marshaler {
+		fc := graphql.GetFieldContext(ctx)
+		fc.Result = &v[i]
+		return ec.marshalNProviderPath2githubᚗcomᚋHarikiRitoᚋaiᚑproxyᚋbackendᚋinternalᚋmodulesᚋprovidersᚐPath(ctx, sel, v[i])
+	})
+
+	for _, e := range ret {
+		if e == graphql.Null {
+			return graphql.Null
+		}
+	}
+
+	return ret
+}
+
+func (ec *executionContext) unmarshalNProviderPathInput2githubᚗcomᚋHarikiRitoᚋaiᚑproxyᚋbackendᚋinternalᚋmodulesᚋprovidersᚐPath(ctx context.Context, v any) (providers.Path, error) {
+	res, err := ec.unmarshalInputProviderPathInput(ctx, v)
+	return res, graphql.ErrorOnPath(ctx, err)
+}
+
+func (ec *executionContext) marshalNProviderTestResult2ᚖgithubᚗcomᚋHarikiRitoᚋaiᚑproxyᚋbackendᚋinternalᚋmodulesᚋroutingᚐTestResult(ctx context.Context, sel ast.SelectionSet, v *routing.TestResult) graphql.Marshaler {
+	if v == nil {
+		graphql.AddInvalidNullError(ctx, "ProviderTestResult!")
+		return graphql.Null
+	}
+	return ec._ProviderTestResult(ctx, sel, v)
+}
+
 func (ec *executionContext) marshalNProxyKey2ᚕᚖgithubᚗcomᚋHarikiRitoᚋaiᚑproxyᚋbackendᚋinternalᚋmodulesᚋproxykeysᚐKeyᚄ(ctx context.Context, sel ast.SelectionSet, v []*proxykeys.Key) graphql.Marshaler {
 	ret := graphql.MarshalSliceConcurrently(ctx, len(v), 0, false, func(ctx context.Context, i int) graphql.Marshaler {
 		fc := graphql.GetFieldContext(ctx)
@@ -8803,6 +9601,40 @@ func (ec *executionContext) marshalOProviderKind2ᚖgithubᚗcomᚋHarikiRitoᚋ
 	_ = ctx
 	res := graphql.MarshalString(string(*v))
 	return res
+}
+
+func (ec *executionContext) unmarshalOProviderModelInput2ᚕgithubᚗcomᚋHarikiRitoᚋaiᚑproxyᚋbackendᚋinternalᚋmodulesᚋprovidersᚐModelᚄ(ctx context.Context, v any) ([]providers.Model, error) {
+	if v == nil {
+		return nil, nil
+	}
+	vSlice := graphql.CoerceList(v)
+	var err error
+	res := make([]providers.Model, len(vSlice))
+	for i := range vSlice {
+		ctx := graphql.WithPathContext(ctx, graphql.NewPathWithIndex(i))
+		res[i], err = ec.unmarshalNProviderModelInput2githubᚗcomᚋHarikiRitoᚋaiᚑproxyᚋbackendᚋinternalᚋmodulesᚋprovidersᚐModel(ctx, vSlice[i])
+		if err != nil {
+			return nil, err
+		}
+	}
+	return res, nil
+}
+
+func (ec *executionContext) unmarshalOProviderPathInput2ᚕgithubᚗcomᚋHarikiRitoᚋaiᚑproxyᚋbackendᚋinternalᚋmodulesᚋprovidersᚐPathᚄ(ctx context.Context, v any) ([]providers.Path, error) {
+	if v == nil {
+		return nil, nil
+	}
+	vSlice := graphql.CoerceList(v)
+	var err error
+	res := make([]providers.Path, len(vSlice))
+	for i := range vSlice {
+		ctx := graphql.WithPathContext(ctx, graphql.NewPathWithIndex(i))
+		res[i], err = ec.unmarshalNProviderPathInput2githubᚗcomᚋHarikiRitoᚋaiᚑproxyᚋbackendᚋinternalᚋmodulesᚋprovidersᚐPath(ctx, vSlice[i])
+		if err != nil {
+			return nil, err
+		}
+	}
+	return res, nil
 }
 
 func (ec *executionContext) unmarshalOString2ᚕstringᚄ(ctx context.Context, v any) ([]string, error) {

@@ -16,6 +16,7 @@ import (
 	"github.com/HarikiRito/ai-proxy/backend/internal/ent/provider"
 	"github.com/HarikiRito/ai-proxy/backend/internal/ent/providerkey"
 	"github.com/HarikiRito/ai-proxy/backend/internal/ent/proxykey"
+	"github.com/HarikiRito/ai-proxy/backend/internal/ent/schema"
 	"github.com/HarikiRito/ai-proxy/backend/internal/ent/setting"
 	"github.com/HarikiRito/ai-proxy/backend/internal/ent/usagerecord"
 	"github.com/HarikiRito/ai-proxy/backend/internal/ent/virtualmodel"
@@ -648,8 +649,9 @@ type ProviderMutation struct {
 	kind                      *provider.Kind
 	base_url                  *string
 	enabled                   *bool
-	models                    *[]string
-	appendmodels              []string
+	models                    *[]schema.ProviderModel
+	appendmodels              []schema.ProviderModel
+	paths                     *map[string]string
 	cache_affinity_seconds    *int
 	addcache_affinity_seconds *int
 	max_in_flight             *int
@@ -914,13 +916,13 @@ func (m *ProviderMutation) ResetEnabled() {
 }
 
 // SetModels sets the "models" field.
-func (m *ProviderMutation) SetModels(s []string) {
-	m.models = &s
+func (m *ProviderMutation) SetModels(sm []schema.ProviderModel) {
+	m.models = &sm
 	m.appendmodels = nil
 }
 
 // Models returns the value of the "models" field in the mutation.
-func (m *ProviderMutation) Models() (r []string, exists bool) {
+func (m *ProviderMutation) Models() (r []schema.ProviderModel, exists bool) {
 	v := m.models
 	if v == nil {
 		return
@@ -931,7 +933,7 @@ func (m *ProviderMutation) Models() (r []string, exists bool) {
 // OldModels returns the old "models" field's value of the Provider entity.
 // If the Provider object wasn't provided to the builder, the object is fetched from the database.
 // An error is returned if the mutation operation is not UpdateOne, or the database query fails.
-func (m *ProviderMutation) OldModels(ctx context.Context) (v []string, err error) {
+func (m *ProviderMutation) OldModels(ctx context.Context) (v []schema.ProviderModel, err error) {
 	if !m.op.Is(OpUpdateOne) {
 		return v, errors.New("OldModels is only allowed on UpdateOne operations")
 	}
@@ -945,13 +947,13 @@ func (m *ProviderMutation) OldModels(ctx context.Context) (v []string, err error
 	return oldValue.Models, nil
 }
 
-// AppendModels adds s to the "models" field.
-func (m *ProviderMutation) AppendModels(s []string) {
-	m.appendmodels = append(m.appendmodels, s...)
+// AppendModels adds sm to the "models" field.
+func (m *ProviderMutation) AppendModels(sm []schema.ProviderModel) {
+	m.appendmodels = append(m.appendmodels, sm...)
 }
 
 // AppendedModels returns the list of values that were appended to the "models" field in this mutation.
-func (m *ProviderMutation) AppendedModels() ([]string, bool) {
+func (m *ProviderMutation) AppendedModels() ([]schema.ProviderModel, bool) {
 	if len(m.appendmodels) == 0 {
 		return nil, false
 	}
@@ -976,6 +978,55 @@ func (m *ProviderMutation) ResetModels() {
 	m.models = nil
 	m.appendmodels = nil
 	delete(m.clearedFields, provider.FieldModels)
+}
+
+// SetPaths sets the "paths" field.
+func (m *ProviderMutation) SetPaths(value map[string]string) {
+	m.paths = &value
+}
+
+// Paths returns the value of the "paths" field in the mutation.
+func (m *ProviderMutation) Paths() (r map[string]string, exists bool) {
+	v := m.paths
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldPaths returns the old "paths" field's value of the Provider entity.
+// If the Provider object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *ProviderMutation) OldPaths(ctx context.Context) (v map[string]string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldPaths is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldPaths requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldPaths: %w", err)
+	}
+	return oldValue.Paths, nil
+}
+
+// ClearPaths clears the value of the "paths" field.
+func (m *ProviderMutation) ClearPaths() {
+	m.paths = nil
+	m.clearedFields[provider.FieldPaths] = struct{}{}
+}
+
+// PathsCleared returns if the "paths" field was cleared in this mutation.
+func (m *ProviderMutation) PathsCleared() bool {
+	_, ok := m.clearedFields[provider.FieldPaths]
+	return ok
+}
+
+// ResetPaths resets all changes to the "paths" field.
+func (m *ProviderMutation) ResetPaths() {
+	m.paths = nil
+	delete(m.clearedFields, provider.FieldPaths)
 }
 
 // SetCacheAffinitySeconds sets the "cache_affinity_seconds" field.
@@ -1264,7 +1315,7 @@ func (m *ProviderMutation) Type() string {
 // order to get all numeric fields that were incremented/decremented, call
 // AddedFields().
 func (m *ProviderMutation) Fields() []string {
-	fields := make([]string, 0, 9)
+	fields := make([]string, 0, 10)
 	if m.name != nil {
 		fields = append(fields, provider.FieldName)
 	}
@@ -1279,6 +1330,9 @@ func (m *ProviderMutation) Fields() []string {
 	}
 	if m.models != nil {
 		fields = append(fields, provider.FieldModels)
+	}
+	if m.paths != nil {
+		fields = append(fields, provider.FieldPaths)
 	}
 	if m.cache_affinity_seconds != nil {
 		fields = append(fields, provider.FieldCacheAffinitySeconds)
@@ -1310,6 +1364,8 @@ func (m *ProviderMutation) Field(name string) (ent.Value, bool) {
 		return m.Enabled()
 	case provider.FieldModels:
 		return m.Models()
+	case provider.FieldPaths:
+		return m.Paths()
 	case provider.FieldCacheAffinitySeconds:
 		return m.CacheAffinitySeconds()
 	case provider.FieldMaxInFlight:
@@ -1337,6 +1393,8 @@ func (m *ProviderMutation) OldField(ctx context.Context, name string) (ent.Value
 		return m.OldEnabled(ctx)
 	case provider.FieldModels:
 		return m.OldModels(ctx)
+	case provider.FieldPaths:
+		return m.OldPaths(ctx)
 	case provider.FieldCacheAffinitySeconds:
 		return m.OldCacheAffinitySeconds(ctx)
 	case provider.FieldMaxInFlight:
@@ -1383,11 +1441,18 @@ func (m *ProviderMutation) SetField(name string, value ent.Value) error {
 		m.SetEnabled(v)
 		return nil
 	case provider.FieldModels:
-		v, ok := value.([]string)
+		v, ok := value.([]schema.ProviderModel)
 		if !ok {
 			return fmt.Errorf("unexpected type %T for field %s", value, name)
 		}
 		m.SetModels(v)
+		return nil
+	case provider.FieldPaths:
+		v, ok := value.(map[string]string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetPaths(v)
 		return nil
 	case provider.FieldCacheAffinitySeconds:
 		v, ok := value.(int)
@@ -1477,6 +1542,9 @@ func (m *ProviderMutation) ClearedFields() []string {
 	if m.FieldCleared(provider.FieldModels) {
 		fields = append(fields, provider.FieldModels)
 	}
+	if m.FieldCleared(provider.FieldPaths) {
+		fields = append(fields, provider.FieldPaths)
+	}
 	if m.FieldCleared(provider.FieldMaxInFlight) {
 		fields = append(fields, provider.FieldMaxInFlight)
 	}
@@ -1496,6 +1564,9 @@ func (m *ProviderMutation) ClearField(name string) error {
 	switch name {
 	case provider.FieldModels:
 		m.ClearModels()
+		return nil
+	case provider.FieldPaths:
+		m.ClearPaths()
 		return nil
 	case provider.FieldMaxInFlight:
 		m.ClearMaxInFlight()
@@ -1522,6 +1593,9 @@ func (m *ProviderMutation) ResetField(name string) error {
 		return nil
 	case provider.FieldModels:
 		m.ResetModels()
+		return nil
+	case provider.FieldPaths:
+		m.ResetPaths()
 		return nil
 	case provider.FieldCacheAffinitySeconds:
 		m.ResetCacheAffinitySeconds()
