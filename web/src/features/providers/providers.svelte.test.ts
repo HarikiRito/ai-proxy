@@ -1,9 +1,11 @@
 import { describe, expect, it, vi } from 'vitest';
 import type { ModelsDevPreset } from '#src/features/modelsdev/modelsdev.svelte.js';
 import {
+	canBenchmarkModel,
 	canTestModel,
 	capacityOf,
 	createProvidersStore,
+	formatBenchmark,
 	modelsInput,
 	opencodeKeysNote,
 	type Provider,
@@ -60,7 +62,7 @@ function setup(providers: Provider[] = [], override?: (op: string) => Response |
 	const authFetch = vi.fn((_input: RequestInfo | URL, init?: RequestInit) => {
 		const { query, variables } = JSON.parse(init?.body as string);
 		const op =
-			/\b(createProvider|updateProvider|deleteProvider|addProviderKey|updateProviderKey|deleteProviderKey|testProviderModel|providers)\b/.exec(
+			/\b(createProvider|updateProvider|deleteProvider|addProviderKey|updateProviderKey|deleteProviderKey|testProviderModel|benchmarkProviderModel|providers)\b/.exec(
 				query
 			)?.[1] ?? '';
 		calls.push({ op, variables });
@@ -329,6 +331,81 @@ describe('testModel', () => {
 		store.addModel();
 		await store.testModel(store.draft.models[0].key);
 		expect(calls).toEqual([]);
+	});
+});
+
+describe('benchmarkModel', () => {
+	const result = {
+		ok: true,
+		ttftMs: 380,
+		durationMs: 5000,
+		tokens: 210,
+		tokensPerSec: 42.1,
+		approx: false,
+		url: 'https://x.test/chat/completions',
+		snippet: 'one, two'
+	};
+	const edit = (override?: (op: string) => Response | undefined) => {
+		const s = setup([], override);
+		s.store.startEdit(
+			provider({
+				id: 'p9',
+				models: [
+					{ id: 'm', kind: 'chat' },
+					{ id: 'd', kind: 'decision' }
+				]
+			})
+		);
+		return { ...s, keys: s.store.draft.models.map((m) => m.key) };
+	};
+
+	it('only chat models of a saved provider can be benchmarked', () => {
+		expect(canBenchmarkModel({ id: 'm', kind: 'chat' }, 'p1')).toBe(true);
+		expect(canBenchmarkModel({ id: 'm', kind: 'decision' }, 'p1')).toBe(false);
+		expect(canBenchmarkModel({ id: 'm', kind: 'chat' }, null)).toBe(false);
+	});
+
+	it('stores the loading state, then the result, per row', async () => {
+		const { store, calls, keys } = edit(() =>
+			Response.json({ data: { benchmarkProviderModel: result } })
+		);
+		const done = store.benchmarkModel(keys[0]);
+		expect(store.benchmarks[keys[0]]).toEqual({ loading: true });
+		await done;
+		expect(store.benchmarks[keys[0]]).toEqual({ loading: false, result });
+		expect(store.tests[keys[0]]).toBeUndefined();
+		expect(calls[0]).toEqual({
+			op: 'benchmarkProviderModel',
+			variables: { providerId: 'p9', model: 'm', kind: 'chat' }
+		});
+	});
+
+	it('keeps a request failure as a row error', async () => {
+		const { store, keys } = edit(() =>
+			Response.json({ errors: [{ message: 'provider has no enabled key' }] })
+		);
+		await store.benchmarkModel(keys[0]);
+		expect(store.benchmarks[keys[0]]).toEqual({
+			loading: false,
+			error: 'provider has no enabled key'
+		});
+		expect(store.error).toBe('');
+	});
+
+	it('does not run for non-chat rows and clears results when the row changes', async () => {
+		const { store, calls, keys } = edit(() =>
+			Response.json({ data: { benchmarkProviderModel: result } })
+		);
+		await store.benchmarkModel(keys[1]);
+		expect(calls).toEqual([]);
+		await store.benchmarkModel(keys[0]);
+		store.updateModel(keys[0], { id: 'other' });
+		expect(store.benchmarks[keys[0]]).toBeUndefined();
+	});
+
+	it('formats the speed line and flags approximate counts', () => {
+		expect(formatBenchmark(result)).toBe('42.1 tok/s - TTFT 380 ms - 210 tokens in 5.0 s');
+		expect(formatBenchmark({ ...result, approx: true })).toContain('(approx)');
 	});
 });
 

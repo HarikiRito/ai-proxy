@@ -68,6 +68,15 @@ func (r *mutationResolver) TestProviderModel(ctx context.Context, providerID str
 	return &res, nil
 }
 
+// BenchmarkProviderModel is the resolver for the benchmarkProviderModel field.
+func (r *mutationResolver) BenchmarkProviderModel(ctx context.Context, providerID string, model string, kind virtualmodels.Kind) (*routing.BenchmarkResult, error) {
+	res, err := r.Tester.BenchmarkModel(ctx, providerID, model, kind)
+	if err != nil {
+		return nil, err
+	}
+	return &res, nil
+}
+
 // Providers is the resolver for the providers field.
 func (r *queryResolver) Providers(ctx context.Context) ([]*providers.Provider, error) {
 	list, err := r.Resolver.Providers.ListProviders(ctx)

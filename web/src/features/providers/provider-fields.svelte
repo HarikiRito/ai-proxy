@@ -1,5 +1,4 @@
 <script lang="ts">
-	import * as Dialog from '#src/components/ui/dialog/index.js';
 	import * as Select from '#src/components/ui/select/index.js';
 	import { Button } from '#src/components/ui/button/index.js';
 	import { Input } from '#src/components/ui/input/index.js';
@@ -9,7 +8,9 @@
 	import type { ProviderKind } from './presets';
 	import {
 		MODEL_KINDS,
+		canBenchmarkModel,
 		canTestModel,
+		formatBenchmark,
 		type ModelKind,
 		type createProvidersStore
 	} from './providers.svelte';
@@ -17,10 +18,10 @@
 	interface Props {
 		store: ReturnType<typeof createProvidersStore>;
 		modelsDev: ReturnType<typeof createModelsDevStore>;
-		open?: boolean;
+		onsaved: () => void;
 	}
 
-	let { store, modelsDev, open = $bindable(false) }: Props = $props();
+	const { store, modelsDev, onsaved }: Props = $props();
 
 	const KINDS: { value: ProviderKind; label: string }[] = [
 		{ value: 'openai_compatible', label: 'OpenAI compatible' },
@@ -37,18 +38,14 @@
 	function submit(event: SubmitEvent) {
 		event.preventDefault();
 		void store.submitDraft().then((ok) => {
-			if (ok) open = false;
+			if (ok) onsaved();
 		});
 	}
 </script>
 
-<Dialog.Root bind:open onOpenChange={(o) => !o && store.resetDraft()}>
-	<Dialog.Content>
-		<Dialog.Header>
-			<Dialog.Title>{store.editingId ? 'Edit provider' : 'Add provider'}</Dialog.Title>
-			<Dialog.Description>Pick a preset or enter any compatible address.</Dialog.Description>
-		</Dialog.Header>
-		<form class="flex flex-col gap-4" onsubmit={submit}>
+<form class="flex flex-col gap-6" onsubmit={submit}>
+	<div class="grid gap-6 md:grid-cols-2">
+		<div class="flex flex-col gap-4">
 			{#if !store.editingId}
 				<div class="flex flex-col gap-2">
 					<Label>Preset</Label>
@@ -121,81 +118,6 @@
 				<p class="text-sm text-muted-foreground">Appended to base URL. Empty = default.</p>
 			</div>
 			<div class="flex flex-col gap-2">
-				<Label>Models</Label>
-				{#each store.draft.models as row (row.key)}
-					{@const test = store.tests[row.key]}
-					<div class="flex flex-col gap-1">
-						<div class="flex items-center gap-2">
-							<Input
-								class="min-w-0 flex-1 font-mono"
-								aria-label="Model id"
-								value={row.id}
-								oninput={(e) => store.updateModel(row.key, { id: e.currentTarget.value })}
-							/>
-							<Select.Root
-								type="single"
-								value={row.kind}
-								onValueChange={(v) => store.updateModel(row.key, { kind: v as ModelKind })}
-							>
-								<Select.Trigger class="w-36" aria-label="Model kind">
-									{modelKindLabel(row.kind)}
-								</Select.Trigger>
-								<Select.Content>
-									{#each MODEL_KINDS as k (k.value)}
-										<Select.Item value={k.value} label={k.label}>{k.label}</Select.Item>
-									{/each}
-								</Select.Content>
-							</Select.Root>
-							<span title={row.kind === 'transcription' ? 'Needs audio' : undefined}>
-								<Button
-									type="button"
-									variant="outline"
-									size="sm"
-									disabled={!canTestModel(row, store.editingId) || test?.loading}
-									onclick={() => void store.testModel(row.key)}
-								>
-									{test?.loading ? 'Testing...' : 'Test'}
-								</Button>
-							</span>
-							<Button
-								type="button"
-								variant="ghost"
-								size="sm"
-								aria-label="Remove model"
-								onclick={() => store.removeModel(row.key)}
-							>
-								&times;
-							</Button>
-						</div>
-						{#if test?.result}
-							<p
-								class="rounded-md border px-3 py-2 font-mono text-xs break-all {test.result.ok
-									? 'border-success/40 bg-success/10 text-success'
-									: 'border-destructive/40 bg-destructive/10 text-destructive'}"
-							>
-								{test.result.status}
-								{test.result.statusText} - {test.result.latencyMs} ms - POST {test.result.url}
-								<span class="mt-1 block whitespace-pre-wrap">{test.result.snippet}</span>
-							</p>
-						{:else if test?.error}
-							<p class="text-sm text-destructive">{test.error}</p>
-						{/if}
-					</div>
-				{/each}
-				<Button
-					type="button"
-					variant="link"
-					size="sm"
-					class="self-start px-0"
-					onclick={() => store.addModel()}
-				>
-					+ Add model
-				</Button>
-				<p class="text-sm text-muted-foreground">
-					Test sends one real, metered request using the first enabled key.
-				</p>
-			</div>
-			<div class="flex flex-col gap-2">
 				<Label for="provider-affinity">Cache affinity (seconds)</Label>
 				<Input
 					id="provider-affinity"
@@ -223,12 +145,112 @@
 				/>
 				<Label>Enabled</Label>
 			</div>
-			{#if store.error}
-				<p class="text-sm text-destructive">{store.error}</p>
-			{/if}
-			<Dialog.Footer>
-				<Button type="submit">{store.editingId ? 'Save' : 'Add'}</Button>
-			</Dialog.Footer>
-		</form>
-	</Dialog.Content>
-</Dialog.Root>
+		</div>
+		<div class="flex flex-col gap-2">
+			<Label>Models</Label>
+			{#each store.draft.models as row (row.key)}
+				{@const test = store.tests[row.key]}
+				{@const bench = store.benchmarks[row.key]}
+				<div class="flex flex-col gap-1">
+					<div class="flex flex-wrap items-center gap-2">
+						<Input
+							class="min-w-40 flex-1 font-mono"
+							aria-label="Model id"
+							value={row.id}
+							oninput={(e) => store.updateModel(row.key, { id: e.currentTarget.value })}
+						/>
+						<Select.Root
+							type="single"
+							value={row.kind}
+							onValueChange={(v) => store.updateModel(row.key, { kind: v as ModelKind })}
+						>
+							<Select.Trigger class="w-36" aria-label="Model kind">
+								{modelKindLabel(row.kind)}
+							</Select.Trigger>
+							<Select.Content>
+								{#each MODEL_KINDS as k (k.value)}
+									<Select.Item value={k.value} label={k.label}>{k.label}</Select.Item>
+								{/each}
+							</Select.Content>
+						</Select.Root>
+						<span title={row.kind === 'transcription' ? 'Needs audio' : undefined}>
+							<Button
+								type="button"
+								variant="outline"
+								size="sm"
+								disabled={!canTestModel(row, store.editingId) || test?.loading}
+								onclick={() => void store.testModel(row.key)}
+							>
+								{test?.loading ? 'Testing...' : 'Test'}
+							</Button>
+						</span>
+						{#if row.kind === 'chat'}
+							<Button
+								type="button"
+								variant="outline"
+								size="sm"
+								disabled={!canBenchmarkModel(row, store.editingId) || bench?.loading}
+								onclick={() => void store.benchmarkModel(row.key)}
+							>
+								{bench?.loading ? 'Running ~5s...' : 'Benchmark'}
+							</Button>
+						{/if}
+						<Button
+							type="button"
+							variant="ghost"
+							size="sm"
+							aria-label="Remove model"
+							onclick={() => store.removeModel(row.key)}
+						>
+							&times;
+						</Button>
+					</div>
+					{#if test?.result}
+						<p
+							class="rounded-md border px-3 py-2 font-mono text-xs break-all {test.result.ok
+								? 'border-success/40 bg-success/10 text-success'
+								: 'border-destructive/40 bg-destructive/10 text-destructive'}"
+						>
+							{test.result.status}
+							{test.result.statusText} - {test.result.latencyMs} ms - POST {test.result.url}
+							<span class="mt-1 block whitespace-pre-wrap">{test.result.snippet}</span>
+						</p>
+					{:else if test?.error}
+						<p class="text-sm text-destructive">{test.error}</p>
+					{/if}
+					{#if bench?.result}
+						<p
+							class="rounded-md border px-3 py-2 font-mono text-xs break-all {bench.result.ok
+								? 'border-success/40 bg-success/10 text-success'
+								: 'border-destructive/40 bg-destructive/10 text-destructive'}"
+						>
+							{bench.result.ok ? formatBenchmark(bench.result) : bench.result.snippet}
+						</p>
+					{:else if bench?.error}
+						<p class="text-sm text-destructive">{bench.error}</p>
+					{/if}
+				</div>
+			{/each}
+			<Button
+				type="button"
+				variant="link"
+				size="sm"
+				class="self-start px-0"
+				onclick={() => store.addModel()}
+			>
+				+ Add model
+			</Button>
+			<p class="text-sm text-muted-foreground">
+				Test sends one real, metered request using the first enabled key. Benchmark streams about 5
+				seconds of output (metered) to measure token speed; chat models only.
+				{#if !store.editingId}Save the provider first: both use its saved settings.{/if}
+			</p>
+		</div>
+	</div>
+	{#if store.error}
+		<p class="text-sm text-destructive">{store.error}</p>
+	{/if}
+	<div>
+		<Button type="submit">{store.editingId ? 'Save' : 'Add'}</Button>
+	</div>
+</form>

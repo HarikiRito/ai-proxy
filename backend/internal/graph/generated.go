@@ -69,6 +69,7 @@ type ComplexityRoot struct {
 
 	Mutation struct {
 		AddProviderKey             func(childComplexity int, providerID string, input providers.KeyInput) int
+		BenchmarkProviderModel     func(childComplexity int, providerID string, model string, kind virtualmodels.Kind) int
 		CreateProvider             func(childComplexity int, input providers.ProviderInput) int
 		CreateProxyKey             func(childComplexity int, input proxykeys.CreateInput) int
 		CreateVirtualModel         func(childComplexity int, input virtualmodels.CreateInput) int
@@ -97,6 +98,17 @@ type ComplexityRoot struct {
 		Models               func(childComplexity int) int
 		Name                 func(childComplexity int) int
 		Paths                func(childComplexity int) int
+	}
+
+	ProviderBenchmarkResult struct {
+		Approx       func(childComplexity int) int
+		DurationMs   func(childComplexity int) int
+		OK           func(childComplexity int) int
+		Snippet      func(childComplexity int) int
+		TTFTMs       func(childComplexity int) int
+		Tokens       func(childComplexity int) int
+		TokensPerSec func(childComplexity int) int
+		URL          func(childComplexity int) int
 	}
 
 	ProviderKey struct {
@@ -237,6 +249,7 @@ type MutationResolver interface {
 	UpdateProviderKey(ctx context.Context, id string, input providers.KeyInput) (*providers.Key, error)
 	DeleteProviderKey(ctx context.Context, id string) (bool, error)
 	TestProviderModel(ctx context.Context, providerID string, model string, kind virtualmodels.Kind) (*routing.TestResult, error)
+	BenchmarkProviderModel(ctx context.Context, providerID string, model string, kind virtualmodels.Kind) (*routing.BenchmarkResult, error)
 	CreateProxyKey(ctx context.Context, input proxykeys.CreateInput) (*model.CreatedProxyKey, error)
 	SetProxyKeyAllowedModels(ctx context.Context, id string, models []string) (*proxykeys.Key, error)
 	RevokeProxyKey(ctx context.Context, id string) (*proxykeys.Key, error)
@@ -374,6 +387,17 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 		}
 
 		return e.ComplexityRoot.Mutation.AddProviderKey(childComplexity, args["providerId"].(string), args["input"].(providers.KeyInput)), true
+	case "Mutation.benchmarkProviderModel":
+		if e.ComplexityRoot.Mutation.BenchmarkProviderModel == nil {
+			break
+		}
+
+		args, err := ec.field_Mutation_benchmarkProviderModel_args(ctx, rawArgs)
+		if err != nil {
+			return 0, false
+		}
+
+		return e.ComplexityRoot.Mutation.BenchmarkProviderModel(childComplexity, args["providerId"].(string), args["model"].(string), args["kind"].(virtualmodels.Kind)), true
 	case "Mutation.createProvider":
 		if e.ComplexityRoot.Mutation.CreateProvider == nil {
 			break
@@ -595,6 +619,55 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 		}
 
 		return e.ComplexityRoot.Provider.Paths(childComplexity), true
+
+	case "ProviderBenchmarkResult.approx":
+		if e.ComplexityRoot.ProviderBenchmarkResult.Approx == nil {
+			break
+		}
+
+		return e.ComplexityRoot.ProviderBenchmarkResult.Approx(childComplexity), true
+	case "ProviderBenchmarkResult.durationMs":
+		if e.ComplexityRoot.ProviderBenchmarkResult.DurationMs == nil {
+			break
+		}
+
+		return e.ComplexityRoot.ProviderBenchmarkResult.DurationMs(childComplexity), true
+	case "ProviderBenchmarkResult.ok":
+		if e.ComplexityRoot.ProviderBenchmarkResult.OK == nil {
+			break
+		}
+
+		return e.ComplexityRoot.ProviderBenchmarkResult.OK(childComplexity), true
+	case "ProviderBenchmarkResult.snippet":
+		if e.ComplexityRoot.ProviderBenchmarkResult.Snippet == nil {
+			break
+		}
+
+		return e.ComplexityRoot.ProviderBenchmarkResult.Snippet(childComplexity), true
+	case "ProviderBenchmarkResult.ttftMs":
+		if e.ComplexityRoot.ProviderBenchmarkResult.TTFTMs == nil {
+			break
+		}
+
+		return e.ComplexityRoot.ProviderBenchmarkResult.TTFTMs(childComplexity), true
+	case "ProviderBenchmarkResult.tokens":
+		if e.ComplexityRoot.ProviderBenchmarkResult.Tokens == nil {
+			break
+		}
+
+		return e.ComplexityRoot.ProviderBenchmarkResult.Tokens(childComplexity), true
+	case "ProviderBenchmarkResult.tokensPerSec":
+		if e.ComplexityRoot.ProviderBenchmarkResult.TokensPerSec == nil {
+			break
+		}
+
+		return e.ComplexityRoot.ProviderBenchmarkResult.TokensPerSec(childComplexity), true
+	case "ProviderBenchmarkResult.url":
+		if e.ComplexityRoot.ProviderBenchmarkResult.URL == nil {
+			break
+		}
+
+		return e.ComplexityRoot.ProviderBenchmarkResult.URL(childComplexity), true
 
 	case "ProviderKey.enabled":
 		if e.ComplexityRoot.ProviderKey.Enabled == nil {
@@ -1315,6 +1388,28 @@ func (ec *executionContext) childFields_Provider(ctx context.Context, field grap
 	return nil, fmt.Errorf("no field named %q was found under type Provider", field.Name)
 }
 
+func (ec *executionContext) childFields_ProviderBenchmarkResult(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+	switch field.Name {
+	case "ok":
+		return ec.fieldContext_ProviderBenchmarkResult_ok(ctx, field)
+	case "ttftMs":
+		return ec.fieldContext_ProviderBenchmarkResult_ttftMs(ctx, field)
+	case "durationMs":
+		return ec.fieldContext_ProviderBenchmarkResult_durationMs(ctx, field)
+	case "tokens":
+		return ec.fieldContext_ProviderBenchmarkResult_tokens(ctx, field)
+	case "tokensPerSec":
+		return ec.fieldContext_ProviderBenchmarkResult_tokensPerSec(ctx, field)
+	case "approx":
+		return ec.fieldContext_ProviderBenchmarkResult_approx(ctx, field)
+	case "url":
+		return ec.fieldContext_ProviderBenchmarkResult_url(ctx, field)
+	case "snippet":
+		return ec.fieldContext_ProviderBenchmarkResult_snippet(ctx, field)
+	}
+	return nil, fmt.Errorf("no field named %q was found under type ProviderBenchmarkResult", field.Name)
+}
+
 func (ec *executionContext) childFields_ProviderKey(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
 	switch field.Name {
 	case "id":
@@ -1676,6 +1771,36 @@ func (ec *executionContext) field_Mutation_addProviderKey_args(ctx context.Conte
 		return nil, err
 	}
 	args["input"] = arg1
+	return args, nil
+}
+
+func (ec *executionContext) field_Mutation_benchmarkProviderModel_args(ctx context.Context, rawArgs map[string]any) (map[string]any, error) {
+	var err error
+	args := map[string]any{}
+	arg0, err := graphql.ProcessArgField(ctx, rawArgs, "providerId",
+		func(ctx context.Context, v any) (string, error) {
+			return ec.unmarshalNID2string(ctx, v)
+		})
+	if err != nil {
+		return nil, err
+	}
+	args["providerId"] = arg0
+	arg1, err := graphql.ProcessArgField(ctx, rawArgs, "model",
+		func(ctx context.Context, v any) (string, error) {
+			return ec.unmarshalNString2string(ctx, v)
+		})
+	if err != nil {
+		return nil, err
+	}
+	args["model"] = arg1
+	arg2, err := graphql.ProcessArgField(ctx, rawArgs, "kind",
+		func(ctx context.Context, v any) (virtualmodels.Kind, error) {
+			return ec.unmarshalNVirtualModelKind2githubᚗcomᚋHarikiRitoᚋaiᚑproxyᚋbackendᚋinternalᚋmodulesᚋvirtualmodelsᚐKind(ctx, v)
+		})
+	if err != nil {
+		return nil, err
+	}
+	args["kind"] = arg2
 	return args, nil
 }
 
@@ -2718,6 +2843,50 @@ func (ec *executionContext) fieldContext_Mutation_testProviderModel(ctx context.
 	return fc, nil
 }
 
+func (ec *executionContext) _Mutation_benchmarkProviderModel(ctx context.Context, field graphql.CollectedField) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_Mutation_benchmarkProviderModel(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			fc := graphql.GetFieldContext(ctx)
+			return ec.Resolvers.Mutation().BenchmarkProviderModel(ctx, fc.Args["providerId"].(string), fc.Args["model"].(string), fc.Args["kind"].(virtualmodels.Kind))
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v *routing.BenchmarkResult) graphql.Marshaler {
+			return ec.marshalNProviderBenchmarkResult2ᚖgithubᚗcomᚋHarikiRitoᚋaiᚑproxyᚋbackendᚋinternalᚋmodulesᚋroutingᚐBenchmarkResult(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_Mutation_benchmarkProviderModel(ctx context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "Mutation",
+		Field:      field,
+		IsMethod:   true,
+		IsResolver: true,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.childFields_ProviderBenchmarkResult(ctx, field)
+		},
+	}
+	defer func() {
+		if r := recover(); r != nil {
+			err = ec.Recover(ctx, r)
+			ec.Error(ctx, err)
+		}
+	}()
+	ctx = graphql.WithFieldContext(ctx, fc)
+	if fc.Args, err = ec.field_Mutation_benchmarkProviderModel_args(ctx, field.ArgumentMap(ec.Variables)); err != nil {
+		ec.Error(ctx, err)
+		return fc, err
+	}
+	return fc, nil
+}
+
 func (ec *executionContext) _Mutation_createProxyKey(ctx context.Context, field graphql.CollectedField) (ret graphql.Marshaler) {
 	return graphql.ResolveField(
 		ctx,
@@ -3348,6 +3517,190 @@ func (ec *executionContext) fieldContext_Provider_keys(_ context.Context, field 
 		},
 	}
 	return fc, nil
+}
+
+func (ec *executionContext) _ProviderBenchmarkResult_ok(ctx context.Context, field graphql.CollectedField, obj *routing.BenchmarkResult) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_ProviderBenchmarkResult_ok(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.OK, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v bool) graphql.Marshaler {
+			return ec.marshalNBoolean2bool(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_ProviderBenchmarkResult_ok(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	return graphql.NewScalarFieldContext("ProviderBenchmarkResult", field, false, false, "Boolean")
+}
+
+func (ec *executionContext) _ProviderBenchmarkResult_ttftMs(ctx context.Context, field graphql.CollectedField, obj *routing.BenchmarkResult) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_ProviderBenchmarkResult_ttftMs(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.TTFTMs, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v int) graphql.Marshaler {
+			return ec.marshalNInt2int(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_ProviderBenchmarkResult_ttftMs(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	return graphql.NewScalarFieldContext("ProviderBenchmarkResult", field, false, false, "Int")
+}
+
+func (ec *executionContext) _ProviderBenchmarkResult_durationMs(ctx context.Context, field graphql.CollectedField, obj *routing.BenchmarkResult) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_ProviderBenchmarkResult_durationMs(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.DurationMs, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v int) graphql.Marshaler {
+			return ec.marshalNInt2int(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_ProviderBenchmarkResult_durationMs(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	return graphql.NewScalarFieldContext("ProviderBenchmarkResult", field, false, false, "Int")
+}
+
+func (ec *executionContext) _ProviderBenchmarkResult_tokens(ctx context.Context, field graphql.CollectedField, obj *routing.BenchmarkResult) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_ProviderBenchmarkResult_tokens(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.Tokens, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v int) graphql.Marshaler {
+			return ec.marshalNInt2int(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_ProviderBenchmarkResult_tokens(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	return graphql.NewScalarFieldContext("ProviderBenchmarkResult", field, false, false, "Int")
+}
+
+func (ec *executionContext) _ProviderBenchmarkResult_tokensPerSec(ctx context.Context, field graphql.CollectedField, obj *routing.BenchmarkResult) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_ProviderBenchmarkResult_tokensPerSec(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.TokensPerSec, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v float64) graphql.Marshaler {
+			return ec.marshalNFloat2float64(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_ProviderBenchmarkResult_tokensPerSec(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	return graphql.NewScalarFieldContext("ProviderBenchmarkResult", field, false, false, "Float")
+}
+
+func (ec *executionContext) _ProviderBenchmarkResult_approx(ctx context.Context, field graphql.CollectedField, obj *routing.BenchmarkResult) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_ProviderBenchmarkResult_approx(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.Approx, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v bool) graphql.Marshaler {
+			return ec.marshalNBoolean2bool(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_ProviderBenchmarkResult_approx(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	return graphql.NewScalarFieldContext("ProviderBenchmarkResult", field, false, false, "Boolean")
+}
+
+func (ec *executionContext) _ProviderBenchmarkResult_url(ctx context.Context, field graphql.CollectedField, obj *routing.BenchmarkResult) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_ProviderBenchmarkResult_url(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.URL, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v string) graphql.Marshaler {
+			return ec.marshalNString2string(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_ProviderBenchmarkResult_url(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	return graphql.NewScalarFieldContext("ProviderBenchmarkResult", field, false, false, "String")
+}
+
+func (ec *executionContext) _ProviderBenchmarkResult_snippet(ctx context.Context, field graphql.CollectedField, obj *routing.BenchmarkResult) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_ProviderBenchmarkResult_snippet(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.Snippet, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v string) graphql.Marshaler {
+			return ec.marshalNString2string(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_ProviderBenchmarkResult_snippet(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	return graphql.NewScalarFieldContext("ProviderBenchmarkResult", field, false, false, "String")
 }
 
 func (ec *executionContext) _ProviderKey_id(ctx context.Context, field graphql.CollectedField, obj *providers.Key) (ret graphql.Marshaler) {
@@ -7457,6 +7810,13 @@ func (ec *executionContext) _Mutation(ctx context.Context, sel ast.SelectionSet)
 			if out.Values[i] == graphql.Null {
 				out.Invalids++
 			}
+		case "benchmarkProviderModel":
+			out.Values[i] = ec.OperationContext.RootResolverMiddleware(innerCtx, func(ctx context.Context) (res graphql.Marshaler) {
+				return ec._Mutation_benchmarkProviderModel(ctx, field)
+			})
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
 		case "createProxyKey":
 			out.Values[i] = ec.OperationContext.RootResolverMiddleware(innerCtx, func(ctx context.Context) (res graphql.Marshaler) {
 				return ec._Mutation_createProxyKey(ctx, field)
@@ -7593,6 +7953,74 @@ func (ec *executionContext) _Provider(ctx context.Context, sel ast.SelectionSet,
 			}
 		case "keys":
 			out.Values[i] = ec._Provider_keys(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		default:
+			panic("unknown field " + strconv.Quote(field.Name))
+		}
+	}
+	out.Dispatch(ctx)
+	if out.Invalids > 0 {
+		return graphql.Null
+	}
+
+	if n := len(deferred.Defers); n > 0 {
+		atomic.AddInt32(&ec.Deferred, int32(min(n, math.MaxInt32)))
+		ec.ProcessDeferredGroup(deferred)
+	}
+
+	return out
+}
+
+var providerBenchmarkResultImplementors = []string{"ProviderBenchmarkResult"}
+
+func (ec *executionContext) _ProviderBenchmarkResult(ctx context.Context, sel ast.SelectionSet, obj *routing.BenchmarkResult) graphql.Marshaler {
+	fields := graphql.CollectFields(ec.OperationContext, sel, providerBenchmarkResultImplementors)
+
+	out := graphql.NewFieldSet(fields)
+	deferred := graphql.NewDeferredGroup(ctx)
+	for i, field := range fields {
+		switch field.Name {
+		case "__typename":
+			out.Values[i] = graphql.MarshalString("ProviderBenchmarkResult")
+		case "ok":
+			out.Values[i] = ec._ProviderBenchmarkResult_ok(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "ttftMs":
+			out.Values[i] = ec._ProviderBenchmarkResult_ttftMs(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "durationMs":
+			out.Values[i] = ec._ProviderBenchmarkResult_durationMs(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "tokens":
+			out.Values[i] = ec._ProviderBenchmarkResult_tokens(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "tokensPerSec":
+			out.Values[i] = ec._ProviderBenchmarkResult_tokensPerSec(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "approx":
+			out.Values[i] = ec._ProviderBenchmarkResult_approx(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "url":
+			out.Values[i] = ec._ProviderBenchmarkResult_url(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "snippet":
+			out.Values[i] = ec._ProviderBenchmarkResult_snippet(ctx, field, obj)
 			if out.Values[i] == graphql.Null {
 				out.Invalids++
 			}
@@ -8894,6 +9322,20 @@ func (ec *executionContext) marshalNEntryStatus2githubᚗcomᚋHarikiRitoᚋai�
 	return res
 }
 
+func (ec *executionContext) unmarshalNFloat2float64(ctx context.Context, v any) (float64, error) {
+	res, err := graphql.UnmarshalFloatContext(ctx, v)
+	return res, graphql.ErrorOnPath(ctx, err)
+}
+
+func (ec *executionContext) marshalNFloat2float64(ctx context.Context, sel ast.SelectionSet, v float64) graphql.Marshaler {
+	_ = sel
+	res := graphql.MarshalFloatContext(v)
+	if res == graphql.Null {
+		graphql.AddInvalidNullFromMarshaler(ctx, "Float!")
+	}
+	return graphql.WrapContextMarshaler(ctx, res)
+}
+
 func (ec *executionContext) marshalNHealth2ᚖgithubᚗcomᚋHarikiRitoᚋaiᚑproxyᚋbackendᚋinternalᚋgraphᚋmodelᚐHealth(ctx context.Context, sel ast.SelectionSet, v *model.Health) graphql.Marshaler {
 	if v == nil {
 		graphql.AddInvalidNullError(ctx, "Health!")
@@ -8976,6 +9418,14 @@ func (ec *executionContext) marshalNProvider2ᚖgithubᚗcomᚋHarikiRitoᚋai�
 		return graphql.Null
 	}
 	return ec._Provider(ctx, sel, v)
+}
+
+func (ec *executionContext) marshalNProviderBenchmarkResult2ᚖgithubᚗcomᚋHarikiRitoᚋaiᚑproxyᚋbackendᚋinternalᚋmodulesᚋroutingᚐBenchmarkResult(ctx context.Context, sel ast.SelectionSet, v *routing.BenchmarkResult) graphql.Marshaler {
+	if v == nil {
+		graphql.AddInvalidNullError(ctx, "ProviderBenchmarkResult!")
+		return graphql.Null
+	}
+	return ec._ProviderBenchmarkResult(ctx, sel, v)
 }
 
 func (ec *executionContext) unmarshalNProviderInput2githubᚗcomᚋHarikiRitoᚋaiᚑproxyᚋbackendᚋinternalᚋmodulesᚋprovidersᚐProviderInput(ctx context.Context, v any) (providers.ProviderInput, error) {
