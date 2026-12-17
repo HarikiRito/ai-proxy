@@ -83,13 +83,13 @@ type Result struct {
 }
 
 type Engine struct {
-	models       Models
-	providers    Providers
-	settings     Settings
-	log          *slog.Logger
-	client       *http.Client
-	now          func() time.Time
-	benchTimeout time.Duration // 0 = benchTimeout
+	models                         Models
+	providers                      Providers
+	settings                       Settings
+	log                            *slog.Logger
+	client                         *http.Client
+	now                            func() time.Time
+	benchWindow, benchFirstTimeout time.Duration // 0 = the defaults
 
 	mu           sync.Mutex
 	inflight     map[string]int // by provider key id

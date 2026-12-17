@@ -32,12 +32,12 @@ The host builds the image from the repo (`docker compose up --build`), no regist
 
 ## OpenCode Go
 
-Provider kind openai-compatible, base URL `https://opencode.ai/inference/go`. Endpoint paths (provider page): chat `/v1/chat/completions`, decision `/openai/v1/decisions`. Models are rows of id and kind, e.g. `deepseek-v4.1-flash` (chat), `jev-1.14` (decision).
+Provider kind openai-compatible, base URL `https://opencode.ai/inference/go`. Endpoint paths (provider page): chat `/v1/chat/completions`, decision `/systemone/v1/systemone` (System One: body `{model, state, questions:{name:{type: noul|choice|score, instructions, criteria}}}`, response `answers` keyed by name). Models are rows of id and kind, e.g. `deepseek-v4.1-flash` (chat), `jev-1.14` (decision).
 
 - `x-opencode-session` is mandatory upstream (missing: 400 `MissingSessionID`). The proxy always sends it for `opencode.ai` hosts.
 - Reasoning models spend `max_tokens` on reasoning; set it high enough to leave room for the answer.
 
-Decision models (`POST /v1/decisions`) bill at list price against the monthly cap. A path override replaces the default path for its kind and is appended to the base URL verbatim; empty = default (`/chat/completions`, `/decisions`, `/audio/transcriptions`). Providers are added and edited on their own pages (`/providers/new`, `/providers/<id>`); keys stay on the providers list. On a saved provider, the model Test button sends one real, metered request with the first enabled key, and Benchmark (chat models only) streams about 5 seconds of output, also metered, and reports tokens per second and time to first token; the token count is approximate when the upstream reports no usage before the cut-off.
+Decision models (`POST /v1/decisions`) bill at list price against the monthly cap. A path override replaces the default path for its kind and is appended to the base URL verbatim; empty = default (`/chat/completions`, `/decisions`, `/audio/transcriptions`). Providers are added and edited on their own pages (`/providers/new`, `/providers/<id>`); keys stay on the providers list. On a saved provider, the model Test button sends one real, metered request with the first enabled key, and Benchmark (chat models only) streams 5 seconds of output counted from the first token (answer or reasoning delta; fails after 60s without one), also metered, and reports tokens per second and time to first token; the token count is approximate when the upstream reports no usage before the cut-off.
 
 ## Prompt cache
 

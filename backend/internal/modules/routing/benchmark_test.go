@@ -94,7 +94,7 @@ func TestBenchmarkDeadlineStopsUpstream(t *testing.T) {
 			time.Sleep(5 * time.Millisecond)
 		}
 	})
-	e.benchTimeout = 150 * time.Millisecond
+	e.benchWindow = 150 * time.Millisecond
 	res, err := e.BenchmarkModel(context.Background(), "p1", "m", virtualmodels.KindChat)
 	if err != nil || !res.OK || res.Tokens < 2 {
 		t.Fatalf("%+v %v", res, err)
@@ -106,14 +106,14 @@ func TestBenchmarkDeadlineStopsUpstream(t *testing.T) {
 	}
 }
 
-func TestBenchmarkTimeoutBeforeFirstToken(t *testing.T) {
+func TestBenchmarkFirstTokenTimeout(t *testing.T) {
 	e := benchEngine(t, benchKey(), func(_ http.ResponseWriter, r *http.Request) {
 		_, _ = io.Copy(io.Discard, r.Body) // lets the server notice the client leaving
 		<-r.Context().Done()
 	})
-	e.benchTimeout = 100 * time.Millisecond
+	e.benchFirstTimeout = 100 * time.Millisecond
 	res, err := e.BenchmarkModel(context.Background(), "p1", "m", virtualmodels.KindChat)
-	if err != nil || res.OK || res.Snippet == "" {
+	if err != nil || res.OK || !strings.HasPrefix(res.Snippet, "no token within") {
 		t.Fatalf("%+v %v", res, err)
 	}
 }
@@ -155,5 +155,49 @@ func TestBenchmarkSendsStreamingRequestToOverridePath(t *testing.T) {
 	}
 	if path != "/custom/chat" || !strings.Contains(body, `"stream":true`) || !strings.Contains(body, `"include_usage":true`) || !strings.Contains(body, `"model":"m"`) {
 		t.Fatalf("%s %s", path, body)
+	}
+}
+
+func TestBenchmarkSlowFirstTokenKeepsWindow(t *testing.T) {
+	e := benchEngine(t, benchKey(), func(w http.ResponseWriter, r *http.Request) {
+		time.Sleep(200 * time.Millisecond) // longer than the window
+		for r.Context().Err() == nil {
+			_, _ = w.Write([]byte(chunk("x")))
+			w.(http.Flusher).Flush()
+			time.Sleep(5 * time.Millisecond)
+		}
+	})
+	e.benchWindow = 100 * time.Millisecond
+	res, err := e.BenchmarkModel(context.Background(), "p1", "m", virtualmodels.KindChat)
+	if err != nil || !res.OK || res.Tokens < 2 {
+		t.Fatalf("%+v %v", res, err)
+	}
+}
+
+func TestBenchmarkCountsReasoningDeltas(t *testing.T) {
+	think := func(k, text string) string {
+		return fmt.Sprintf("data: {\"choices\":[{\"delta\":{%q:%q}}]}\n\n", k, text)
+	}
+	e := benchEngine(t, benchKey(), streamOf(think("reasoning_content", "hm "), think("reasoning", "ok "), "data: [DONE]\n\n"))
+	res, err := e.BenchmarkModel(context.Background(), "p1", "m", virtualmodels.KindChat)
+	if err != nil || !res.OK || res.Tokens != 2 || res.TTFTMs != 100 || res.Snippet != "hm ok " {
+		t.Fatalf("%+v %v", res, err)
+	}
+	e = benchEngine(t, benchKey(), streamOf(think("reasoning_content", "hm "), chunk("answer"), "data: [DONE]\n\n"))
+	res, err = e.BenchmarkModel(context.Background(), "p1", "m", virtualmodels.KindChat)
+	if err != nil || !res.OK || res.Tokens != 2 || res.Snippet != "answer" {
+		t.Fatalf("%+v %v", res, err)
+	}
+}
+
+func TestBenchmarkAnthropicThinkingCounts(t *testing.T) {
+	p := providers.Provider{Name: "c", Kind: providers.KindAnthropic, Enabled: true, Keys: []providers.Key{{ID: "k1", Enabled: true}}}
+	ev := func(typ, field, text string) string {
+		return fmt.Sprintf("data: {\"type\":\"content_block_delta\",\"delta\":{\"type\":%q,%q:%q}}\n\n", typ, field, text)
+	}
+	e := benchEngine(t, p, streamOf(ev("thinking_delta", "thinking", "hm"), ev("thinking_delta", "thinking", "m")))
+	res, err := e.BenchmarkModel(context.Background(), "p1", "m", virtualmodels.KindChat)
+	if err != nil || !res.OK || res.Tokens != 2 || res.Snippet != "hmm" {
+		t.Fatalf("%+v %v", res, err)
 	}
 }
