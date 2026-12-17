@@ -326,7 +326,7 @@ export function createProvidersStore(authFetch: AuthFetch = (input, init) => fet
 		}
 	}
 
-	// Streams about 5 seconds of output from the saved provider's chat model and measures its speed.
+	// Streams 5 seconds of output, counted from the first token, from the saved provider's chat model and measures its speed.
 	async function benchmarkModel(key: number): Promise<void> {
 		const row = draft.models.find((m) => m.key === key);
 		if (!row || !canBenchmarkModel(row, editingId)) return;
