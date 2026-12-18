@@ -121,8 +121,9 @@ type ComplexityRoot struct {
 	}
 
 	ProviderModel struct {
-		ID   func(childComplexity int) int
-		Kind func(childComplexity int) int
+		ID       func(childComplexity int) int
+		Kind     func(childComplexity int) int
+		Thinking func(childComplexity int) int
 	}
 
 	ProviderPath struct {
@@ -166,6 +167,11 @@ type ComplexityRoot struct {
 		MaxBodyBytes           func(childComplexity int) int
 		QueueWaitSeconds       func(childComplexity int) int
 		RequestTimeoutSeconds  func(childComplexity int) int
+	}
+
+	ThinkingLevel struct {
+		Level  func(childComplexity int) int
+		Params func(childComplexity int) int
 	}
 
 	UsageRecord struct {
@@ -216,6 +222,7 @@ type ComplexityRoot struct {
 		Kind          func(childComplexity int) int
 		Name          func(childComplexity int) int
 		Strategy      func(childComplexity int) int
+		Thinking      func(childComplexity int) int
 		Tiers         func(childComplexity int) int
 		UpdatedAt     func(childComplexity int) int
 	}
@@ -718,6 +725,12 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 		}
 
 		return e.ComplexityRoot.ProviderModel.Kind(childComplexity), true
+	case "ProviderModel.thinking":
+		if e.ComplexityRoot.ProviderModel.Thinking == nil {
+			break
+		}
+
+		return e.ComplexityRoot.ProviderModel.Thinking(childComplexity), true
 
 	case "ProviderPath.kind":
 		if e.ComplexityRoot.ProviderPath.Kind == nil {
@@ -902,6 +915,19 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 		}
 
 		return e.ComplexityRoot.Settings.RequestTimeoutSeconds(childComplexity), true
+
+	case "ThinkingLevel.level":
+		if e.ComplexityRoot.ThinkingLevel.Level == nil {
+			break
+		}
+
+		return e.ComplexityRoot.ThinkingLevel.Level(childComplexity), true
+	case "ThinkingLevel.params":
+		if e.ComplexityRoot.ThinkingLevel.Params == nil {
+			break
+		}
+
+		return e.ComplexityRoot.ThinkingLevel.Params(childComplexity), true
 
 	case "UsageRecord.affinity":
 		if e.ComplexityRoot.UsageRecord.Affinity == nil {
@@ -1117,6 +1143,12 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 		}
 
 		return e.ComplexityRoot.VirtualModel.Strategy(childComplexity), true
+	case "VirtualModel.thinking":
+		if e.ComplexityRoot.VirtualModel.Thinking == nil {
+			break
+		}
+
+		return e.ComplexityRoot.VirtualModel.Thinking(childComplexity), true
 	case "VirtualModel.tiers":
 		if e.ComplexityRoot.VirtualModel.Tiers == nil {
 			break
@@ -1209,6 +1241,7 @@ func (e *executableSchema) Exec(ctx context.Context) graphql.ResponseHandler {
 			graphql.NewInputUnmarshaler("ProviderModelInput", ec.unmarshalInputProviderModelInput),
 			graphql.NewInputUnmarshaler("ProviderPathInput", ec.unmarshalInputProviderPathInput),
 			graphql.NewInputUnmarshaler("SettingsInput", ec.unmarshalInputSettingsInput),
+			graphql.NewInputUnmarshaler("ThinkingLevelInput", ec.unmarshalInputThinkingLevelInput),
 			graphql.NewInputUnmarshaler("TierInput", ec.unmarshalInputTierInput),
 			graphql.NewInputUnmarshaler("UpdateVirtualModelInput", ec.unmarshalInputUpdateVirtualModelInput),
 			graphql.NewInputUnmarshaler("UsageFilter", ec.unmarshalInputUsageFilter),
@@ -1434,6 +1467,8 @@ func (ec *executionContext) childFields_ProviderModel(ctx context.Context, field
 		return ec.fieldContext_ProviderModel_id(ctx, field)
 	case "kind":
 		return ec.fieldContext_ProviderModel_kind(ctx, field)
+	case "thinking":
+		return ec.fieldContext_ProviderModel_thinking(ctx, field)
 	}
 	return nil, fmt.Errorf("no field named %q was found under type ProviderModel", field.Name)
 }
@@ -1498,6 +1533,16 @@ func (ec *executionContext) childFields_Settings(ctx context.Context, field grap
 		return ec.fieldContext_Settings_defaultCooldownSeconds(ctx, field)
 	}
 	return nil, fmt.Errorf("no field named %q was found under type Settings", field.Name)
+}
+
+func (ec *executionContext) childFields_ThinkingLevel(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+	switch field.Name {
+	case "level":
+		return ec.fieldContext_ThinkingLevel_level(ctx, field)
+	case "params":
+		return ec.fieldContext_ThinkingLevel_params(ctx, field)
+	}
+	return nil, fmt.Errorf("no field named %q was found under type ThinkingLevel", field.Name)
 }
 
 func (ec *executionContext) childFields_UsageRecord(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
@@ -1594,6 +1639,8 @@ func (ec *executionContext) childFields_VirtualModel(ctx context.Context, field 
 		return ec.fieldContext_VirtualModel_strategy(ctx, field)
 	case "cacheAffinity":
 		return ec.fieldContext_VirtualModel_cacheAffinity(ctx, field)
+	case "thinking":
+		return ec.fieldContext_VirtualModel_thinking(ctx, field)
 	case "tiers":
 		return ec.fieldContext_VirtualModel_tiers(ctx, field)
 	case "createdAt":
@@ -3887,6 +3934,38 @@ func (ec *executionContext) fieldContext_ProviderModel_kind(_ context.Context, f
 	return graphql.NewScalarFieldContext("ProviderModel", field, false, false, "VirtualModelKind")
 }
 
+func (ec *executionContext) _ProviderModel_thinking(ctx context.Context, field graphql.CollectedField, obj *providers.Model) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_ProviderModel_thinking(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.Thinking, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v []providers.ThinkingLevel) graphql.Marshaler {
+			return ec.marshalNThinkingLevel2ᚕgithubᚗcomᚋHarikiRitoᚋaiᚑproxyᚋbackendᚋinternalᚋmodulesᚋprovidersᚐThinkingLevelᚄ(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_ProviderModel_thinking(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "ProviderModel",
+		Field:      field,
+		IsMethod:   false,
+		IsResolver: false,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.childFields_ThinkingLevel(ctx, field)
+		},
+	}
+	return fc, nil
+}
+
 func (ec *executionContext) _ProviderPath_kind(ctx context.Context, field graphql.CollectedField, obj *providers.Path) (ret graphql.Marshaler) {
 	return graphql.ResolveField(
 		ctx,
@@ -4712,6 +4791,52 @@ func (ec *executionContext) fieldContext_Settings_defaultCooldownSeconds(_ conte
 	return graphql.NewScalarFieldContext("Settings", field, false, false, "Int")
 }
 
+func (ec *executionContext) _ThinkingLevel_level(ctx context.Context, field graphql.CollectedField, obj *providers.ThinkingLevel) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_ThinkingLevel_level(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.Level, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v string) graphql.Marshaler {
+			return ec.marshalNString2string(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_ThinkingLevel_level(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	return graphql.NewScalarFieldContext("ThinkingLevel", field, false, false, "String")
+}
+
+func (ec *executionContext) _ThinkingLevel_params(ctx context.Context, field graphql.CollectedField, obj *providers.ThinkingLevel) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_ThinkingLevel_params(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.Params, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v string) graphql.Marshaler {
+			return ec.marshalNString2string(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_ThinkingLevel_params(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	return graphql.NewScalarFieldContext("ThinkingLevel", field, false, false, "String")
+}
+
 func (ec *executionContext) _UsageRecord_id(ctx context.Context, field graphql.CollectedField, obj *usage.Record) (ret graphql.Marshaler) {
 	return graphql.ResolveField(
 		ctx,
@@ -5501,6 +5626,29 @@ func (ec *executionContext) _VirtualModel_cacheAffinity(ctx context.Context, fie
 }
 func (ec *executionContext) fieldContext_VirtualModel_cacheAffinity(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
 	return graphql.NewScalarFieldContext("VirtualModel", field, false, false, "Boolean")
+}
+
+func (ec *executionContext) _VirtualModel_thinking(ctx context.Context, field graphql.CollectedField, obj *virtualmodels.Model) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_VirtualModel_thinking(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.Thinking, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v string) graphql.Marshaler {
+			return ec.marshalNString2string(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_VirtualModel_thinking(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	return graphql.NewScalarFieldContext("VirtualModel", field, false, false, "String")
 }
 
 func (ec *executionContext) _VirtualModel_tiers(ctx context.Context, field graphql.CollectedField, obj *virtualmodels.Model) (ret graphql.Marshaler) {
@@ -6953,7 +7101,11 @@ func (ec *executionContext) unmarshalInputCreateVirtualModelInput(ctx context.Co
 		asMap[k] = v
 	}
 
-	fieldsInOrder := [...]string{"name", "kind", "strategy", "cacheAffinity", "tiers"}
+	if _, present := asMap["thinking"]; !present {
+		asMap["thinking"] = ""
+	}
+
+	fieldsInOrder := [...]string{"name", "kind", "strategy", "cacheAffinity", "thinking", "tiers"}
 	for _, k := range fieldsInOrder {
 		v, ok := asMap[k]
 		if !ok {
@@ -6988,6 +7140,13 @@ func (ec *executionContext) unmarshalInputCreateVirtualModelInput(ctx context.Co
 				return it, err
 			}
 			it.CacheAffinity = data
+		case "thinking":
+			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("thinking"))
+			data, err := ec.unmarshalNString2string(ctx, v)
+			if err != nil {
+				return it, err
+			}
+			it.Thinking = data
 		case "tiers":
 			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("tiers"))
 			data, err := ec.unmarshalNTierInput2ᚕgithubᚗcomᚋHarikiRitoᚋaiᚑproxyᚋbackendᚋinternalᚋmodulesᚋvirtualmodelsᚐTierInputᚄ(ctx, v)
@@ -7251,7 +7410,11 @@ func (ec *executionContext) unmarshalInputProviderModelInput(ctx context.Context
 		asMap[k] = v
 	}
 
-	fieldsInOrder := [...]string{"id", "kind"}
+	if _, present := asMap["thinking"]; !present {
+		asMap["thinking"] = []any{}
+	}
+
+	fieldsInOrder := [...]string{"id", "kind", "thinking"}
 	for _, k := range fieldsInOrder {
 		v, ok := asMap[k]
 		if !ok {
@@ -7272,6 +7435,13 @@ func (ec *executionContext) unmarshalInputProviderModelInput(ctx context.Context
 				return it, err
 			}
 			it.Kind = data
+		case "thinking":
+			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("thinking"))
+			data, err := ec.unmarshalNThinkingLevelInput2ᚕgithubᚗcomᚋHarikiRitoᚋaiᚑproxyᚋbackendᚋinternalᚋmodulesᚋprovidersᚐThinkingLevelᚄ(ctx, v)
+			if err != nil {
+				return it, err
+			}
+			it.Thinking = data
 		}
 	}
 	return it, nil
@@ -7401,6 +7571,55 @@ func UnmarshalSettingsInput(ctx context.Context, raw any) (settings.Input, error
 	return out, err
 }
 
+func (ec *executionContext) unmarshalInputThinkingLevelInput(ctx context.Context, obj any) (providers.ThinkingLevel, error) {
+	var it providers.ThinkingLevel
+	if obj == nil {
+		return it, nil
+	}
+
+	asMap := map[string]any{}
+	for k, v := range obj.(map[string]any) {
+		asMap[k] = v
+	}
+
+	fieldsInOrder := [...]string{"level", "params"}
+	for _, k := range fieldsInOrder {
+		v, ok := asMap[k]
+		if !ok {
+			continue
+		}
+		switch k {
+		case "level":
+			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("level"))
+			data, err := ec.unmarshalNString2string(ctx, v)
+			if err != nil {
+				return it, err
+			}
+			it.Level = data
+		case "params":
+			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("params"))
+			data, err := ec.unmarshalNString2string(ctx, v)
+			if err != nil {
+				return it, err
+			}
+			it.Params = data
+		}
+	}
+	return it, nil
+}
+
+// UnmarshalThinkingLevelInput unmarshals raw into the ThinkingLevelInput input type, using the
+// unmarshaler bound to ctx's request. Call it from a resolver to decode an input
+// object that was not passed as a field argument.
+//
+// ctx must come from a gqlgen request; outside one there is no unmarshaler to use
+// and the returned error says so.
+func UnmarshalThinkingLevelInput(ctx context.Context, raw any) (providers.ThinkingLevel, error) {
+	var out providers.ThinkingLevel
+	err := graphql.UnmarshalNamedInputFromContext(ctx, "ThinkingLevelInput", raw, &out)
+	return out, err
+}
+
 func (ec *executionContext) unmarshalInputTierInput(ctx context.Context, obj any) (virtualmodels.TierInput, error) {
 	var it virtualmodels.TierInput
 	if obj == nil {
@@ -7465,7 +7684,11 @@ func (ec *executionContext) unmarshalInputUpdateVirtualModelInput(ctx context.Co
 		asMap[k] = v
 	}
 
-	fieldsInOrder := [...]string{"kind", "strategy", "cacheAffinity", "tiers"}
+	if _, present := asMap["thinking"]; !present {
+		asMap["thinking"] = ""
+	}
+
+	fieldsInOrder := [...]string{"kind", "strategy", "cacheAffinity", "thinking", "tiers"}
 	for _, k := range fieldsInOrder {
 		v, ok := asMap[k]
 		if !ok {
@@ -7493,6 +7716,13 @@ func (ec *executionContext) unmarshalInputUpdateVirtualModelInput(ctx context.Co
 				return it, err
 			}
 			it.CacheAffinity = data
+		case "thinking":
+			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("thinking"))
+			data, err := ec.unmarshalNString2string(ctx, v)
+			if err != nil {
+				return it, err
+			}
+			it.Thinking = data
 		case "tiers":
 			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("tiers"))
 			data, err := ec.unmarshalNTierInput2ᚕgithubᚗcomᚋHarikiRitoᚋaiᚑproxyᚋbackendᚋinternalᚋmodulesᚋvirtualmodelsᚐTierInputᚄ(ctx, v)
@@ -8120,6 +8350,11 @@ func (ec *executionContext) _ProviderModel(ctx context.Context, sel ast.Selectio
 			if out.Values[i] == graphql.Null {
 				out.Invalids++
 			}
+		case "thinking":
+			out.Values[i] = ec._ProviderModel_thinking(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
 		default:
 			panic("unknown field " + strconv.Quote(field.Name))
 		}
@@ -8448,6 +8683,44 @@ func (ec *executionContext) _Settings(ctx context.Context, sel ast.SelectionSet,
 	return out
 }
 
+var thinkingLevelImplementors = []string{"ThinkingLevel"}
+
+func (ec *executionContext) _ThinkingLevel(ctx context.Context, sel ast.SelectionSet, obj *providers.ThinkingLevel) graphql.Marshaler {
+	fields := graphql.CollectFields(ec.OperationContext, sel, thinkingLevelImplementors)
+
+	out := graphql.NewFieldSet(fields)
+	deferred := graphql.NewDeferredGroup(ctx)
+	for i, field := range fields {
+		switch field.Name {
+		case "__typename":
+			out.Values[i] = graphql.MarshalString("ThinkingLevel")
+		case "level":
+			out.Values[i] = ec._ThinkingLevel_level(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "params":
+			out.Values[i] = ec._ThinkingLevel_params(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		default:
+			panic("unknown field " + strconv.Quote(field.Name))
+		}
+	}
+	out.Dispatch(ctx)
+	if out.Invalids > 0 {
+		return graphql.Null
+	}
+
+	if n := len(deferred.Defers); n > 0 {
+		atomic.AddInt32(&ec.Deferred, int32(min(n, math.MaxInt32)))
+		ec.ProcessDeferredGroup(deferred)
+	}
+
+	return out
+}
+
 var usageRecordImplementors = []string{"UsageRecord"}
 
 func (ec *executionContext) _UsageRecord(ctx context.Context, sel ast.SelectionSet, obj *usage.Record) graphql.Marshaler {
@@ -8738,6 +9011,11 @@ func (ec *executionContext) _VirtualModel(ctx context.Context, sel ast.Selection
 			}
 		case "cacheAffinity":
 			out.Values[i] = ec._VirtualModel_cacheAffinity(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "thinking":
+			out.Values[i] = ec._VirtualModel_thinking(ctx, field, obj)
 			if out.Values[i] == graphql.Null {
 				out.Invalids++
 			}
@@ -9632,6 +9910,45 @@ func (ec *executionContext) marshalNString2ᚕstringᚄ(ctx context.Context, sel
 	}
 
 	return ret
+}
+
+func (ec *executionContext) marshalNThinkingLevel2githubᚗcomᚋHarikiRitoᚋaiᚑproxyᚋbackendᚋinternalᚋmodulesᚋprovidersᚐThinkingLevel(ctx context.Context, sel ast.SelectionSet, v providers.ThinkingLevel) graphql.Marshaler {
+	return ec._ThinkingLevel(ctx, sel, &v)
+}
+
+func (ec *executionContext) marshalNThinkingLevel2ᚕgithubᚗcomᚋHarikiRitoᚋaiᚑproxyᚋbackendᚋinternalᚋmodulesᚋprovidersᚐThinkingLevelᚄ(ctx context.Context, sel ast.SelectionSet, v []providers.ThinkingLevel) graphql.Marshaler {
+	ret := graphql.MarshalSliceConcurrently(ctx, len(v), 0, false, func(ctx context.Context, i int) graphql.Marshaler {
+		fc := graphql.GetFieldContext(ctx)
+		fc.Result = &v[i]
+		return ec.marshalNThinkingLevel2githubᚗcomᚋHarikiRitoᚋaiᚑproxyᚋbackendᚋinternalᚋmodulesᚋprovidersᚐThinkingLevel(ctx, sel, v[i])
+	})
+
+	for _, e := range ret {
+		if e == graphql.Null {
+			return graphql.Null
+		}
+	}
+
+	return ret
+}
+
+func (ec *executionContext) unmarshalNThinkingLevelInput2githubᚗcomᚋHarikiRitoᚋaiᚑproxyᚋbackendᚋinternalᚋmodulesᚋprovidersᚐThinkingLevel(ctx context.Context, v any) (providers.ThinkingLevel, error) {
+	res, err := ec.unmarshalInputThinkingLevelInput(ctx, v)
+	return res, graphql.ErrorOnPath(ctx, err)
+}
+
+func (ec *executionContext) unmarshalNThinkingLevelInput2ᚕgithubᚗcomᚋHarikiRitoᚋaiᚑproxyᚋbackendᚋinternalᚋmodulesᚋprovidersᚐThinkingLevelᚄ(ctx context.Context, v any) ([]providers.ThinkingLevel, error) {
+	vSlice := graphql.CoerceList(v)
+	var err error
+	res := make([]providers.ThinkingLevel, len(vSlice))
+	for i := range vSlice {
+		ctx := graphql.WithPathContext(ctx, graphql.NewPathWithIndex(i))
+		res[i], err = ec.unmarshalNThinkingLevelInput2githubᚗcomᚋHarikiRitoᚋaiᚑproxyᚋbackendᚋinternalᚋmodulesᚋprovidersᚐThinkingLevel(ctx, vSlice[i])
+		if err != nil {
+			return nil, err
+		}
+	}
+	return res, nil
 }
 
 func (ec *executionContext) unmarshalNTierInput2githubᚗcomᚋHarikiRitoᚋaiᚑproxyᚋbackendᚋinternalᚋmodulesᚋvirtualmodelsᚐTierInput(ctx context.Context, v any) (virtualmodels.TierInput, error) {

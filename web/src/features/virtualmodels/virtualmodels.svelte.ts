@@ -49,6 +49,7 @@ export interface VirtualModel {
 	kind: Kind;
 	strategy: Strategy;
 	cacheAffinity: boolean;
+	thinking: string;
 	tiers: { priority: number; enabled: boolean; entries: ModelEntry[] }[];
 	createdAt: string;
 	updatedAt: string;
@@ -78,6 +79,8 @@ export interface Draft {
 	kind: Kind;
 	strategy: Strategy;
 	cacheAffinity: boolean;
+	// "" = follow the client, else a pinned level
+	thinking: string;
 	tiers: DraftTier[];
 }
 
@@ -92,7 +95,7 @@ const REQUEST_FAILED = 'Request failed';
 const HTTP_ERRORS: Record<number, string> = { 401: 'Signed out', 403: 'Access denied' };
 const OPENAI_PROVIDER_KIND = 'openai_compatible';
 
-const LIST_QUERY = `{ virtualModels { id name kind strategy cacheAffinity createdAt updatedAt
+const LIST_QUERY = `{ virtualModels { id name kind strategy cacheAffinity thinking createdAt updatedAt
   tiers { priority enabled entries { id providerId providerName model weight dropParams status } } }
   providers { id name kind models { id } enabled cacheAffinitySeconds } }`;
 
@@ -114,6 +117,7 @@ const emptyDraft = (): Draft => ({
 	kind: 'chat',
 	strategy: 'round_robin',
 	cacheAffinity: true,
+	thinking: '',
 	tiers: [blankTier()]
 });
 
@@ -191,6 +195,7 @@ export const draftFromModel = (m: VirtualModel): Draft => ({
 	kind: m.kind,
 	strategy: m.strategy,
 	cacheAffinity: m.cacheAffinity,
+	thinking: m.thinking,
 	tiers: m.tiers.map((t) => ({
 		enabled: t.enabled,
 		entries: t.entries.map((e) => ({

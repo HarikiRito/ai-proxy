@@ -4,7 +4,10 @@ import { formatTokens } from '#src/utils.js';
 import {
 	ANTHROPIC_CACHE_AFFINITY_SECONDS,
 	DEFAULT_CACHE_AFFINITY_SECONDS,
-	type ProviderKind
+	type ProviderKind,
+	THINKING_LEVELS,
+	type ThinkingLevel,
+	type ThinkingLevelName
 } from './presets';
 
 export interface ProviderKey {
@@ -27,6 +30,8 @@ export const MODEL_KINDS: { value: ModelKind; label: string; defaultPath: string
 export interface ModelRow {
 	id: string;
 	kind: ModelKind;
+	// Supported levels, weakest first; empty = request fields pass through.
+	thinking: ThinkingLevel[];
 }
 
 // A draft row has a client-only key so a test result stays with its row while rows are edited and removed.
@@ -110,7 +115,7 @@ const CUSTOM = 'custom';
 
 const REQUEST_FAILED = 'Request failed';
 
-const LIST_QUERY = `{ providers { id name kind baseUrl enabled models { id kind } paths { kind path } cacheAffinitySeconds maxInFlight capacity
+const LIST_QUERY = `{ providers { id name kind baseUrl enabled models { id kind thinking { level params } } paths { kind path } cacheAffinitySeconds maxInFlight capacity
   keys { id name enabled maxInFlight weight maskedKey } } }`;
 
 const MUTATIONS = {
@@ -146,10 +151,34 @@ export const formatBenchmark = (r: BenchmarkResult): string =>
 
 const emptyPaths = (): Record<ModelKind, string> => ({ chat: '', decision: '', transcription: '' });
 
-// Trimmed rows without blanks or (id, kind) duplicates, in order.
+// Checking a level adds it with empty params, in canonical order; unchecking removes it.
+export const setThinkingLevel = (
+	levels: ThinkingLevel[],
+	level: ThinkingLevelName,
+	on: boolean
+): ThinkingLevel[] => {
+	const rest = levels.filter((l) => l.level !== level);
+	return on
+		? [...rest, { level, params: '{}' }].sort(
+				(a, b) => THINKING_LEVELS.indexOf(a.level) - THINKING_LEVELS.indexOf(b.level)
+			)
+		: rest;
+};
+
+export const setThinkingParams = (
+	levels: ThinkingLevel[],
+	level: ThinkingLevelName,
+	params: string
+): ThinkingLevel[] => levels.map((l) => (l.level === level ? { ...l, params } : l));
+
+// Trimmed rows without blanks or (id, kind) duplicates, in order; blank params mean no patch.
 export const modelsInput = (rows: ModelRow[]): ModelRow[] =>
 	rows
-		.map((r) => ({ id: r.id.trim(), kind: r.kind }))
+		.map((r) => ({
+			id: r.id.trim(),
+			kind: r.kind,
+			thinking: r.thinking.map((l) => ({ level: l.level, params: l.params.trim() || '{}' }))
+		}))
 		.filter((r, i, all) => r.id && all.findIndex((o) => o.id === r.id && o.kind === r.kind) === i);
 
 // Only kinds with a non-empty override.
@@ -196,7 +225,7 @@ export function createProvidersStore(authFetch: AuthFetch = (input, init) => fet
 	let nextKey = 0;
 
 	const draftModels = (rows: ModelRow[]): DraftModel[] =>
-		rows.map((r) => ({ id: r.id, kind: r.kind, key: nextKey++ }));
+		rows.map((r) => ({ id: r.id, kind: r.kind, thinking: r.thinking, key: nextKey++ }));
 
 	// Returns the GraphQL data, or null after recording why it failed.
 	async function request(
@@ -251,7 +280,7 @@ export function createProvidersStore(authFetch: AuthFetch = (input, init) => fet
 			name: draft.name || preset.name,
 			kind: preset.kind,
 			baseUrl: preset.api,
-			models: draftModels(presetModelIds(preset).map((id) => ({ id, kind: 'chat' }))),
+			models: draftModels(presetModelIds(preset).map((id) => ({ id, kind: 'chat', thinking: [] }))),
 			cacheAffinitySeconds: cacheAffinityFor(preset.kind)
 		};
 	}
@@ -292,7 +321,7 @@ export function createProvidersStore(authFetch: AuthFetch = (input, init) => fet
 	}
 
 	function addModel(): void {
-		draft.models.push(...draftModels([{ id: '', kind: 'chat' }]));
+		draft.models.push(...draftModels([{ id: '', kind: 'chat', thinking: [] }]));
 	}
 
 	function updateModel(key: number, patch: Partial<ModelRow>): void {

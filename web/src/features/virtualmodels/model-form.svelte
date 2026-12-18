@@ -6,6 +6,7 @@
 	import { Label } from '#src/components/ui/label/index.js';
 	import * as Select from '#src/components/ui/select/index.js';
 	import { Switch } from '#src/components/ui/switch/index.js';
+	import { THINKING_LEVELS } from '#src/features/providers/presets.js';
 	import {
 		affinityWarning,
 		KIND_LABELS,
@@ -22,6 +23,8 @@
 		store: ReturnType<typeof createVirtualModelsStore>;
 		open?: boolean;
 	}
+
+	const FOLLOW_CLIENT = 'client';
 
 	let { store, open = $bindable(false) }: Props = $props();
 
@@ -93,6 +96,27 @@
 						</Select.Content>
 					</Select.Root>
 				</div>
+			</div>
+			<div class="flex flex-col gap-2">
+				<Label>Thinking</Label>
+				<Select.Root
+					type="single"
+					value={store.draft.thinking || FOLLOW_CLIENT}
+					onValueChange={(v) => store.updateDraft({ thinking: v === FOLLOW_CLIENT ? '' : v })}
+				>
+					<Select.Trigger class="w-full sm:w-64">
+						{store.draft.thinking || 'Follow client'}
+					</Select.Trigger>
+					<Select.Content>
+						<Select.Item value={FOLLOW_CLIENT} label="Follow client">Follow client</Select.Item>
+						{#each THINKING_LEVELS as level (level)}
+							<Select.Item value={level} label={level}>{level}</Select.Item>
+						{/each}
+					</Select.Content>
+				</Select.Root>
+				<p class="text-sm text-muted-foreground">
+					A level overrides the client's reasoning fields, mapped per target model.
+				</p>
 			</div>
 			<div class="flex items-center gap-2">
 				<Switch

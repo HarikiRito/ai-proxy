@@ -24,6 +24,8 @@ const (
 	FieldStrategy = "strategy"
 	// FieldCacheAffinity holds the string denoting the cache_affinity field in the database.
 	FieldCacheAffinity = "cache_affinity"
+	// FieldThinking holds the string denoting the thinking field in the database.
+	FieldThinking = "thinking"
 	// FieldCreatedAt holds the string denoting the created_at field in the database.
 	FieldCreatedAt = "created_at"
 	// FieldUpdatedAt holds the string denoting the updated_at field in the database.
@@ -48,6 +50,7 @@ var Columns = []string{
 	FieldKind,
 	FieldStrategy,
 	FieldCacheAffinity,
+	FieldThinking,
 	FieldCreatedAt,
 	FieldUpdatedAt,
 }
@@ -67,6 +70,8 @@ var (
 	NameValidator func(string) error
 	// DefaultCacheAffinity holds the default value on creation for the "cache_affinity" field.
 	DefaultCacheAffinity bool
+	// DefaultThinking holds the default value on creation for the "thinking" field.
+	DefaultThinking string
 	// DefaultCreatedAt holds the default value on creation for the "created_at" field.
 	DefaultCreatedAt func() time.Time
 	// DefaultUpdatedAt holds the default value on creation for the "updated_at" field.
@@ -155,6 +160,11 @@ func ByStrategy(opts ...sql.OrderTermOption) OrderOption {
 // ByCacheAffinity orders the results by the cache_affinity field.
 func ByCacheAffinity(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldCacheAffinity, opts...).ToFunc()
+}
+
+// ByThinking orders the results by the thinking field.
+func ByThinking(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldThinking, opts...).ToFunc()
 }
 
 // ByCreatedAt orders the results by the created_at field.

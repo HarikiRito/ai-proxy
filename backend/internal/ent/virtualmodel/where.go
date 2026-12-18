@@ -66,6 +66,11 @@ func CacheAffinity(v bool) predicate.VirtualModel {
 	return predicate.VirtualModel(sql.FieldEQ(FieldCacheAffinity, v))
 }
 
+// Thinking applies equality check predicate on the "thinking" field. It's identical to ThinkingEQ.
+func Thinking(v string) predicate.VirtualModel {
+	return predicate.VirtualModel(sql.FieldEQ(FieldThinking, v))
+}
+
 // CreatedAt applies equality check predicate on the "created_at" field. It's identical to CreatedAtEQ.
 func CreatedAt(v time.Time) predicate.VirtualModel {
 	return predicate.VirtualModel(sql.FieldEQ(FieldCreatedAt, v))
@@ -189,6 +194,71 @@ func CacheAffinityEQ(v bool) predicate.VirtualModel {
 // CacheAffinityNEQ applies the NEQ predicate on the "cache_affinity" field.
 func CacheAffinityNEQ(v bool) predicate.VirtualModel {
 	return predicate.VirtualModel(sql.FieldNEQ(FieldCacheAffinity, v))
+}
+
+// ThinkingEQ applies the EQ predicate on the "thinking" field.
+func ThinkingEQ(v string) predicate.VirtualModel {
+	return predicate.VirtualModel(sql.FieldEQ(FieldThinking, v))
+}
+
+// ThinkingNEQ applies the NEQ predicate on the "thinking" field.
+func ThinkingNEQ(v string) predicate.VirtualModel {
+	return predicate.VirtualModel(sql.FieldNEQ(FieldThinking, v))
+}
+
+// ThinkingIn applies the In predicate on the "thinking" field.
+func ThinkingIn(vs ...string) predicate.VirtualModel {
+	return predicate.VirtualModel(sql.FieldIn(FieldThinking, vs...))
+}
+
+// ThinkingNotIn applies the NotIn predicate on the "thinking" field.
+func ThinkingNotIn(vs ...string) predicate.VirtualModel {
+	return predicate.VirtualModel(sql.FieldNotIn(FieldThinking, vs...))
+}
+
+// ThinkingGT applies the GT predicate on the "thinking" field.
+func ThinkingGT(v string) predicate.VirtualModel {
+	return predicate.VirtualModel(sql.FieldGT(FieldThinking, v))
+}
+
+// ThinkingGTE applies the GTE predicate on the "thinking" field.
+func ThinkingGTE(v string) predicate.VirtualModel {
+	return predicate.VirtualModel(sql.FieldGTE(FieldThinking, v))
+}
+
+// ThinkingLT applies the LT predicate on the "thinking" field.
+func ThinkingLT(v string) predicate.VirtualModel {
+	return predicate.VirtualModel(sql.FieldLT(FieldThinking, v))
+}
+
+// ThinkingLTE applies the LTE predicate on the "thinking" field.
+func ThinkingLTE(v string) predicate.VirtualModel {
+	return predicate.VirtualModel(sql.FieldLTE(FieldThinking, v))
+}
+
+// ThinkingContains applies the Contains predicate on the "thinking" field.
+func ThinkingContains(v string) predicate.VirtualModel {
+	return predicate.VirtualModel(sql.FieldContains(FieldThinking, v))
+}
+
+// ThinkingHasPrefix applies the HasPrefix predicate on the "thinking" field.
+func ThinkingHasPrefix(v string) predicate.VirtualModel {
+	return predicate.VirtualModel(sql.FieldHasPrefix(FieldThinking, v))
+}
+
+// ThinkingHasSuffix applies the HasSuffix predicate on the "thinking" field.
+func ThinkingHasSuffix(v string) predicate.VirtualModel {
+	return predicate.VirtualModel(sql.FieldHasSuffix(FieldThinking, v))
+}
+
+// ThinkingEqualFold applies the EqualFold predicate on the "thinking" field.
+func ThinkingEqualFold(v string) predicate.VirtualModel {
+	return predicate.VirtualModel(sql.FieldEqualFold(FieldThinking, v))
+}
+
+// ThinkingContainsFold applies the ContainsFold predicate on the "thinking" field.
+func ThinkingContainsFold(v string) predicate.VirtualModel {
+	return predicate.VirtualModel(sql.FieldContainsFold(FieldThinking, v))
 }
 
 // CreatedAtEQ applies the EQ predicate on the "created_at" field.

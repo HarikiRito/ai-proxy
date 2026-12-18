@@ -30,6 +30,9 @@ const (
 	StrategyLeastInFlight      Strategy = "least_in_flight"
 )
 
+// ThinkingLevels are the canonical thinking levels, weakest first.
+var ThinkingLevels = []string{"none", "minimal", "low", "medium", "high", "xhigh", "max"}
+
 type Status string
 
 const (
@@ -63,6 +66,7 @@ type Model struct {
 	Kind          Kind
 	Strategy      Strategy
 	CacheAffinity bool
+	Thinking      string // "" = follow the client, else the pinned thinking level
 	Tiers         []Tier
 	CreatedAt     time.Time
 	UpdatedAt     time.Time
@@ -102,6 +106,7 @@ type CreateInput struct {
 	Kind          Kind
 	Strategy      Strategy
 	CacheAffinity bool
+	Thinking      string
 	Tiers         []TierInput
 }
 
@@ -110,6 +115,7 @@ type UpdateInput struct {
 	Kind          Kind
 	Strategy      Strategy
 	CacheAffinity bool
+	Thinking      string
 	Tiers         []TierInput
 }
 
@@ -159,7 +165,7 @@ func (s *Service) Create(ctx context.Context, in CreateInput) (Model, error) {
 	if !namePattern.MatchString(in.Name) {
 		return Model{}, userError("name must be 1-64 characters: letters, digits, '.', '_', ':' or '-', starting with a letter or digit")
 	}
-	tiers, err := s.prepare(ctx, in.Kind, in.Strategy, in.Tiers)
+	tiers, err := s.prepare(ctx, in.Kind, in.Strategy, in.Thinking, in.Tiers)
 	if err != nil {
 		return Model{}, err
 	}
@@ -171,9 +177,9 @@ func (s *Service) Create(ctx context.Context, in CreateInput) (Model, error) {
 	return s.presentOne(ctx, m)
 }
 
-// Update replaces kind, strategy, cache affinity and the whole tier tree atomically.
+// Update replaces kind, strategy, cache affinity, thinking and the whole tier tree atomically.
 func (s *Service) Update(ctx context.Context, id string, in UpdateInput) (Model, error) {
-	tiers, err := s.prepare(ctx, in.Kind, in.Strategy, in.Tiers)
+	tiers, err := s.prepare(ctx, in.Kind, in.Strategy, in.Thinking, in.Tiers)
 	if err != nil {
 		return Model{}, err
 	}
@@ -199,12 +205,15 @@ func (s *Service) Delete(ctx context.Context, id string) error {
 }
 
 // prepare validates settings, tier structure and providers; it returns the tiers normalized.
-func (s *Service) prepare(ctx context.Context, kind Kind, strategy Strategy, tiers []TierInput) ([]TierInput, error) {
+func (s *Service) prepare(ctx context.Context, kind Kind, strategy Strategy, thinking string, tiers []TierInput) ([]TierInput, error) {
 	if !slices.Contains([]Kind{KindChat, KindTranscription, KindDecision}, kind) {
 		return nil, userError("unknown kind")
 	}
 	if !slices.Contains([]Strategy{StrategyRoundRobin, StrategyWeightedRoundRobin, StrategyPriorityOverflow, StrategyLeastInFlight}, strategy) {
 		return nil, userError("unknown strategy")
+	}
+	if thinking != "" && !slices.Contains(ThinkingLevels, thinking) {
+		return nil, userError("unknown thinking level")
 	}
 	tiers, err := normalizeTiers(tiers)
 	if err != nil {

@@ -6,6 +6,7 @@ import (
 	"errors"
 	"os"
 	"path/filepath"
+	"reflect"
 	"slices"
 	"strings"
 	"testing"
@@ -222,19 +223,19 @@ func TestProviderModelsRoundTrip(t *testing.T) {
 	}
 	in := validProvider()
 	in.Name = ptr("withmodels")
-	in.Models = []Model{{" gpt-4o ", "chat"}, {"gpt-4o", "chat"}, {"gpt-4o", "decision"}, {"  ", "chat"}}
+	in.Models = []Model{{ID: " gpt-4o ", Kind: "chat"}, {ID: "gpt-4o", Kind: "chat"}, {ID: "gpt-4o", Kind: "decision"}, {ID: "  ", Kind: "chat"}}
 	in.Paths = []Path{{"decision", " /openai/v1/decisions "}, {"chat", ""}}
 	q := mustCreate(t, s, in)
-	wantModels := []Model{{"gpt-4o", "chat"}, {"gpt-4o", "decision"}}
-	if !slices.Equal(q.Models, wantModels) || !slices.Equal(q.Paths, []Path{{"decision", "/openai/v1/decisions"}}) {
+	wantModels := []Model{{ID: "gpt-4o", Kind: "chat"}, {ID: "gpt-4o", Kind: "decision"}}
+	if !reflect.DeepEqual(q.Models, wantModels) || !slices.Equal(q.Paths, []Path{{"decision", "/openai/v1/decisions"}}) {
 		t.Fatalf("create: %v %v", q.Models, q.Paths)
 	}
 	got, err := s.UpdateProvider(ctx, q.ID, ProviderInput{Enabled: ptr(false)})
-	if err != nil || !slices.Equal(got.Models, wantModels) || len(got.Paths) != 1 {
+	if err != nil || !reflect.DeepEqual(got.Models, wantModels) || len(got.Paths) != 1 {
 		t.Fatalf("nil must keep models and paths: %v %v", got, err)
 	}
-	got, err = s.UpdateProvider(ctx, q.ID, ProviderInput{Models: []Model{{"o3", "chat"}}, Paths: []Path{}})
-	if err != nil || !slices.Equal(got.Models, []Model{{"o3", "chat"}}) || len(got.Paths) != 0 {
+	got, err = s.UpdateProvider(ctx, q.ID, ProviderInput{Models: []Model{{ID: "o3", Kind: "chat"}}, Paths: []Path{}})
+	if err != nil || !reflect.DeepEqual(got.Models, []Model{{ID: "o3", Kind: "chat"}}) || len(got.Paths) != 0 {
 		t.Fatalf("update: %v %v", got, err)
 	}
 	list, _ := s.ListProviders(ctx)
@@ -248,7 +249,7 @@ func TestProviderModelsRoundTrip(t *testing.T) {
 func TestProviderRejectsBadModelKindAndPaths(t *testing.T) {
 	s, _ := newService(t)
 	for _, in := range []ProviderInput{
-		{Models: []Model{{"m", "embedding"}}},
+		{Models: []Model{{ID: "m", Kind: "embedding"}}},
 		{Paths: []Path{{"embedding", "/x"}}},
 		{Paths: []Path{{"chat", "x"}}},
 		{Paths: []Path{{"chat", "/x?y=1"}}},
@@ -448,5 +449,45 @@ func TestByIDsReturnsKnownProvidersAndIgnoresUnknown(t *testing.T) {
 	}
 	if empty, err := s.ByIDs(context.Background(), nil); err != nil || len(empty) != 0 {
 		t.Fatalf("empty: %v %v", empty, err)
+	}
+}
+
+func TestProviderModelThinkingRoundTripsInCanonicalOrder(t *testing.T) {
+	s, _ := newService(t)
+	in := validProvider()
+	in.Models = []Model{{ID: "m", Kind: "chat", Thinking: []ThinkingLevel{
+		{Level: "max", Params: `{"reasoning_effort":"max"}`},
+		{Level: "none", Params: ` {"thinking":{"type":"disabled"}} `},
+	}}}
+	p := mustCreate(t, s, in)
+	want := []ThinkingLevel{
+		{Level: "none", Params: `{"thinking":{"type":"disabled"}}`},
+		{Level: "max", Params: `{"reasoning_effort":"max"}`},
+	}
+	if got := p.Models[0].Thinking; !reflect.DeepEqual(got, want) {
+		t.Fatalf("got %v", got)
+	}
+	got, err := s.UpdateProvider(context.Background(), p.ID, ProviderInput{Enabled: ptr(false)})
+	if err != nil || !reflect.DeepEqual(got.Models[0].Thinking, want) {
+		t.Fatalf("nil models must keep thinking: %v %v", got.Models, err)
+	}
+}
+
+func TestProviderRejectsBadThinking(t *testing.T) {
+	s, _ := newService(t)
+	for name, levels := range map[string][]ThinkingLevel{
+		"unknown level": {{Level: "ultra", Params: `{}`}},
+		"duplicate":     {{Level: "low", Params: `{}`}, {Level: "low", Params: `{"a":1}`}},
+		"array":         {{Level: "low", Params: `[]`}},
+		"scalar":        {{Level: "low", Params: `"x"`}},
+		"null":          {{Level: "low", Params: `null`}},
+		"blank":         {{Level: "low", Params: ``}},
+		"too long":      {{Level: "low", Params: `{"a":"` + strings.Repeat("x", maxThinkingParamsLen) + `"}`}},
+	} {
+		in := validProvider()
+		in.Models = []Model{{ID: "m", Kind: "chat", Thinking: levels}}
+		if _, err := s.CreateProvider(context.Background(), in); err == nil {
+			t.Errorf("%s accepted", name)
+		}
 	}
 }

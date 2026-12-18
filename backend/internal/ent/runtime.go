@@ -156,12 +156,16 @@ func init() {
 	virtualmodelDescCacheAffinity := virtualmodelFields[4].Descriptor()
 	// virtualmodel.DefaultCacheAffinity holds the default value on creation for the cache_affinity field.
 	virtualmodel.DefaultCacheAffinity = virtualmodelDescCacheAffinity.Default.(bool)
+	// virtualmodelDescThinking is the schema descriptor for thinking field.
+	virtualmodelDescThinking := virtualmodelFields[5].Descriptor()
+	// virtualmodel.DefaultThinking holds the default value on creation for the thinking field.
+	virtualmodel.DefaultThinking = virtualmodelDescThinking.Default.(string)
 	// virtualmodelDescCreatedAt is the schema descriptor for created_at field.
-	virtualmodelDescCreatedAt := virtualmodelFields[5].Descriptor()
+	virtualmodelDescCreatedAt := virtualmodelFields[6].Descriptor()
 	// virtualmodel.DefaultCreatedAt holds the default value on creation for the created_at field.
 	virtualmodel.DefaultCreatedAt = virtualmodelDescCreatedAt.Default.(func() time.Time)
 	// virtualmodelDescUpdatedAt is the schema descriptor for updated_at field.
-	virtualmodelDescUpdatedAt := virtualmodelFields[6].Descriptor()
+	virtualmodelDescUpdatedAt := virtualmodelFields[7].Descriptor()
 	// virtualmodel.DefaultUpdatedAt holds the default value on creation for the updated_at field.
 	virtualmodel.DefaultUpdatedAt = virtualmodelDescUpdatedAt.Default.(func() time.Time)
 	// virtualmodel.UpdateDefaultUpdatedAt holds the default value on update for the updated_at field.

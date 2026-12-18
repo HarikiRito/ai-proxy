@@ -56,7 +56,7 @@ func chatInput(name string, tiers ...TierInput) CreateInput {
 }
 
 func updateOf(m CreateInput) UpdateInput {
-	return UpdateInput{Kind: m.Kind, Strategy: m.Strategy, CacheAffinity: m.CacheAffinity, Tiers: m.Tiers}
+	return UpdateInput{Kind: m.Kind, Strategy: m.Strategy, CacheAffinity: m.CacheAffinity, Thinking: m.Thinking, Tiers: m.Tiers}
 }
 
 func mustCreate(t *testing.T, s *Service, in CreateInput) Model {
@@ -450,4 +450,30 @@ func TestDecisionAcceptsOnlyOpenAICompatibleProviders(t *testing.T) {
 	mustCreate(t, s, in("dec", oa))
 	_, err := s.Create(context.Background(), in("dec-a", an))
 	wantUserError(t, err, "decision models need an OpenAI-compatible provider")
+}
+
+func TestThinkingPinRoundTripsAndIsValidated(t *testing.T) {
+	s, dir := newService(t)
+	ctx := context.Background()
+	p := dir.add("p", "openai_compatible", true)
+	in := chatInput("a", tier(entry(p, "m1", 1)))
+	if m := mustCreate(t, s, in); m.Thinking != "" {
+		t.Fatalf("default must follow the client, got %q", m.Thinking)
+	}
+	in.Name, in.Thinking = "b", "high"
+	m := mustCreate(t, s, in)
+	if m.Thinking != "high" {
+		t.Fatalf("got %q", m.Thinking)
+	}
+	up := updateOf(in)
+	up.Thinking = "none"
+	if got, err := s.Update(ctx, m.ID, up); err != nil || got.Thinking != "none" {
+		t.Fatalf("update: %q %v", got.Thinking, err)
+	}
+	up.Thinking = "ultra"
+	_, err := s.Update(ctx, m.ID, up)
+	wantUserError(t, err, "thinking level")
+	in.Name, in.Thinking = "c", "ultra"
+	_, err = s.Create(ctx, in)
+	wantUserError(t, err, "thinking level")
 }

@@ -25,6 +25,8 @@ type VirtualModel {
   kind: VirtualModelKind!
   strategy: DistributionStrategy!
   cacheAffinity: Boolean!
+  "Empty follows the client's reasoning request; else a canonical level pinned for every call."
+  thinking: String!
   tiers: [VirtualModelTier!]!
   createdAt: Time!
   updatedAt: Time!
@@ -55,6 +57,7 @@ input CreateVirtualModelInput {
   kind: VirtualModelKind!
   strategy: DistributionStrategy!
   cacheAffinity: Boolean!
+  thinking: String! = ""
   tiers: [TierInput!]!
 }
 
@@ -63,6 +66,7 @@ input UpdateVirtualModelInput {
   kind: VirtualModelKind!
   strategy: DistributionStrategy!
   cacheAffinity: Boolean!
+  thinking: String! = ""
   tiers: [TierInput!]!
 }
 

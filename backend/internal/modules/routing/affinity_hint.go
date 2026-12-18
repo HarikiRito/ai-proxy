@@ -50,8 +50,9 @@ func (r *request) body(a attempt) ([]byte, string) {
 	f, v, hinted := r.hint(a)
 	hinted = hinted && f.body != ""
 	inject := r.injectUsage(a)
+	think := r.thinking(a)
 	drop := r.dropParams(a)
-	if !hinted && !inject && len(drop) == 0 {
+	if !hinted && !inject && len(drop) == 0 && !think.active() {
 		return r.pl.build(a.t.entry.Model, a.t.provider.Kind)
 	}
 	b := maps.Clone(r.pl.body)
@@ -61,6 +62,7 @@ func (r *request) body(a attempt) ([]byte, string) {
 	if inject {
 		b["stream_options"] = withIncludeUsage(b["stream_options"])
 	}
+	think.apply(b)
 	for _, k := range drop {
 		delete(b, k)
 	}

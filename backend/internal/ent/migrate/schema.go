@@ -176,6 +176,7 @@ var (
 		{Name: "kind", Type: field.TypeEnum, Enums: []string{"chat", "transcription", "decision"}},
 		{Name: "strategy", Type: field.TypeEnum, Enums: []string{"round_robin", "weighted_round_robin", "priority_overflow", "least_in_flight"}, Default: "round_robin"},
 		{Name: "cache_affinity", Type: field.TypeBool, Default: true},
+		{Name: "thinking", Type: field.TypeString, Default: ""},
 		{Name: "created_at", Type: field.TypeTime},
 		{Name: "updated_at", Type: field.TypeTime},
 	}

@@ -1,4 +1,4 @@
-h1:4BQCL1CrsFMM8PghGBmxxE7qgMbI5cu3uSXIJcuxhFE=
+h1:5q3NORCm5N+gIuiimbaceg2JZdM5QGTxdvdH607BzI0=
 20261111120131_init.sql h1:v/PLsnDWSS3pdUfJKWQJafyZs4bljD7XBp+w++N7DDc=
 20261111155902_providers.sql h1:WOCh9VxUN067BptPcXwwOUPN+RnvsY1j4NSO4PQ8R/I=
 20261111173632_proxykeys.sql h1:GwxzWj+rldEuJ8IvUvXz4uhFNRkO32AMg2zpM4AO5Nc=
@@ -13,3 +13,4 @@ h1:4BQCL1CrsFMM8PghGBmxxE7qgMbI5cu3uSXIJcuxhFE=
 20261213160827_entry_drop_params.sql h1:D63fpYzn/foQE1uS0A8oc8Nh70Rru0ezbnEBnzwK7xw=
 20261214085550_tier_enabled.sql h1:smgycBR4D/2exp/PMdc7i2BFV8xgAFXHkSjxGiQZyBc=
 20261217091714_provider_model_kinds_paths.sql h1:M4RbQDDvk/LKLmcBWpX4y7MhF2Im1+0H92u6YcCeduA=
+20261218100928_virtualmodel_thinking.sql h1:UhB4CHddZjheFKRmPq3O0gQWOwhF6/iru2T4jvMaQ+4=

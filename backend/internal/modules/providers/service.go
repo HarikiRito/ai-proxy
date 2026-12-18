@@ -3,8 +3,11 @@ package providers
 
 import (
 	"context"
+	"encoding/json"
+	"fmt"
 	"net/url"
 	"slices"
+	"strconv"
 	"strings"
 
 	"github.com/HarikiRito/ai-proxy/backend/internal/ent"
@@ -38,8 +41,15 @@ type Deps struct {
 
 // Model is a model id a provider serves, used for one model kind.
 type Model struct {
-	ID   string
-	Kind virtualmodels.Kind
+	ID       string
+	Kind     virtualmodels.Kind
+	Thinking []ThinkingLevel // ordered weakest first; empty = request fields pass through
+}
+
+// ThinkingLevel is a canonical level the model supports; Params is the JSON object merged into the request body to select it.
+type ThinkingLevel struct {
+	Level  string
+	Params string
 }
 
 // Path replaces the default upstream path of a model kind, appended to the base URL verbatim.
@@ -143,6 +153,16 @@ func (p Provider) PathFor(kind virtualmodels.Kind) string {
 	return ""
 }
 
+// ThinkingFor is the thinking map of a model, empty when the model is unknown or has none.
+func (p Provider) ThinkingFor(model string, kind virtualmodels.Kind) []ThinkingLevel {
+	for _, m := range p.Models {
+		if m.ID == model && m.Kind == kind {
+			return m.Thinking
+		}
+	}
+	return nil
+}
+
 func (s *Service) DeleteProvider(ctx context.Context, id string) error {
 	return s.store.delete(ctx, id)
 }
@@ -235,6 +255,9 @@ func validateModelsPaths(in ProviderInput) error {
 		if !slices.Contains(modelKinds, m.Kind) {
 			return userError("unknown model kind")
 		}
+		if err := validateThinking(m.Thinking); err != nil {
+			return err
+		}
 	}
 	for _, o := range in.Paths {
 		switch {
@@ -243,6 +266,27 @@ func validateModelsPaths(in ProviderInput) error {
 		case !strings.HasPrefix(o.Path, "/") || strings.ContainsAny(o.Path, "? \t\r\n#") || strings.Contains(o.Path, "://"):
 			return userError("path must start with / and contain no scheme, whitespace, ? or #")
 		}
+	}
+	return nil
+}
+
+const maxThinkingParamsLen = 4096
+
+func validateThinking(levels []ThinkingLevel) error {
+	seen := map[string]bool{}
+	for _, l := range levels {
+		var obj map[string]json.RawMessage
+		switch {
+		case !slices.Contains(virtualmodels.ThinkingLevels, l.Level):
+			return userError("unknown thinking level " + strconv.Quote(l.Level))
+		case seen[l.Level]:
+			return userError("duplicate thinking level " + strconv.Quote(l.Level))
+		case len(l.Params) > maxThinkingParamsLen:
+			return userError(fmt.Sprintf("thinking params for %q are longer than %d characters", l.Level, maxThinkingParamsLen))
+		case json.Unmarshal([]byte(l.Params), &obj) != nil || obj == nil:
+			return userError(fmt.Sprintf("thinking params for %q must be a JSON object", l.Level))
+		}
+		seen[l.Level] = true
 	}
 	return nil
 }
@@ -305,14 +349,28 @@ func validateKey(in KeyInput) error {
 	return nil
 }
 
-// cleanModels trims ids and drops blanks and duplicates by (id, kind).
+// cleanModels trims ids and drops blanks and duplicates by (id, kind); thinking levels are put in canonical order.
 func cleanModels(models []Model) []Model {
 	out := make([]Model, 0, len(models))
 	for _, m := range models {
-		if m.ID = strings.TrimSpace(m.ID); m.ID != "" && !slices.Contains(out, m) {
-			out = append(out, m)
+		m.ID = strings.TrimSpace(m.ID)
+		if m.ID == "" || slices.ContainsFunc(out, func(o Model) bool { return o.ID == m.ID && o.Kind == m.Kind }) {
+			continue
 		}
+		m.Thinking = sortedThinking(m.Thinking)
+		out = append(out, m)
 	}
+	return out
+}
+
+func sortedThinking(levels []ThinkingLevel) []ThinkingLevel {
+	out := slices.Clone(levels)
+	for i := range out {
+		out[i].Level, out[i].Params = strings.TrimSpace(out[i].Level), strings.TrimSpace(out[i].Params)
+	}
+	slices.SortStableFunc(out, func(a, b ThinkingLevel) int {
+		return slices.Index(virtualmodels.ThinkingLevels, a.Level) - slices.Index(virtualmodels.ThinkingLevels, b.Level)
+	})
 	return out
 }
 

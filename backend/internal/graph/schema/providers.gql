@@ -7,11 +7,25 @@ enum ProviderKind {
 type ProviderModel {
   id: String!
   kind: VirtualModelKind!
+  "Supported thinking levels, weakest first; empty = request fields pass through."
+  thinking: [ThinkingLevel!]!
+}
+
+"A canonical level (none, minimal, low, medium, high, xhigh, max) and the JSON object merged into the request body to select it."
+type ThinkingLevel {
+  level: String!
+  params: String!
 }
 
 input ProviderModelInput {
   id: String!
   kind: VirtualModelKind!
+  thinking: [ThinkingLevelInput!]! = []
+}
+
+input ThinkingLevelInput {
+  level: String!
+  params: String!
 }
 
 "Replaces the default upstream path of a model kind; appended to the base URL verbatim."

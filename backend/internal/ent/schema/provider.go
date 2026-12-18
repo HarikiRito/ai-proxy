@@ -14,8 +14,15 @@ import (
 
 // ProviderModel is one model id a provider serves, tagged with the model kind it is used for.
 type ProviderModel struct {
-	ID   string `json:"id"`
-	Kind string `json:"kind"`
+	ID       string          `json:"id"`
+	Kind     string          `json:"kind"`
+	Thinking []ThinkingLevel `json:"thinking,omitempty"`
+}
+
+// ThinkingLevel is a canonical thinking level a model supports and the JSON object patch that selects it.
+type ThinkingLevel struct {
+	Level  string `json:"level"`
+	Params string `json:"params"`
 }
 
 // Provider is an upstream AI provider; owned by the providers module.

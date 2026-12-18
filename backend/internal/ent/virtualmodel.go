@@ -26,6 +26,8 @@ type VirtualModel struct {
 	Strategy virtualmodel.Strategy `json:"strategy,omitempty"`
 	// CacheAffinity holds the value of the "cache_affinity" field.
 	CacheAffinity bool `json:"cache_affinity,omitempty"`
+	// Thinking holds the value of the "thinking" field.
+	Thinking string `json:"thinking,omitempty"`
 	// CreatedAt holds the value of the "created_at" field.
 	CreatedAt time.Time `json:"created_at,omitempty"`
 	// UpdatedAt holds the value of the "updated_at" field.
@@ -61,7 +63,7 @@ func (*VirtualModel) scanValues(columns []string) ([]any, error) {
 		switch columns[i] {
 		case virtualmodel.FieldCacheAffinity:
 			values[i] = new(sql.NullBool)
-		case virtualmodel.FieldName, virtualmodel.FieldKind, virtualmodel.FieldStrategy:
+		case virtualmodel.FieldName, virtualmodel.FieldKind, virtualmodel.FieldStrategy, virtualmodel.FieldThinking:
 			values[i] = new(sql.NullString)
 		case virtualmodel.FieldCreatedAt, virtualmodel.FieldUpdatedAt:
 			values[i] = new(sql.NullTime)
@@ -111,6 +113,12 @@ func (_m *VirtualModel) assignValues(columns []string, values []any) error {
 				return fmt.Errorf("unexpected type %T for field cache_affinity", values[i])
 			} else if value.Valid {
 				_m.CacheAffinity = value.Bool
+			}
+		case virtualmodel.FieldThinking:
+			if value, ok := values[i].(*sql.NullString); !ok {
+				return fmt.Errorf("unexpected type %T for field thinking", values[i])
+			} else if value.Valid {
+				_m.Thinking = value.String
 			}
 		case virtualmodel.FieldCreatedAt:
 			if value, ok := values[i].(*sql.NullTime); !ok {
@@ -176,6 +184,9 @@ func (_m *VirtualModel) String() string {
 	builder.WriteString(", ")
 	builder.WriteString("cache_affinity=")
 	builder.WriteString(fmt.Sprintf("%v", _m.CacheAffinity))
+	builder.WriteString(", ")
+	builder.WriteString("thinking=")
+	builder.WriteString(_m.Thinking)
 	builder.WriteString(", ")
 	builder.WriteString("created_at=")
 	builder.WriteString(_m.CreatedAt.Format(time.ANSIC))

@@ -101,6 +101,7 @@ func (st *store) create(ctx context.Context, in CreateInput) (Model, error) {
 			SetKind(entmodel.Kind(in.Kind)).
 			SetStrategy(entmodel.Strategy(in.Strategy)).
 			SetCacheAffinity(in.CacheAffinity).
+			SetThinking(in.Thinking).
 			Save(ctx)
 		if err != nil {
 			return err
@@ -125,6 +126,7 @@ func (st *store) update(ctx context.Context, id string, in UpdateInput) (Model, 
 			SetKind(entmodel.Kind(in.Kind)).
 			SetStrategy(entmodel.Strategy(in.Strategy)).
 			SetCacheAffinity(in.CacheAffinity).
+			SetThinking(in.Thinking).
 			Exec(ctx); err != nil {
 			return err
 		}
@@ -190,7 +192,7 @@ func (st *store) delete(ctx context.Context, id string) error {
 func toModel(row *ent.VirtualModel) Model {
 	m := Model{
 		ID: row.ID.String(), Name: row.Name, Kind: Kind(row.Kind), Strategy: Strategy(row.Strategy),
-		CacheAffinity: row.CacheAffinity, CreatedAt: row.CreatedAt, UpdatedAt: row.UpdatedAt,
+		CacheAffinity: row.CacheAffinity, Thinking: row.Thinking, CreatedAt: row.CreatedAt, UpdatedAt: row.UpdatedAt,
 		Tiers: make([]Tier, len(row.Edges.Tiers)),
 	}
 	for i, t := range row.Edges.Tiers {

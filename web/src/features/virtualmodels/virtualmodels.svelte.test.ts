@@ -60,6 +60,7 @@ const model = (over: Partial<VirtualModel> = {}): VirtualModel => ({
 	kind: 'chat',
 	strategy: 'weighted_round_robin',
 	cacheAffinity: false,
+	thinking: '',
 	tiers: [
 		{
 			priority: 0,
@@ -133,6 +134,7 @@ describe('draft mapping', () => {
 			kind: 'chat',
 			strategy: 'weighted_round_robin',
 			cacheAffinity: false,
+			thinking: '',
 			tiers: [
 				{
 					enabled: true,
@@ -140,6 +142,7 @@ describe('draft mapping', () => {
 				}
 			]
 		});
+		expect(toInput(draftFromModel(model({ thinking: 'high' })), true).thinking).toBe('high');
 		expect(toInput(draft, true)).not.toHaveProperty('name');
 	});
 });
@@ -186,6 +189,7 @@ describe('store', () => {
 				kind: 'chat',
 				strategy: 'priority_overflow',
 				cacheAffinity: false,
+				thinking: '',
 				tiers: [
 					{
 						enabled: true,
