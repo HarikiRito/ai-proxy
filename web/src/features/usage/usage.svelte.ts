@@ -102,8 +102,6 @@ export function overall(totals: UsageTotal[]): { ratio: string; breaks: number }
 	};
 }
 
-export const tokenText = (n: number | null): string => (n === null ? '-' : String(n));
-
 export const statusVariant = (status: number): BadgeVariant =>
 	status === 499 ? 'secondary' : status >= 400 ? 'destructive' : 'default';
 

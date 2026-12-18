@@ -4,7 +4,7 @@
 	import { Button } from '#src/components/ui/button/index.js';
 	import PageHeader from '#src/components/PageHeader.svelte';
 	import StatTile from '#src/components/StatTile.svelte';
-	import { cn, formatTime } from '#src/utils.js';
+	import { cn, formatTime, formatTokens } from '#src/utils.js';
 	import * as Select from '#src/components/ui/select/index.js';
 	import * as Table from '#src/components/ui/table/index.js';
 	import { AUTH_FETCH_KEY } from '#src/features/auth/auth.svelte.js';
@@ -17,7 +17,6 @@
 		overall,
 		PAGE_SIZE,
 		statusVariant,
-		tokenText,
 		type AuthFetch
 	} from './usage.svelte';
 
@@ -79,8 +78,8 @@
 
 	<div class="grid grid-cols-2 gap-4 lg:grid-cols-5">
 		<StatTile label="Requests" value={sum((t) => t.requests)} />
-		<StatTile label="Tokens in" value={sum((t) => t.inputTokens)} />
-		<StatTile label="Tokens out" value={sum((t) => t.outputTokens)} />
+		<StatTile label="Tokens in" value={formatTokens(sum((t) => t.inputTokens))} />
+		<StatTile label="Tokens out" value={formatTokens(sum((t) => t.outputTokens))} />
 		<StatTile label="Errors" value={sum((t) => t.errors)} />
 		<StatTile label="Cache hit ratio" value={summary.ratio} />
 	</div>
@@ -175,10 +174,10 @@
 						<Table.Cell class="font-semibold">{row.label}</Table.Cell>
 						<Table.Cell class="text-right">{row.requests}</Table.Cell>
 						<Table.Cell class="text-right">{row.errors}</Table.Cell>
-						<Table.Cell class="text-right">{row.inputTokens}</Table.Cell>
-						<Table.Cell class="text-right">{row.outputTokens}</Table.Cell>
-						<Table.Cell class="text-right">{row.cacheReadTokens}</Table.Cell>
-						<Table.Cell class="text-right">{row.cacheCreationTokens}</Table.Cell>
+						<Table.Cell class="text-right">{formatTokens(row.inputTokens)}</Table.Cell>
+						<Table.Cell class="text-right">{formatTokens(row.outputTokens)}</Table.Cell>
+						<Table.Cell class="text-right">{formatTokens(row.cacheReadTokens)}</Table.Cell>
+						<Table.Cell class="text-right">{formatTokens(row.cacheCreationTokens)}</Table.Cell>
 						<Table.Cell class="text-right"
 							>{hitRatio(row.cacheReadTokens, row.inputTokens)}</Table.Cell
 						>
@@ -233,10 +232,10 @@
 						<Table.Cell>{r.model ?? '-'}</Table.Cell>
 						<Table.Cell><Badge variant={statusVariant(r.status)}>{r.status}</Badge></Table.Cell>
 						<Table.Cell class="text-right">{r.durationMs} ms</Table.Cell>
-						<Table.Cell class="text-right">{tokenText(r.inputTokens)}</Table.Cell>
-						<Table.Cell class="text-right">{tokenText(r.outputTokens)}</Table.Cell>
-						<Table.Cell class="text-right">{tokenText(r.cacheReadTokens)}</Table.Cell>
-						<Table.Cell class="text-right">{tokenText(r.cacheCreationTokens)}</Table.Cell>
+						<Table.Cell class="text-right">{formatTokens(r.inputTokens)}</Table.Cell>
+						<Table.Cell class="text-right">{formatTokens(r.outputTokens)}</Table.Cell>
+						<Table.Cell class="text-right">{formatTokens(r.cacheReadTokens)}</Table.Cell>
+						<Table.Cell class="text-right">{formatTokens(r.cacheCreationTokens)}</Table.Cell>
 						<Table.Cell class="text-right">{hitRatio(r.cacheReadTokens, r.inputTokens)}</Table.Cell>
 						<Table.Cell class={cn('text-right', r.steps > 1 && 'font-bold text-destructive')}
 							>{r.steps}</Table.Cell
