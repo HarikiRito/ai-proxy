@@ -9,7 +9,9 @@ import {
 	modelsInput,
 	opencodeKeysNote,
 	type Provider,
-	pathsInput
+	pathsInput,
+	setThinkingLevel,
+	setThinkingParams
 } from './providers.svelte';
 
 const SECRET = 'sk-DISTINCTIVE-secret-abcd1234';
@@ -90,14 +92,25 @@ describe('serializers', () => {
 	it('modelsInput trims, drops blanks and dedupes by id and kind keeping order', () => {
 		expect(
 			modelsInput([
-				{ id: ' a ', kind: 'chat' },
-				{ id: '', kind: 'chat' },
-				{ id: 'a', kind: 'chat' },
-				{ id: 'a', kind: 'decision' }
+				{ id: ' a ', kind: 'chat', thinking: [] },
+				{ id: '', kind: 'chat', thinking: [] },
+				{ id: 'a', kind: 'chat', thinking: [] },
+				{ id: 'a', kind: 'decision', thinking: [] }
 			])
 		).toEqual([
-			{ id: 'a', kind: 'chat' },
-			{ id: 'a', kind: 'decision' }
+			{ id: 'a', kind: 'chat', thinking: [] },
+			{ id: 'a', kind: 'decision', thinking: [] }
+		]);
+	});
+
+	it('thinking helpers keep canonical order and modelsInput defaults blank params', () => {
+		const on = setThinkingLevel(setThinkingLevel([], 'high', true), 'none', true);
+		expect(on.map((l) => l.level)).toEqual(['none', 'high']);
+		expect(setThinkingLevel(on, 'none', false).map((l) => l.level)).toEqual(['high']);
+		const set = setThinkingParams(on, 'high', ' {"reasoning_effort":"high"} ');
+		expect(modelsInput([{ id: 'a', kind: 'chat', thinking: set }])[0].thinking).toEqual([
+			{ level: 'none', params: '{}' },
+			{ level: 'high', params: '{"reasoning_effort":"high"}' }
 		]);
 	});
 
@@ -161,26 +174,26 @@ describe('presets and draft', () => {
 	it('applyPreset fills models with the preset chat models, editable afterwards', () => {
 		const { store } = setup();
 		store.applyPreset(openai);
-		expect(store.draft.models).toMatchObject([{ id: 'gpt-4o', kind: 'chat' }]);
+		expect(store.draft.models).toMatchObject([{ id: 'gpt-4o', kind: 'chat', thinking: [] }]);
 		store.addModel();
-		store.updateModel(store.draft.models[1].key, { id: 'mine', kind: 'decision' });
+		store.updateModel(store.draft.models[1].key, { id: 'mine', kind: 'decision', thinking: [] });
 		expect(store.draft.models).toMatchObject([
-			{ id: 'gpt-4o', kind: 'chat' },
-			{ id: 'mine', kind: 'decision' }
+			{ id: 'gpt-4o', kind: 'chat', thinking: [] },
+			{ id: 'mine', kind: 'decision', thinking: [] }
 		]);
 		store.removeModel(store.draft.models[0].key);
-		expect(store.draft.models).toMatchObject([{ id: 'mine', kind: 'decision' }]);
+		expect(store.draft.models).toMatchObject([{ id: 'mine', kind: 'decision', thinking: [] }]);
 	});
 
 	it('startEdit loads stored models and path overrides', () => {
 		const { store } = setup();
 		store.startEdit(
 			provider({
-				models: [{ id: 'a', kind: 'decision' }],
+				models: [{ id: 'a', kind: 'decision', thinking: [] }],
 				paths: [{ kind: 'decision', path: '/d' }]
 			})
 		);
-		expect(store.draft.models).toMatchObject([{ id: 'a', kind: 'decision' }]);
+		expect(store.draft.models).toMatchObject([{ id: 'a', kind: 'decision', thinking: [] }]);
 		expect(store.draft.paths).toEqual({ chat: '', decision: '/d', transcription: '' });
 	});
 
@@ -209,7 +222,7 @@ describe('submitDraft', () => {
 			name: 'OpenAI',
 			kind: 'openai_compatible',
 			baseUrl: 'https://api.openai.com/v1',
-			models: [{ id: 'gpt-4o', kind: 'chat' }],
+			models: [{ id: 'gpt-4o', kind: 'chat', thinking: [] }],
 			paths: [],
 			cacheAffinitySeconds: 600,
 			enabled: true
@@ -225,8 +238,8 @@ describe('submitDraft', () => {
 			provider({
 				id: 'p9',
 				models: [
-					{ id: 'a', kind: 'chat' },
-					{ id: 'a', kind: 'chat' }
+					{ id: 'a', kind: 'chat', thinking: [] },
+					{ id: 'a', kind: 'chat', thinking: [] }
 				],
 				maxInFlight: 3
 			})
@@ -236,7 +249,7 @@ describe('submitDraft', () => {
 		expect(calls[0].op).toBe('updateProvider');
 		expect(calls[0].variables).toMatchObject({
 			id: 'p9',
-			input: { enabled: false, models: [{ id: 'a', kind: 'chat' }], maxInFlight: 3 }
+			input: { enabled: false, models: [{ id: 'a', kind: 'chat', thinking: [] }], maxInFlight: 3 }
 		});
 	});
 
@@ -255,11 +268,11 @@ describe('submitDraft', () => {
 
 describe('canTestModel', () => {
 	it('disables transcription, blank ids and unsaved providers', () => {
-		expect(canTestModel({ id: 'm', kind: 'chat' }, 'p1')).toBe(true);
-		expect(canTestModel({ id: 'm', kind: 'decision' }, 'p1')).toBe(true);
-		expect(canTestModel({ id: 'm', kind: 'transcription' }, 'p1')).toBe(false);
-		expect(canTestModel({ id: ' ', kind: 'chat' }, 'p1')).toBe(false);
-		expect(canTestModel({ id: 'm', kind: 'chat' }, null)).toBe(false);
+		expect(canTestModel({ id: 'm', kind: 'chat', thinking: [] }, 'p1')).toBe(true);
+		expect(canTestModel({ id: 'm', kind: 'decision', thinking: [] }, 'p1')).toBe(true);
+		expect(canTestModel({ id: 'm', kind: 'transcription', thinking: [] }, 'p1')).toBe(false);
+		expect(canTestModel({ id: ' ', kind: 'chat', thinking: [] }, 'p1')).toBe(false);
+		expect(canTestModel({ id: 'm', kind: 'chat', thinking: [] }, null)).toBe(false);
 	});
 });
 
@@ -278,8 +291,8 @@ describe('testModel', () => {
 			provider({
 				id: 'p9',
 				models: [
-					{ id: 'm', kind: 'chat' },
-					{ id: 'm', kind: 'decision' }
+					{ id: 'm', kind: 'chat', thinking: [] },
+					{ id: 'm', kind: 'decision', thinking: [] }
 				]
 			})
 		);
@@ -351,8 +364,8 @@ describe('benchmarkModel', () => {
 			provider({
 				id: 'p9',
 				models: [
-					{ id: 'm', kind: 'chat' },
-					{ id: 'd', kind: 'decision' }
+					{ id: 'm', kind: 'chat', thinking: [] },
+					{ id: 'd', kind: 'decision', thinking: [] }
 				]
 			})
 		);
@@ -360,9 +373,9 @@ describe('benchmarkModel', () => {
 	};
 
 	it('only chat models of a saved provider can be benchmarked', () => {
-		expect(canBenchmarkModel({ id: 'm', kind: 'chat' }, 'p1')).toBe(true);
-		expect(canBenchmarkModel({ id: 'm', kind: 'decision' }, 'p1')).toBe(false);
-		expect(canBenchmarkModel({ id: 'm', kind: 'chat' }, null)).toBe(false);
+		expect(canBenchmarkModel({ id: 'm', kind: 'chat', thinking: [] }, 'p1')).toBe(true);
+		expect(canBenchmarkModel({ id: 'm', kind: 'decision', thinking: [] }, 'p1')).toBe(false);
+		expect(canBenchmarkModel({ id: 'm', kind: 'chat', thinking: [] }, null)).toBe(false);
 	});
 
 	it('stores the loading state, then the result, per row', async () => {

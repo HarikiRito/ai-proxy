@@ -5,13 +5,15 @@
 	import { Label } from '#src/components/ui/label/index.js';
 	import { Switch } from '#src/components/ui/switch/index.js';
 	import type { createModelsDevStore } from '#src/features/modelsdev/modelsdev.svelte.js';
-	import type { ProviderKind } from './presets';
+	import { DEEPSEEK_THINKING, type ProviderKind, THINKING_LEVELS } from './presets';
 	import {
 		MODEL_KINDS,
 		canBenchmarkModel,
 		canTestModel,
 		formatBenchmark,
 		type ModelKind,
+		setThinkingLevel,
+		setThinkingParams,
 		type createProvidersStore
 	} from './providers.svelte';
 
@@ -205,6 +207,52 @@
 							&times;
 						</Button>
 					</div>
+					<details class="text-sm">
+						<summary class="cursor-pointer text-muted-foreground">
+							Thinking levels{row.thinking.length
+								? `: ${row.thinking.map((l) => l.level).join(', ')}`
+								: ' (off, request fields pass through)'}
+						</summary>
+						<div class="mt-2 flex flex-col gap-2">
+							{#each THINKING_LEVELS as level (level)}
+								{@const supported = row.thinking.find((l) => l.level === level)}
+								<div class="grid grid-cols-[6.5rem_1fr] items-center gap-2">
+									<Label class="font-normal">
+										<input
+											type="checkbox"
+											checked={!!supported}
+											onchange={(e) =>
+												store.updateModel(row.key, {
+													thinking: setThinkingLevel(row.thinking, level, e.currentTarget.checked)
+												})}
+										/>
+										{level}
+									</Label>
+									{#if supported}
+										<Input
+											class="font-mono"
+											aria-label="Params for {level}"
+											placeholder={'JSON object merged into the request, e.g. {"reasoning_effort":"high"}'}
+											value={supported.params}
+											oninput={(e) =>
+												store.updateModel(row.key, {
+													thinking: setThinkingParams(row.thinking, level, e.currentTarget.value)
+												})}
+										/>
+									{/if}
+								</div>
+							{/each}
+							<Button
+								type="button"
+								variant="outline"
+								size="sm"
+								class="self-start"
+								onclick={() => store.updateModel(row.key, { thinking: DEEPSEEK_THINKING })}
+							>
+								DeepSeek preset
+							</Button>
+						</div>
+					</details>
 					{#if test?.result}
 						<p
 							class="rounded-md border px-3 py-2 font-mono text-xs break-all {test.result.ok
