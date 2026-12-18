@@ -65,6 +65,20 @@ func (_c *VirtualModelCreate) SetNillableCacheAffinity(v *bool) *VirtualModelCre
 	return _c
 }
 
+// SetThinking sets the "thinking" field.
+func (_c *VirtualModelCreate) SetThinking(v string) *VirtualModelCreate {
+	_c.mutation.SetThinking(v)
+	return _c
+}
+
+// SetNillableThinking sets the "thinking" field if the given value is not nil.
+func (_c *VirtualModelCreate) SetNillableThinking(v *string) *VirtualModelCreate {
+	if v != nil {
+		_c.SetThinking(*v)
+	}
+	return _c
+}
+
 // SetCreatedAt sets the "created_at" field.
 func (_c *VirtualModelCreate) SetCreatedAt(v time.Time) *VirtualModelCreate {
 	_c.mutation.SetCreatedAt(v)
@@ -165,6 +179,10 @@ func (_c *VirtualModelCreate) defaults() {
 		v := virtualmodel.DefaultCacheAffinity
 		_c.mutation.SetCacheAffinity(v)
 	}
+	if _, ok := _c.mutation.Thinking(); !ok {
+		v := virtualmodel.DefaultThinking
+		_c.mutation.SetThinking(v)
+	}
 	if _, ok := _c.mutation.CreatedAt(); !ok {
 		v := virtualmodel.DefaultCreatedAt()
 		_c.mutation.SetCreatedAt(v)
@@ -207,6 +225,9 @@ func (_c *VirtualModelCreate) check() error {
 	}
 	if _, ok := _c.mutation.CacheAffinity(); !ok {
 		return &ValidationError{Name: "cache_affinity", err: errors.New(`ent: missing required field "VirtualModel.cache_affinity"`)}
+	}
+	if _, ok := _c.mutation.Thinking(); !ok {
+		return &ValidationError{Name: "thinking", err: errors.New(`ent: missing required field "VirtualModel.thinking"`)}
 	}
 	if _, ok := _c.mutation.CreatedAt(); !ok {
 		return &ValidationError{Name: "created_at", err: errors.New(`ent: missing required field "VirtualModel.created_at"`)}
@@ -265,6 +286,10 @@ func (_c *VirtualModelCreate) createSpec() (*VirtualModel, *sqlgraph.CreateSpec)
 	if value, ok := _c.mutation.CacheAffinity(); ok {
 		_spec.SetField(virtualmodel.FieldCacheAffinity, field.TypeBool, value)
 		_node.CacheAffinity = value
+	}
+	if value, ok := _c.mutation.Thinking(); ok {
+		_spec.SetField(virtualmodel.FieldThinking, field.TypeString, value)
+		_node.Thinking = value
 	}
 	if value, ok := _c.mutation.CreatedAt(); ok {
 		_spec.SetField(virtualmodel.FieldCreatedAt, field.TypeTime, value)
@@ -390,6 +415,18 @@ func (u *VirtualModelUpsert) UpdateCacheAffinity() *VirtualModelUpsert {
 	return u
 }
 
+// SetThinking sets the "thinking" field.
+func (u *VirtualModelUpsert) SetThinking(v string) *VirtualModelUpsert {
+	u.Set(virtualmodel.FieldThinking, v)
+	return u
+}
+
+// UpdateThinking sets the "thinking" field to the value that was provided on create.
+func (u *VirtualModelUpsert) UpdateThinking() *VirtualModelUpsert {
+	u.SetExcluded(virtualmodel.FieldThinking)
+	return u
+}
+
 // SetUpdatedAt sets the "updated_at" field.
 func (u *VirtualModelUpsert) SetUpdatedAt(v time.Time) *VirtualModelUpsert {
 	u.Set(virtualmodel.FieldUpdatedAt, v)
@@ -506,6 +543,20 @@ func (u *VirtualModelUpsertOne) SetCacheAffinity(v bool) *VirtualModelUpsertOne 
 func (u *VirtualModelUpsertOne) UpdateCacheAffinity() *VirtualModelUpsertOne {
 	return u.Update(func(s *VirtualModelUpsert) {
 		s.UpdateCacheAffinity()
+	})
+}
+
+// SetThinking sets the "thinking" field.
+func (u *VirtualModelUpsertOne) SetThinking(v string) *VirtualModelUpsertOne {
+	return u.Update(func(s *VirtualModelUpsert) {
+		s.SetThinking(v)
+	})
+}
+
+// UpdateThinking sets the "thinking" field to the value that was provided on create.
+func (u *VirtualModelUpsertOne) UpdateThinking() *VirtualModelUpsertOne {
+	return u.Update(func(s *VirtualModelUpsert) {
+		s.UpdateThinking()
 	})
 }
 
@@ -794,6 +845,20 @@ func (u *VirtualModelUpsertBulk) SetCacheAffinity(v bool) *VirtualModelUpsertBul
 func (u *VirtualModelUpsertBulk) UpdateCacheAffinity() *VirtualModelUpsertBulk {
 	return u.Update(func(s *VirtualModelUpsert) {
 		s.UpdateCacheAffinity()
+	})
+}
+
+// SetThinking sets the "thinking" field.
+func (u *VirtualModelUpsertBulk) SetThinking(v string) *VirtualModelUpsertBulk {
+	return u.Update(func(s *VirtualModelUpsert) {
+		s.SetThinking(v)
+	})
+}
+
+// UpdateThinking sets the "thinking" field to the value that was provided on create.
+func (u *VirtualModelUpsertBulk) UpdateThinking() *VirtualModelUpsertBulk {
+	return u.Update(func(s *VirtualModelUpsert) {
+		s.UpdateThinking()
 	})
 }
 

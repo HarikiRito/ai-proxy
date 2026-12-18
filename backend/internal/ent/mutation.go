@@ -5414,6 +5414,7 @@ type VirtualModelMutation struct {
 	kind           *virtualmodel.Kind
 	strategy       *virtualmodel.Strategy
 	cache_affinity *bool
+	thinking       *string
 	created_at     *time.Time
 	updated_at     *time.Time
 	clearedFields  map[string]struct{}
@@ -5673,6 +5674,42 @@ func (m *VirtualModelMutation) ResetCacheAffinity() {
 	m.cache_affinity = nil
 }
 
+// SetThinking sets the "thinking" field.
+func (m *VirtualModelMutation) SetThinking(s string) {
+	m.thinking = &s
+}
+
+// Thinking returns the value of the "thinking" field in the mutation.
+func (m *VirtualModelMutation) Thinking() (r string, exists bool) {
+	v := m.thinking
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldThinking returns the old "thinking" field's value of the VirtualModel entity.
+// If the VirtualModel object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *VirtualModelMutation) OldThinking(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldThinking is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldThinking requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldThinking: %w", err)
+	}
+	return oldValue.Thinking, nil
+}
+
+// ResetThinking resets all changes to the "thinking" field.
+func (m *VirtualModelMutation) ResetThinking() {
+	m.thinking = nil
+}
+
 // SetCreatedAt sets the "created_at" field.
 func (m *VirtualModelMutation) SetCreatedAt(t time.Time) {
 	m.created_at = &t
@@ -5833,7 +5870,7 @@ func (m *VirtualModelMutation) Type() string {
 // order to get all numeric fields that were incremented/decremented, call
 // AddedFields().
 func (m *VirtualModelMutation) Fields() []string {
-	fields := make([]string, 0, 6)
+	fields := make([]string, 0, 7)
 	if m.name != nil {
 		fields = append(fields, virtualmodel.FieldName)
 	}
@@ -5845,6 +5882,9 @@ func (m *VirtualModelMutation) Fields() []string {
 	}
 	if m.cache_affinity != nil {
 		fields = append(fields, virtualmodel.FieldCacheAffinity)
+	}
+	if m.thinking != nil {
+		fields = append(fields, virtualmodel.FieldThinking)
 	}
 	if m.created_at != nil {
 		fields = append(fields, virtualmodel.FieldCreatedAt)
@@ -5868,6 +5908,8 @@ func (m *VirtualModelMutation) Field(name string) (ent.Value, bool) {
 		return m.Strategy()
 	case virtualmodel.FieldCacheAffinity:
 		return m.CacheAffinity()
+	case virtualmodel.FieldThinking:
+		return m.Thinking()
 	case virtualmodel.FieldCreatedAt:
 		return m.CreatedAt()
 	case virtualmodel.FieldUpdatedAt:
@@ -5889,6 +5931,8 @@ func (m *VirtualModelMutation) OldField(ctx context.Context, name string) (ent.V
 		return m.OldStrategy(ctx)
 	case virtualmodel.FieldCacheAffinity:
 		return m.OldCacheAffinity(ctx)
+	case virtualmodel.FieldThinking:
+		return m.OldThinking(ctx)
 	case virtualmodel.FieldCreatedAt:
 		return m.OldCreatedAt(ctx)
 	case virtualmodel.FieldUpdatedAt:
@@ -5929,6 +5973,13 @@ func (m *VirtualModelMutation) SetField(name string, value ent.Value) error {
 			return fmt.Errorf("unexpected type %T for field %s", value, name)
 		}
 		m.SetCacheAffinity(v)
+		return nil
+	case virtualmodel.FieldThinking:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetThinking(v)
 		return nil
 	case virtualmodel.FieldCreatedAt:
 		v, ok := value.(time.Time)
@@ -6004,6 +6055,9 @@ func (m *VirtualModelMutation) ResetField(name string) error {
 		return nil
 	case virtualmodel.FieldCacheAffinity:
 		m.ResetCacheAffinity()
+		return nil
+	case virtualmodel.FieldThinking:
+		m.ResetThinking()
 		return nil
 	case virtualmodel.FieldCreatedAt:
 		m.ResetCreatedAt()

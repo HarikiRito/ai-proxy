@@ -30,6 +30,7 @@ func (VirtualModel) Fields() []ent.Field {
 			Values("round_robin", "weighted_round_robin", "priority_overflow", "least_in_flight").
 			Default("round_robin"),
 		field.Bool("cache_affinity").Default(true),
+		field.String("thinking").Default(""), // "" = follow the client, else a pinned thinking level
 		field.Time("created_at").Default(time.Now).Immutable(),
 		field.Time("updated_at").Default(time.Now).UpdateDefault(time.Now),
 	}

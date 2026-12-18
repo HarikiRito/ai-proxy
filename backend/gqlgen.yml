@@ -26,6 +26,10 @@ models:
     model: github.com/HarikiRito/ai-proxy/backend/internal/modules/providers.Model
   ProviderModelInput:
     model: github.com/HarikiRito/ai-proxy/backend/internal/modules/providers.Model
+  ThinkingLevel:
+    model: github.com/HarikiRito/ai-proxy/backend/internal/modules/providers.ThinkingLevel
+  ThinkingLevelInput:
+    model: github.com/HarikiRito/ai-proxy/backend/internal/modules/providers.ThinkingLevel
   ProviderPath:
     model: github.com/HarikiRito/ai-proxy/backend/internal/modules/providers.Path
   ProviderPathInput:

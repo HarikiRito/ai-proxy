@@ -87,6 +87,20 @@ func (_u *VirtualModelUpdate) SetNillableCacheAffinity(v *bool) *VirtualModelUpd
 	return _u
 }
 
+// SetThinking sets the "thinking" field.
+func (_u *VirtualModelUpdate) SetThinking(v string) *VirtualModelUpdate {
+	_u.mutation.SetThinking(v)
+	return _u
+}
+
+// SetNillableThinking sets the "thinking" field if the given value is not nil.
+func (_u *VirtualModelUpdate) SetNillableThinking(v *string) *VirtualModelUpdate {
+	if v != nil {
+		_u.SetThinking(*v)
+	}
+	return _u
+}
+
 // SetUpdatedAt sets the "updated_at" field.
 func (_u *VirtualModelUpdate) SetUpdatedAt(v time.Time) *VirtualModelUpdate {
 	_u.mutation.SetUpdatedAt(v)
@@ -220,6 +234,9 @@ func (_u *VirtualModelUpdate) sqlSave(ctx context.Context) (_node int, err error
 	if value, ok := _u.mutation.CacheAffinity(); ok {
 		_spec.SetField(virtualmodel.FieldCacheAffinity, field.TypeBool, value)
 	}
+	if value, ok := _u.mutation.Thinking(); ok {
+		_spec.SetField(virtualmodel.FieldThinking, field.TypeString, value)
+	}
 	if value, ok := _u.mutation.UpdatedAt(); ok {
 		_spec.SetField(virtualmodel.FieldUpdatedAt, field.TypeTime, value)
 	}
@@ -342,6 +359,20 @@ func (_u *VirtualModelUpdateOne) SetCacheAffinity(v bool) *VirtualModelUpdateOne
 func (_u *VirtualModelUpdateOne) SetNillableCacheAffinity(v *bool) *VirtualModelUpdateOne {
 	if v != nil {
 		_u.SetCacheAffinity(*v)
+	}
+	return _u
+}
+
+// SetThinking sets the "thinking" field.
+func (_u *VirtualModelUpdateOne) SetThinking(v string) *VirtualModelUpdateOne {
+	_u.mutation.SetThinking(v)
+	return _u
+}
+
+// SetNillableThinking sets the "thinking" field if the given value is not nil.
+func (_u *VirtualModelUpdateOne) SetNillableThinking(v *string) *VirtualModelUpdateOne {
+	if v != nil {
+		_u.SetThinking(*v)
 	}
 	return _u
 }
@@ -508,6 +539,9 @@ func (_u *VirtualModelUpdateOne) sqlSave(ctx context.Context) (_node *VirtualMod
 	}
 	if value, ok := _u.mutation.CacheAffinity(); ok {
 		_spec.SetField(virtualmodel.FieldCacheAffinity, field.TypeBool, value)
+	}
+	if value, ok := _u.mutation.Thinking(); ok {
+		_spec.SetField(virtualmodel.FieldThinking, field.TypeString, value)
 	}
 	if value, ok := _u.mutation.UpdatedAt(); ok {
 		_spec.SetField(virtualmodel.FieldUpdatedAt, field.TypeTime, value)

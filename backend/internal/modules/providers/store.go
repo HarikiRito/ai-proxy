@@ -242,6 +242,9 @@ func toRowModels(models []Model) []schema.ProviderModel {
 	out := make([]schema.ProviderModel, len(models))
 	for i, m := range models {
 		out[i] = schema.ProviderModel{ID: m.ID, Kind: string(m.Kind)}
+		for _, l := range m.Thinking {
+			out[i].Thinking = append(out[i].Thinking, schema.ThinkingLevel(l))
+		}
 	}
 	return out
 }
@@ -250,6 +253,9 @@ func fromRowModels(rows []schema.ProviderModel) []Model {
 	out := make([]Model, len(rows))
 	for i, r := range rows {
 		out[i] = Model{ID: r.ID, Kind: virtualmodels.Kind(r.Kind)}
+		for _, l := range r.Thinking {
+			out[i].Thinking = append(out[i].Thinking, ThinkingLevel(l))
+		}
 	}
 	return out
 }
