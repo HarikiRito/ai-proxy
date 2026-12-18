@@ -1,5 +1,6 @@
 import { SvelteURL } from 'svelte/reactivity';
 import { type ModelsDevPreset, presetModelIds } from '#src/features/modelsdev/modelsdev.svelte.js';
+import { formatTokens } from '#src/utils.js';
 import {
 	ANTHROPIC_CACHE_AFFINITY_SECONDS,
 	DEFAULT_CACHE_AFFINITY_SECONDS,
@@ -141,7 +142,7 @@ export const canBenchmarkModel = (row: ModelRow, editingId: string | null): bool
 	canTestModel(row, editingId) && row.kind === 'chat';
 
 export const formatBenchmark = (r: BenchmarkResult): string =>
-	`${r.tokensPerSec.toFixed(1)} tok/s - TTFT ${r.ttftMs} ms - ${r.tokens} tokens in ${(r.durationMs / 1000).toFixed(1)} s${r.approx ? ' (approx)' : ''}`;
+	`${r.tokensPerSec.toFixed(1)} tok/s - TTFT ${r.ttftMs} ms - ${formatTokens(r.tokens)} tokens in ${(r.durationMs / 1000).toFixed(1)} s${r.approx ? ' (approx)' : ''}`;
 
 const emptyPaths = (): Record<ModelKind, string> => ({ chat: '', decision: '', transcription: '' });
 

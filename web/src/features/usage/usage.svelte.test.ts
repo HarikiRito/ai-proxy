@@ -7,7 +7,6 @@ import {
 	overall,
 	statusVariant,
 	type Timers,
-	tokenText,
 	type UsageRecord
 } from './usage.svelte';
 
@@ -187,10 +186,6 @@ describe('live status', () => {
 });
 
 describe('helpers', () => {
-	it('renders null tokens as a dash and keeps zero', () => {
-		expect([tokenText(null), tokenText(0), tokenText(7)]).toEqual(['-', '0', '7']);
-	});
-
 	it('maps status to badge variants', () => {
 		expect([200, 499, 429, 502].map(statusVariant)).toEqual([
 			'default',

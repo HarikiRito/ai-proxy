@@ -14,7 +14,7 @@
 		type AuthFetch
 	} from '#src/features/usage/usage.svelte.js';
 	import { createHealthStore } from './health.svelte';
-	import { formatTime } from '#src/utils.js';
+	import { formatTime, formatTokens } from '#src/utils.js';
 
 	const health = createHealthStore();
 	const usage = createUsageStore(getContext<AuthFetch>(AUTH_FETCH_KEY));
@@ -88,7 +88,7 @@
 							<Table.Cell><Badge variant={statusVariant(r.status)}>{r.status}</Badge></Table.Cell>
 							<Table.Cell class="hidden text-right md:table-cell">{r.durationMs} ms</Table.Cell>
 							<Table.Cell class="hidden text-right md:table-cell"
-								>{(r.inputTokens ?? 0) + (r.outputTokens ?? 0)}</Table.Cell
+								>{formatTokens((r.inputTokens ?? 0) + (r.outputTokens ?? 0))}</Table.Cell
 							>
 						</Table.Row>
 					{/each}
